@@ -4,8 +4,10 @@ from __future__ import annotations
 
 from typing import Any
 
+from detectors.actions_view import shape_actions
 from detectors.bundle_correlation import correlate
 from detectors.conversation_analysis import analyze_conversation
+from detectors.missing_sources import missing_sources_block
 from detectors.github_forensics import analyze_github_snapshot, audit_github
 from detectors.linkedin_export import analyze_linkedin_pdf
 from detectors.report import DISCLAIMER, TAGLINE, linguistic_context_enabled
@@ -43,6 +45,34 @@ _PLAYBOOK = [
 ]
 
 
+_INTERVIEW_QUESTIONS = [
+    {
+        "id": "family",
+        "scored": False,
+        "en": "Who is in your family, and where do they live?",
+        "ko": "가족은 누구고, 어디에 사나요?",
+    },
+    {
+        "id": "hometown",
+        "scored": False,
+        "en": "What town did you grow up in?",
+        "ko": "어느 동네에서 자랐나요?",
+    },
+    {
+        "id": "current_residence",
+        "scored": False,
+        "en": "Where do you live now? Name a nearby station, a shop you use, and how you get there.",
+        "ko": "지금 어디에 사나요? 가까운 역, 자주 가는 가게, 가는 길을 말해 주세요.",
+    },
+    {
+        "id": "device_clock",
+        "scored": False,
+        "en": "On the call, show the system clock and the time zone on your screen.",
+        "ko": "화면으로 기기 시계와 시간대를 보여 주세요.",
+    },
+]
+
+
 def verification_playbook(role: str) -> dict[str, Any]:
     """Return a source-linked checklist for the hiring role being filled."""
     if not isinstance(role, str) or not role.strip():
@@ -59,6 +89,8 @@ def verification_playbook(role: str) -> dict[str, Any]:
             "linguistic_context_shown": linguistic_context_enabled(),
         },
         "items": list(_PLAYBOOK),
+        "interview_questions": list(_INTERVIEW_QUESTIONS),
+        "interview_questions_scored": False,
     }
 
 
@@ -73,6 +105,8 @@ def full_vetting_report(
     conversation_text: str = "",
     host_assessments: list[dict[str, Any]] | None = None,
     calibration_token: str = "",
+    subject: str = "",
+    subject_type: str = "candidate",
 ) -> dict[str, Any]:
     """Combine résumé, GitHub, chat, LinkedIn, and optional take-home results.
 
@@ -95,6 +129,8 @@ def full_vetting_report(
             conversation_text,
             claimed_location=claimed_location,
             calibration_token=calibration_token,
+            subject=subject,
+            subject_type=subject_type,
         )
         if conversation_text.strip()
         else None
@@ -152,6 +188,15 @@ def full_vetting_report(
         "risk_score": max(int(part.get("risk_score") or 0) for part in parts),
         "claimed_location": claimed_location,
         "evidence_coverage": coverage,
+        "missing_sources": missing_sources_block(
+            {
+                "resume": resume,
+                "github": github,
+                "dependencies": dependency,
+                "conversation": conversation,
+                "linkedin": linkedin,
+            }
+        ),
         "sections": {
             "resume": _section(resume),
             "github": _section(github),
@@ -159,7 +204,12 @@ def full_vetting_report(
             "conversation": _section(conversation) if conversation is not None else None,
             "linkedin": _section(linkedin) if linkedin is not None else None,
         },
-        "recommended_verification_actions": questions[:8],
+        "subject_type": "employee" if subject_type == "employee" else "candidate",
+        "recommended_verification_actions": shape_actions(
+            questions,
+            indicators,
+            subject_type="employee" if subject_type == "employee" else "candidate",
+        ),
         "matched_indicators": indicators,
         "victim_circumstance": {
             "present": False,

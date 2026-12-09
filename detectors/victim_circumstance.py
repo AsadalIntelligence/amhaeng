@@ -17,10 +17,8 @@ NOTICE_EN = (
     "so the person is not exposed."
 )
 NOTICE_KO = (
-    "자유 수호의 여정에는 가해자를 가려내는 일만큼, 그 그늘에 갇힌 사람을 구하는 일도 있습니다. "
-    "이 사람은 강제노동·착취 환경에 있어 도움이 필요할 수 있습니다. "
-    "공개 노출은 당사자를 위험에 빠뜨릴 수 있으니, 수사기관·인권 지원기관 또는 "
-    "asadalintelligence@gmail.com 으로 제보를 검토해 주세요."
+    "강제노동 또는 착취 가능성 있음. 도움이 필요할 수 있음. "
+    "공개 노출은 위험함. 수사기관, 인권 지원기관, 또는 asadalintelligence@gmail.com 제보 검토 필요."
 )
 
 _PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (

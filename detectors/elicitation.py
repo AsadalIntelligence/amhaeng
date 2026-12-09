@@ -8,6 +8,8 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from detectors.evidence_quote import sentence_for_match
+
 _QUOTED = re.compile(r'(?s)(?:"[^"]{0,500}"|“[^”]{0,500}”|\'[^\']{0,400}\')')
 _IC3 = "https://www.ic3.gov/PSA/2026/PSA261013"
 _MS = (
@@ -37,7 +39,9 @@ _RULES: tuple[dict[str, Any], ...] = (
             r"different (?:shipping )?address|use my own (?:laptop|device|computer)|"
             r"(?:cannot|can't|won't) accept (?:a )?company(?:-issued)? (?:laptop|device)|"
             r"don't send (?:a )?company (?:laptop|device)|회사\s*노트북\s*(?:은|는)?\s*(?:거절|거부|안)|"
-            r"다른\s*주소로\s*배송"
+            r"다른\s*주소로\s*배송|노트북.{0,24}다른\s*주소|다른\s*주소.{0,16}노트북|"
+            r"(?:friend|someone else).{0,40}(?:keep|hold|receiv\w*).{0,24}laptop|"
+            r"laptop.{0,40}(?:friend|someone else)"
         ),
     },
     {
@@ -61,7 +65,9 @@ _RULES: tuple[dict[str, Any], ...] = (
             r"someone else will take the call|stand-in for the interview|"
             r"(?:use|borrow) (?:my friend's|someone else's) (?:id|passport)|"
             r"not my (?:id|passport)|proxy interview|동료가\s*면접|대신\s*면접|"
-            r"다른\s*사람이\s*면접|친척\s*신분증"
+            r"다른\s*사람이\s*면접|친척\s*신분증|"
+            r"다른\s*사람.{0,16}(?:이어서|대신\s*처리)|hand (?:the |this )?(?:task|work) to|"
+            r"(?:colleague|friend) will (?:finish|complete|take over)"
         ),
     },
     {
@@ -83,15 +89,24 @@ _RULES: tuple[dict[str, Any], ...] = (
             r"약물\s*검사|마약\s*검사|신원\s*조회|신원\s*확인|신분증\s*확인|영상\s*신원)"
             r".{0,48}"
             r"(?:someone\s*else|another\s*person|my\s+(?:friend|brother|sister|cousin|colleague|wife|manager)|"
-            r"다른\s*사람|다른\s*곳|제\s*(?:동생|친구|동료)|another\s+(?:place|location|office|site)|"
+            r"다른\s*사람|다른\s*곳|제\s*(?:동생|친구|동료)|지인|대신|another\s+(?:place|location|office|site)|"
             r"camera\s*off|카메라\s*(?:끄|꺼|없이))"
             r"|"
             r"(?:someone\s*else|another\s*person|my\s+(?:friend|brother|sister|cousin|colleague|wife|manager)|"
-            r"다른\s*사람|다른\s*곳|제\s*(?:동생|친구|동료)|another\s+(?:place|location|office|site)|"
+            r"다른\s*사람|다른\s*곳|제\s*(?:동생|친구|동료)|지인|대신|another\s+(?:place|location|office|site)|"
             r"camera\s*off|카메라\s*(?:끄|꺼|없이))"
             r".{0,48}"
             r"(?:drug\s*test|background\s*check|id\s*check|identity\s*check|video\s*id|"
             r"약물\s*검사|마약\s*검사|신원\s*조회|신원\s*확인|신분증\s*확인|영상\s*신원)"
+        ),
+    },
+    {
+        "category": "identity_inconsistency",
+        "weight": 12,
+        "source": _IC3,
+        "pattern": re.compile(
+            r"(?i)(?:another|second|extra)\s+(?:github|slack)\s+account|"
+            r"다른\s*(?:깃허브|깃헙|계정)(?:으로|도)|계정(?:이|을)?\s*여러"
         ),
     },
     {
@@ -151,7 +166,14 @@ def scan_elicitation(
         if category in seen:
             continue
         seen.add(category)
-        scored.append(_item(category, int(rule["weight"]), str(rule["source"])))
+        scored.append(
+            _item(
+                category,
+                int(rule["weight"]),
+                str(rule["source"]),
+                evidence=sentence_for_match(spoken, rule["pattern"].search(spoken)),
+            )
+        )
     blocks = list(sessions) if sessions else _split_sessions(text or "")
     watches = _session_watch(blocks)
     return scored, watches
@@ -200,7 +222,7 @@ def _skill_tokens(text: str) -> set[str]:
     return {match.group(1).casefold() for match in _SKILLS.finditer(text)}
 
 
-def _item(category: str, weight: int, source: str) -> dict[str, Any]:
+def _item(category: str, weight: int, source: str, *, evidence: str = "") -> dict[str, Any]:
     descriptions = {
         "interview_camera_evasion": (
             "The writer refuses, postpones, or replaces a video check, or says the camera is broken. "
@@ -262,10 +284,15 @@ def _item(category: str, weight: int, source: str) -> dict[str, Any]:
             "A support session the employer scheduled is a benign explanation. "
             "Ask why the company VPN and managed device are not enough."
         ),
+        "identity_inconsistency": (
+            "The writer names another account they also use. "
+            "A second mailbox the person can open on camera is a benign explanation. "
+            "Ask which account does the work."
+        ),
     }
     return {
         "category": category,
-        "evidence": category.replace("_", " "),
+        "evidence": evidence or category.replace("_", " "),
         "weight": weight,
         "source": source,
         "description": descriptions[category],

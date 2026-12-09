@@ -72,8 +72,10 @@ def load_cases() -> list[dict[str, Any]]:
 
 
 def draw_cases() -> dict[str, Any]:
-    """Return 14 cases and a nonce. The answer key is not included."""
-    global _attempted
+    """Return 14 cases and a nonce. The answer key is not included.
+
+    Drawing cases does not count as an attempt. Only a submitted answer does.
+    """
     if _passed and _cached_token:
         return {
             "status": "already_passed",
@@ -83,7 +85,6 @@ def draw_cases() -> dict[str, Any]:
         }
     if _failures >= _MAX_FAILS:
         return {"status": "locked", "passed": False, "retry_available": False}
-    _attempted = True
     cases = load_cases()
     benign = [row for row in cases if str(row.get("kind")) == "benign"]
     positive = [row for row in cases if str(row.get("kind")) != "benign"]
@@ -214,6 +215,14 @@ def plan_for_call(token: str, assessments_present: bool) -> dict[str, Any]:
         return _plan("rule_only_low_confidence", calibration, demote=False, cap=True, assessments_present=False)
     if valid and not assessments_present:
         return _plan("rule_only_low_confidence", "passed", demote=False, cap=True, assessments_present=False)
+    if _passed and kind == "missing":
+        return _plan(
+            "rule_only_low_confidence",
+            "token_missing",
+            demote=assessments_present,
+            cap=True,
+            assessments_present=assessments_present,
+        )
     if _failures > 0 and not valid:
         calibration = "failed"
     elif kind in {"tampered", "expired"}:

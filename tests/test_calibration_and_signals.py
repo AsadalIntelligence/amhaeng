@@ -261,11 +261,11 @@ def test_korean_briefing_copy(tmp_path: Path):
     }
     generate_briefing(str(path), result=result, language="ko", case_id="KO")
     page = path.read_text(encoding="utf-8")
-    assert "점수가 바뀐 이유" in page
+    assert "점수가 바뀐 이유" not in page
     assert "점수가 깎인 이유" not in page
     assert ">인쇄<" in page
-    assert "확인해 주세요" in page
     assert "보여 줄 것" not in page
+    assert "Points" not in page
     assert "메시지 시각이 말한 거주지와 맞지 않아요" in page
     assert "cousin" in page
     assert "고정 규칙만 돌았어요" in page

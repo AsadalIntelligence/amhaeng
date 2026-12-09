@@ -10,9 +10,8 @@ import re
 from typing import Any
 
 NOTICE_KO = (
-    "탈북민 가능성 있음: 북한식 언어 특징과 한국 거주/한국인 주장이 함께 확인됨. "
-    "한국에 정착한 탈북민일 수 있으므로 언어 특징만으로 판단하지 말고 "
-    "신원·경력·지급 관련 증거를 함께 확인할 것."
+    "탈북민 가능성 있음. 북한식 언어 특징과 한국 거주 또는 한국인 주장이 함께 확인됨. "
+    "언어 특징만으로 판단 금지. 신원·경력·지급 증거 함께 확인 필요."
 )
 NOTICE_EN = (
     "Possible North Korean defector. Northern Korean language features appear together with a claim "

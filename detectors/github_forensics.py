@@ -37,6 +37,7 @@ from urllib.parse import parse_qs, quote, urlparse
 
 import httpx
 
+from detectors.actions_view import unchecked_action
 from detectors.path_guard import mask_secrets
 from detectors.linguistic_unicode import scan_linguistic
 from detectors.published_tradecraft import SCORED_TEXT_CATEGORIES
@@ -143,14 +144,10 @@ def analyze_github_snapshot(snapshot: dict[str, Any], claimed_location: str) -> 
     if not isinstance(user, dict) or not _login(user):
         result["status"] = "invalid"
         summary["metadata_notes"].append(
-            "The snapshot has no GitHub user login. Nothing was scored. "
-            "A risk_score of 0 is not a clearance."
+            "The snapshot has no GitHub user login. Public commits were not checked. "
+            "A missing check is not a clearance."
         )
-        result["recommended_verification_actions"] = _select_actions(
-            rules["verification_questions"],
-            set(),
-            int(rules["scoring"]["pressure_question_min_category_weight"]),
-        )
+        result["recommended_verification_actions"] = [unchecked_action("github")]
         return finalize_report(result)
 
     login = _login(user) or ""
@@ -226,19 +223,15 @@ def _audit_with_client(
         result = _base_result(rules)
         result["status"] = "not_provided" if not cleaned else "invalid"
         result["note"] = (
-            "No GitHub username was provided. No request was sent."
+            "No GitHub username was provided. Public commits were not checked."
             if not cleaned
             else f"Username {cleaned!r} is not a GitHub login. No request was sent."
         )
         result["timezone_and_metadata_summary"]["github_api"] = api_meta
         result["timezone_and_metadata_summary"]["metadata_notes"].append(
-            result["note"] + " A risk_score of 0 is not a clearance."
+            result["note"] + " A missing check is not a clearance."
         )
-        result["recommended_verification_actions"] = _select_actions(
-            rules["verification_questions"],
-            set(),
-            int(rules["scoring"]["pressure_question_min_category_weight"]),
-        )
+        result["recommended_verification_actions"] = [unchecked_action("github")]
         return finalize_report(result)
 
     api = rules["api"]

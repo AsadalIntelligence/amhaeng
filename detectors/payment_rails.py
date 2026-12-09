@@ -10,6 +10,8 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from detectors.evidence_quote import sentence_for_match
+
 _STATE = "https://www.state.gov/"
 _OFAC = "https://home.treasury.gov/system/files/126/virtual_currency_guidance_brochure.pdf"
 _IC3 = "https://www.ic3.gov/PSA/2026/PSA261013"
@@ -89,6 +91,18 @@ _SHELL = re.compile(
     r"(?i)newly formed (?:company|entity)|just incorporated.{0,40}(?:contract|invoice)|"
     r"shell company will (?:contract|invoice)|contracting party is my new company"
 )
+_BENIGN_LIFE = re.compile(
+    r"학비|용돈|휴대폰|핸드폰|추천으로|테더링|(?i:tether(?:ing)?|buy a book|bought a book)"
+)
+_KO_OTHER_PAYEE = re.compile(
+    r"(?:제\s*)?(?:친구|아내|지인|동생|사촌|남편)\s*(?:의\s*)?(?:명의|통장|계좌)"
+    r"|(?:명의|통장|계좌).{0,12}(?:친구|아내|지인|동생|사촌)"
+)
+_KO_COIN = re.compile(r"테더(?!링)|(?<![A-Za-z])(?:USDT|USDC)(?![A-Za-z])")
+_KO_RECV = re.compile(r"받(?:고\s*싶|겠|아|을)|급여|월급")
+_ONLY_RAIL = re.compile(
+    r"(?i)payoneer\s+or\s+crypto\s+only|(?:payoneer|crypto)\s+only|해외\s*송금.{0,12}(?:앱으로만|으로만)"
+)
 _WISE = re.compile(
     r"(?i)(?:please pay|pay me|prefer to be paid|salary|invoices?).{0,40}(?:payoneer|\bwise\b)|"
     r"use (?:my )?(?:payoneer|wise) account|no w-?2|refuse.{0,40}direct deposit|"
@@ -97,6 +111,37 @@ _WISE = re.compile(
     r"pay (?:a |the )?different (?:person|name)|다른 사람 계좌|사촌\s*계좌|"
     r"급여를.{0,16}(?:paypal|payoneer|wise|usdt|페이팔|테더)"
 )
+
+
+def _coin_match(text: str) -> re.Match[str] | None:
+    major = _MAJOR.search(text)
+    if major:
+        return major
+    coin = _KO_COIN.search(text)
+    recv = _KO_RECV.search(text)
+    if coin and recv and abs(coin.start() - recv.start()) <= 48:
+        if _BENIGN_LIFE.search(text[min(coin.start(), recv.start()) : max(coin.end(), recv.end()) + 12]):
+            return None
+        return coin
+    return None
+
+
+def _other_payee(text: str) -> re.Match[str] | None:
+    """Another person's account, when that contradicts the subject being the payee."""
+    match = _KO_OTHER_PAYEE.search(text)
+    if match is None:
+        return None
+    sentence_end = text.find(".", match.start())
+    sentence_end = len(text) if sentence_end < 0 else sentence_end
+    sentence_start = text.rfind(".", 0, match.start()) + 1
+    sentence = text[sentence_start:sentence_end]
+    if _BENIGN_LIFE.search(sentence):
+        return None
+    request = _REQUEST_VERB.search(sentence) or re.search(r"급여|월급|입금|통장으로|계좌로|받고|싶", sentence)
+    existence = re.search(r"있|없", sentence) is not None
+    if request is None and (existence or len(sentence.strip()) > 24):
+        return None
+    return match
 
 
 def _spans_fit(matches: list[list[re.Match[str]]], gap: int = 24) -> bool:
@@ -151,41 +196,53 @@ def scan_payment(text: str, *, include_crypto: bool = True) -> tuple[list[dict[s
     spoken = _QUOTED.sub(" ", text).replace("\u2019", "'").replace("\u2018", "'")
     employment = _EMPLOYMENT.search(spoken) is not None
     found: list[dict[str, Any]] = []
-    if _PAYPAL_SALARY.search(spoken):
+
+    def add(category: str, match: re.Match[str] | None, weight: int, source: str, description: str) -> None:
+        if any(item["category"] == category for item in found):
+            return
+        quote = sentence_for_match(spoken, match) or category.replace("_", " ")
+        found.append(_row(category, quote, weight, source, description))
+
+    paypal = _PAYPAL_SALARY.search(spoken)
+    if paypal:
         weight = 28 if employment else 22
-        found.append(_row("paypal_salary", _span(_PAYPAL_SALARY, spoken), weight, _IC3, _paypal(employment)))
-    if include_crypto and _MAJOR.search(spoken):
+        add("paypal_salary", paypal, weight, _IC3, _paypal(employment))
+    coin = _coin_match(spoken) if include_crypto or employment else None
+    if coin and (include_crypto or employment):
         weight = 28 if employment else 22
-        found.append(_row("major_coin_salary", _span(_MAJOR, spoken), weight, _STATE, _major(employment)))
-    elif (not include_crypto) and employment and _MAJOR.search(spoken):
-        found.append(_row("major_coin_salary", _span(_MAJOR, spoken), 28, _STATE, _major(True)))
-    if _PRIVACY.search(spoken):
-        found.append(_row("privacy_coin_salary", _span(_PRIVACY, spoken), 24, _OFAC, _privacy()))
-    if _SPLIT.search(spoken):
-        found.append(_row("split_wallet_payments", _span(_SPLIT, spoken), 16, _OFAC, _split()))
-    if _GIFT.search(spoken):
-        found.append(_row("gift_card_salary", _span(_GIFT, spoken), 16, _IC3, _gift()))
-    if include_crypto and _ADVANCE.search(spoken):
-        found.append(_row("crypto_advance", _span(_ADVANCE, spoken), 18, _IC3, _advance()))
-    if _SWITCH.search(spoken):
-        found.append(_row("payment_rail_switch", _span(_SWITCH, spoken), 14, _IC3, _switch()))
-    if _ACCOUNTANT.search(spoken):
-        found.append(_row("intermediary_billing", _span(_ACCOUNTANT, spoken), 16, _IC3, _accountant()))
-    if _PAYEE.search(spoken) or _PAYEE_KO_NAME.search(spoken) or _third_party_account(spoken):
-        payee_span = (
-            _span(_PAYEE, spoken)
-            or _span(_PAYEE_KO_NAME, spoken)
-            or _span(_EN_PAY_OTHER, spoken)
-            or _span(_FAMILY, spoken)
-        )
-        found.append(_row("payee_identity_mismatch", payee_span, _PAYEE_WEIGHT, _IC3, _payee()))
-    if _PAYEE_CHANGE.search(spoken):
-        found.append(_row("payee_change", _span(_PAYEE_CHANGE, spoken), 16, _IC3, _payee_change()))
-    if _SHELL.search(spoken):
-        found.append(_row("shell_contracting_party", _span(_SHELL, spoken), 18, _IC3, _shell()))
-    account = _WISE.search(spoken) is not None
+        add("major_coin_salary", coin, weight, _STATE, _major(employment))
+    privacy = _PRIVACY.search(spoken)
+    if privacy:
+        add("privacy_coin_salary", privacy, 24, _OFAC, _privacy())
+    split = _SPLIT.search(spoken)
+    if split:
+        add("split_wallet_payments", split, 16, _OFAC, _split())
+    gift = _GIFT.search(spoken)
+    if gift:
+        add("gift_card_salary", gift, 16, _IC3, _gift())
+    advance = _ADVANCE.search(spoken) if include_crypto else None
+    if advance:
+        add("crypto_advance", advance, 18, _IC3, _advance())
+    switch = _SWITCH.search(spoken)
+    if switch:
+        add("payment_rail_switch", switch, 14, _IC3, _switch())
+    accountant = _ACCOUNTANT.search(spoken)
+    if accountant:
+        add("intermediary_billing", accountant, 16, _IC3, _accountant())
+    payee = _PAYEE.search(spoken) or _PAYEE_KO_NAME.search(spoken) or _other_payee(spoken)
+    if payee or _third_party_account(spoken):
+        if not isinstance(payee, re.Match):
+            payee = _EN_PAY_OTHER.search(spoken) or _FAMILY.search(spoken) or _ACCOUNT_WORD.search(spoken)
+        add("payee_identity_mismatch", payee if isinstance(payee, re.Match) else None, _PAYEE_WEIGHT, _IC3, _payee())
+    change = _PAYEE_CHANGE.search(spoken)
+    if change:
+        add("payee_change", change, 16, _IC3, _payee_change())
+    shell = _SHELL.search(spoken)
+    if shell:
+        add("shell_contracting_party", shell, 18, _IC3, _shell())
+    account = _WISE.search(spoken) or _ONLY_RAIL.search(spoken)
     if account and not any(item["category"] == "paypal_salary" for item in found):
-        found.append(_row("payment_rail_request", _span(_WISE, spoken), 18, _STATE, _account()))
+        add("payment_rail_request", account, 18, _STATE, _account())
     victim = _VICTIM.search(text) is not None
     if victim and not found and _SELF_REQUEST.search(spoken) is None:
         return [], [_watch()]
