@@ -1,0 +1,1662 @@
+{
+  "engine": "supply_chain_ioc",
+  "module": "detectors/supply_chain_ioc.py",
+  "function": "scan_dependencies(project_dir)",
+  "status": "implemented",
+  "note": "Implemented supply-chain engine. Documented package names cite a public report. Rows marked ILLUSTRATIVE are fixtures, not claimed incidents. iran_linked_packages is empty on purpose: this file does not invent an Iran registry IOC.",
+  "comparison_method": "Flag a dependency that exactly matches a documented or campaign package, or an ILLUSTRATIVE fixture. Otherwise compare the unscoped name with the popular list for the same ecosystem. Flag Damerau-Levenshtein distance 1 (including an adjacent transposition), a homoglyph fold, a separator-only difference, an rn/m swap, or a scope that is the popular name or one edit from it. Names already on the popular list are not typosquats. UTC+9 is not scored.",
+  "popular_npm": [
+    "react",
+    "react-dom",
+    "vue",
+    "express",
+    "lodash",
+    "axios",
+    "webpack",
+    "typescript",
+    "next",
+    "moment",
+    "chalk",
+    "debug",
+    "commander",
+    "mongoose",
+    "socket.io",
+    "jsonwebtoken",
+    "bcrypt",
+    "nodemon",
+    "eslint",
+    "prettier",
+    "redux",
+    "rxjs",
+    "electron",
+    "cors",
+    "dotenv",
+    "body-parser",
+    "uuid",
+    "ws",
+    "redis",
+    "pg",
+    "mysql",
+    "sequelize",
+    "prisma",
+    "tailwindcss",
+    "vite",
+    "jest",
+    "mocha",
+    "chai",
+    "passport",
+    "multer",
+    "sharp",
+    "puppeteer",
+    "playwright",
+    "cheerio",
+    "node-fetch",
+    "semver",
+    "minimist",
+    "yargs",
+    "glob",
+    "fs-extra",
+    "rimraf",
+    "cross-env",
+    "colors",
+    "faker",
+    "event-stream",
+    "ua-parser-js",
+    "request",
+    "nodemailer",
+    "dayjs",
+    "zod",
+    "react-router-dom",
+    "sass",
+    "postcss",
+    "autoprefixer",
+    "concurrently",
+    "ts-node",
+    "vitest",
+    "three",
+    "d3",
+    "chart.js"
+  ],
+  "popular_pypi": [
+    "requests",
+    "urllib3",
+    "numpy",
+    "pandas",
+    "flask",
+    "django",
+    "fastapi",
+    "pydantic",
+    "pillow",
+    "cryptography",
+    "boto3",
+    "pyyaml",
+    "setuptools",
+    "pip",
+    "wheel",
+    "colorama",
+    "beautifulsoup4",
+    "scrapy",
+    "sqlalchemy",
+    "pytest",
+    "click",
+    "rich",
+    "httpx",
+    "aiohttp",
+    "celery",
+    "redis",
+    "psycopg2",
+    "psycopg",
+    "matplotlib",
+    "scipy",
+    "scikit-learn",
+    "tensorflow",
+    "torch",
+    "transformers",
+    "openai",
+    "langchain",
+    "black",
+    "ruff",
+    "mypy",
+    "uvicorn",
+    "gunicorn",
+    "jinja2",
+    "lxml",
+    "certifi",
+    "charset-normalizer",
+    "idna",
+    "six",
+    "python-dateutil",
+    "pytz",
+    "tqdm",
+    "pycryptodome",
+    "paramiko",
+    "virtualenv",
+    "jellyfish"
+  ],
+  "known_malicious": [
+    {
+      "name": "event-stream",
+      "ecosystem": "npm",
+      "kind": "documented_compromise",
+      "year": 2018,
+      "imitates": null,
+      "source": "npm-event-stream",
+      "note": "Maintainer access was used to add flatmap-stream, which targeted Copay. A real package name, not a typosquat."
+    },
+    {
+      "name": "flatmap-stream",
+      "ecosystem": "npm",
+      "kind": "documented_malicious_dependency",
+      "year": 2018,
+      "imitates": null,
+      "source": "npm-event-stream",
+      "note": "The dependency introduced into event-stream in the 2018 incident."
+    },
+    {
+      "name": "ua-parser-js",
+      "ecosystem": "npm",
+      "kind": "documented_compromise",
+      "year": 2021,
+      "imitates": null,
+      "versions": [
+        "0.7.29",
+        "0.8.0",
+        "1.0.0"
+      ],
+      "source": "npm-ua-parser",
+      "note": "Hijacked versions from October 2021. The package name itself is legitimate."
+    },
+    {
+      "name": "coa",
+      "ecosystem": "npm",
+      "kind": "documented_compromise",
+      "year": 2021,
+      "imitates": null,
+      "source": "npm-coa-rc",
+      "note": "November 2021 hijack of the legitimate coa package."
+    },
+    {
+      "name": "rc",
+      "ecosystem": "npm",
+      "kind": "documented_compromise",
+      "year": 2021,
+      "imitates": null,
+      "source": "npm-coa-rc",
+      "note": "November 2021 hijack of the legitimate rc package."
+    },
+    {
+      "name": "node-ipc",
+      "ecosystem": "npm",
+      "kind": "documented_protestware",
+      "year": 2022,
+      "imitates": null,
+      "source": "npm-node-ipc",
+      "note": "March 2022 peacenotwar protestware. Not a DPRK incident and not a typosquat."
+    },
+    {
+      "name": "colors",
+      "ecosystem": "npm",
+      "kind": "documented_sabotage",
+      "year": 2022,
+      "imitates": null,
+      "source": "npm-colors-faker",
+      "note": "January 2022 maintainer sabotage. Not a typosquat."
+    },
+    {
+      "name": "faker",
+      "ecosystem": "npm",
+      "kind": "documented_sabotage",
+      "year": 2022,
+      "imitates": null,
+      "source": "npm-colors-faker",
+      "note": "January 2022 faker 6.6.6 sabotage. Not a typosquat."
+    },
+    {
+      "name": "crossenv",
+      "ecosystem": "npm",
+      "kind": "documented_typosquat",
+      "year": 2017,
+      "imitates": "cross-env",
+      "source": "npm-crossenv",
+      "note": "August 2017 typosquat of cross-env. Stole environment variables at install time."
+    },
+    {
+      "name": "colourama",
+      "ecosystem": "pypi",
+      "kind": "documented_typosquat",
+      "year": 2018,
+      "imitates": "colorama",
+      "source": "pypi-colourama",
+      "note": "Typosquat of colorama. Clipboard Bitcoin hijacker on Windows, documented in the CNCF TAG Security catalog."
+    },
+    {
+      "name": "jeIlyfish",
+      "ecosystem": "pypi",
+      "kind": "documented_typosquat",
+      "year": 2019,
+      "imitates": "jellyfish",
+      "source": "pypi-jellyfish",
+      "note": "Capital i in place of the second l. Stole SSH and GPG keys. The glyphs here are ASCII i and l, which is how the published name was confusing."
+    },
+    {
+      "name": "python3-dateutil",
+      "ecosystem": "pypi",
+      "kind": "documented_typosquat",
+      "year": 2019,
+      "imitates": "python-dateutil",
+      "source": "pypi-jellyfish",
+      "note": "PyPI typosquat that depended on jeIlyfish. Fedora's RPM python3-dateutil is a legitimate distro package name, so match the ecosystem before blocking."
+    },
+    {
+      "name": "ctx",
+      "ecosystem": "pypi",
+      "kind": "documented_malicious_upload",
+      "year": 2022,
+      "imitates": null,
+      "source": "pypi-ctx-phpass",
+      "note": "May 2022 malicious PyPI upload associated with environment-credential theft."
+    },
+    {
+      "name": "phpass",
+      "ecosystem": "pypi",
+      "kind": "documented_malicious_upload",
+      "year": 2022,
+      "imitates": null,
+      "source": "pypi-ctx-phpass",
+      "note": "May 2022 malicious PyPI upload, reported with ctx."
+    },
+    {
+      "name": "ultralytics",
+      "ecosystem": "pypi",
+      "kind": "documented_compromise",
+      "year": 2024,
+      "imitates": null,
+      "source": "pypi-ultralytics",
+      "note": "December 2024 compromised release of the legitimate project. Do not treat every ultralytics install as malicious."
+    }
+  ],
+  "illustrative_typosquats": [
+    {
+      "name": "reqeusts",
+      "ecosystem": "pypi",
+      "kind": "illustrative_example",
+      "imitates": "requests",
+      "note": "ILLUSTRATIVE. Not a claim that this name was published. Edit-distance fixture for the later matcher."
+    },
+    {
+      "name": "djnago",
+      "ecosystem": "pypi",
+      "kind": "illustrative_example",
+      "imitates": "django",
+      "note": "ILLUSTRATIVE. Not a claim that this name was published."
+    },
+    {
+      "name": "axois",
+      "ecosystem": "npm",
+      "kind": "illustrative_example",
+      "imitates": "axios",
+      "note": "ILLUSTRATIVE. Not a claim that this name was published."
+    },
+    {
+      "name": "lodahs",
+      "ecosystem": "npm",
+      "kind": "illustrative_example",
+      "imitates": "lodash",
+      "note": "ILLUSTRATIVE. Not a claim that this name was published."
+    },
+    {
+      "name": "expres",
+      "ecosystem": "npm",
+      "kind": "illustrative_example",
+      "imitates": "express",
+      "note": "ILLUSTRATIVE. Not a claim that this name was published. expres is a plausible deletion, not a documented incident in this file."
+    },
+    {
+      "name": "beatifulsoup4",
+      "ecosystem": "pypi",
+      "kind": "illustrative_example",
+      "imitates": "beautifulsoup4",
+      "note": "ILLUSTRATIVE. Not a claim that this name was published."
+    },
+    {
+      "name": "crypotgraphy",
+      "ecosystem": "pypi",
+      "kind": "illustrative_example",
+      "imitates": "cryptography",
+      "note": "ILLUSTRATIVE. Not a claim that this name was published."
+    },
+    {
+      "name": "pythn-dateutil",
+      "ecosystem": "pypi",
+      "kind": "illustrative_example",
+      "imitates": "python-dateutil",
+      "note": "ILLUSTRATIVE. Not a claim that this name was published. Distinct from the documented python3-dateutil typosquat."
+    }
+  ],
+  "related_public_family_names": [
+    {
+      "name": "BeaverTail",
+      "source": "unit42-contagious-interview",
+      "note": "Public malware family name from interview-lure reporting. Not evidence by itself about a résumé author."
+    },
+    {
+      "name": "InvisibleFerret",
+      "source": "unit42-contagious-interview",
+      "note": "Public malware family name paired with BeaverTail in Unit 42 reporting."
+    }
+  ],
+  "obfuscation_regexes": [
+    {
+      "id": "long-base64",
+      "regex": "(?:[A-Za-z0-9+/]{80,}={0,2})",
+      "weight": 6,
+      "label": "heuristic",
+      "description": "Long base64 blob. High false-positive rate in minified code and embedded images. Keep the weight low unless a decode-and-exec sink is also present."
+    },
+    {
+      "id": "powershell-encoded",
+      "regex": "(?i)powershell(?:\\.exe)?[^\\n]{0,40}-e(?:nc|ncodedcommand)\\b",
+      "weight": 18,
+      "label": "heuristic",
+      "description": "PowerShell encoded-command invocation."
+    },
+    {
+      "id": "from-base64-string",
+      "regex": "(?i)FromBase64String\\s*\\(",
+      "weight": 10,
+      "label": "heuristic",
+      "description": ".NET base64 decode call."
+    },
+    {
+      "id": "python-exec-decode",
+      "regex": "(?i)exec\\s*\\(\\s*(?:base64\\.)?b64decode\\s*\\(",
+      "weight": 14,
+      "label": "heuristic",
+      "description": "Python exec of a base64 decode. Also used in legitimate tests, so it is a lead, not a verdict."
+    },
+    {
+      "id": "js-eval-atob",
+      "regex": "(?i)eval\\s*\\(\\s*atob\\s*\\(",
+      "weight": 14,
+      "label": "heuristic",
+      "description": "JavaScript eval of atob."
+    },
+    {
+      "id": "hex-escape-run",
+      "regex": "(?:\\\\x[0-9a-fA-F]{2}){8,}",
+      "weight": 8,
+      "label": "heuristic",
+      "description": "A run of hex escapes."
+    },
+    {
+      "id": "chr-chain",
+      "regex": "(?i)(?:chr\\s*\\(\\s*\\d+\\s*\\)\\s*\\+\\s*){6,}",
+      "weight": 8,
+      "label": "heuristic",
+      "description": "A long chain of chr() concatenation."
+    },
+    {
+      "id": "zero-width-run",
+      "regex": "[\\u200b\\u200c\\u200d\\ufeff]{3,}",
+      "weight": 8,
+      "label": "heuristic",
+      "description": "A run of zero-width characters. Persian prose uses U+200C legitimately. The linguistic engine scores that case. This supply-chain rule should ignore matches inside Arabic-script text."
+    },
+    {
+      "id": "js-eval",
+      "regex": "(?<![\\w$.])eval\\s*\\(",
+      "weight": 12,
+      "label": "heuristic",
+      "category": "obfuscated_loader",
+      "description": "JavaScript eval call. Weight rises when a decode or a dead-drop fetch sits beside it."
+    },
+    {
+      "id": "js-new-function",
+      "regex": "\\bnew\\s+Function\\s*\\(",
+      "weight": 16,
+      "label": "heuristic",
+      "category": "obfuscated_loader",
+      "description": "JavaScript new Function constructor, which compiles a string into a function."
+    },
+    {
+      "id": "js-function-ctor",
+      "regex": "(?<![\\w$.])Function\\s*\\(\\s*['\\\"`]",
+      "weight": 14,
+      "label": "heuristic",
+      "category": "obfuscated_loader",
+      "description": "Function constructor called with a string argument."
+    },
+    {
+      "id": "js-buffer-base64",
+      "regex": "Buffer\\.from\\s*\\(\\s*[^,\\n]{0,200},\\s*['\\\"]base64['\\\"]\\s*\\)",
+      "weight": 14,
+      "label": "heuristic",
+      "category": "obfuscated_loader",
+      "description": "Node Buffer.from decoding a base64 string."
+    },
+    {
+      "id": "js-atob",
+      "regex": "(?<![\\w$.])atob\\s*\\(",
+      "weight": 8,
+      "label": "heuristic",
+      "category": "obfuscated_loader",
+      "description": "atob base64 decode. Higher weight when eval or Function wraps it."
+    },
+    {
+      "id": "js-child-process",
+      "regex": "require\\s*\\(\\s*['\\\"](?:node:)?child_process['\\\"]\\s*\\)|\\bchild_process\\.(?:exec|execSync|spawn|spawnSync)\\s*\\(",
+      "weight": 12,
+      "label": "heuristic",
+      "category": "obfuscated_loader",
+      "description": "Node child_process import or exec/spawn call."
+    },
+    {
+      "id": "js-spawn",
+      "regex": "\\b(?:execFile|execFileSync|spawn|spawnSync)\\s*\\(",
+      "weight": 8,
+      "label": "heuristic",
+      "category": "obfuscated_loader",
+      "description": "Process spawn or execFile call."
+    },
+    {
+      "id": "py-exec",
+      "regex": "(?<![\\w.])exec\\s*\\(",
+      "weight": 12,
+      "label": "heuristic",
+      "category": "obfuscated_loader",
+      "description": "Python or JavaScript exec call. A lead, not a verdict; tests sometimes call exec."
+    },
+    {
+      "id": "py-compile-call",
+      "regex": "(?<![\\w.])compile\\s*\\(",
+      "weight": 8,
+      "label": "heuristic",
+      "category": "obfuscated_loader",
+      "description": "compile() call. re.compile is excluded by the lookbehind."
+    },
+    {
+      "id": "py-b64decode",
+      "regex": "base64\\.b64decode\\s*\\(",
+      "weight": 10,
+      "label": "heuristic",
+      "category": "obfuscated_loader",
+      "description": "Python base64.b64decode call."
+    },
+    {
+      "id": "py-marshal-loads",
+      "regex": "marshal\\.loads\\s*\\(",
+      "weight": 16,
+      "label": "heuristic",
+      "category": "obfuscated_loader",
+      "description": "Python marshal.loads, often used to unpack a hidden code object."
+    },
+    {
+      "id": "long-hex",
+      "regex": "(?<![A-Za-z0-9])(?:[0-9a-fA-F]{2}){40,}(?![A-Za-z0-9])",
+      "weight": 6,
+      "label": "heuristic",
+      "category": "encoded_blob",
+      "description": "Long hex blob of at least 80 digits. A lone git SHA-256 is 64 digits and does not match."
+    }
+  ],
+  "dead_drop_regexes": [
+    {
+      "id": "pastebin",
+      "regex": "(?i)https?://(?:www\\.)?pastebin\\.com/[^\\s'\\\"<>()\\\\\\]},;]+",
+      "weight": 8,
+      "label": "heuristic_url_class",
+      "note": "Generic paste site. Not attributed to a named actor by this project.",
+      "category": "dead_drop_url"
+    },
+    {
+      "id": "ghostbin",
+      "regex": "(?i)https?://(?:www\\.)?ghostbin\\.(?:com|org)/[^\\s'\\\"<>()\\\\\\]},;]+",
+      "weight": 8,
+      "label": "heuristic_url_class",
+      "note": "Generic paste site. Not an actor IOC.",
+      "category": "dead_drop_url"
+    },
+    {
+      "id": "paste-ee",
+      "regex": "(?i)https?://paste\\.ee/[^\\s'\\\"<>()\\\\\\]},;]+",
+      "weight": 8,
+      "label": "heuristic_url_class",
+      "note": "Generic paste site. Not an actor IOC.",
+      "category": "dead_drop_url"
+    },
+    {
+      "id": "rentry",
+      "regex": "(?i)https?://rentry\\.co/[^\\s'\\\"<>()\\\\\\]},;]+",
+      "weight": 8,
+      "label": "heuristic_url_class",
+      "note": "Generic paste site. Not an actor IOC.",
+      "category": "dead_drop_url"
+    },
+    {
+      "id": "dpaste",
+      "regex": "(?i)https?://dpaste\\.org/[^\\s'\\\"<>()\\\\\\]},;]+",
+      "weight": 6,
+      "label": "heuristic_url_class",
+      "note": "Generic paste site. Not an actor IOC.",
+      "category": "dead_drop_url"
+    },
+    {
+      "id": "justpaste",
+      "regex": "(?i)https?://justpaste\\.it/[^\\s'\\\"<>()\\\\\\]},;]+",
+      "weight": 6,
+      "label": "heuristic_url_class",
+      "note": "Generic paste site. Not an actor IOC.",
+      "category": "dead_drop_url"
+    },
+    {
+      "id": "controlc",
+      "regex": "(?i)https?://controlc\\.com/[^\\s'\\\"<>()\\\\\\]},;]+",
+      "weight": 6,
+      "label": "heuristic_url_class",
+      "note": "Generic paste site. Not an actor IOC.",
+      "category": "dead_drop_url"
+    },
+    {
+      "id": "telegra-ph",
+      "regex": "(?i)https?://telegra\\.ph/[^\\s'\\\"<>()\\\\\\]},;]+",
+      "weight": 8,
+      "label": "heuristic_url_class",
+      "note": "Telegraph paste pages are a common dead-drop class across many intrusion sets. Not attributed here.",
+      "category": "dead_drop_url"
+    },
+    {
+      "id": "discord-webhook",
+      "regex": "(?i)https?://(?:canary\\.|ptb\\.)?discord(?:app)?\\.com/api/webhooks/\\d+/[A-Za-z0-9_\\-]+",
+      "weight": 14,
+      "label": "heuristic_url_class",
+      "note": "Discord webhook URL shape. High sensitivity because the token is in the URL. Not attributed to one actor.",
+      "category": "dead_drop_url"
+    },
+    {
+      "id": "transfer-sh",
+      "regex": "(?i)https?://transfer\\.sh/[^\\s'\\\"<>()\\\\\\]},;]+",
+      "weight": 8,
+      "label": "heuristic_url_class",
+      "note": "Ephemeral file host. Heuristic class only.",
+      "category": "dead_drop_url"
+    },
+    {
+      "id": "file-io",
+      "regex": "(?i)https?://file\\.io/[^\\s'\\\"<>()\\\\\\]},;]+",
+      "weight": 8,
+      "label": "heuristic_url_class",
+      "note": "Ephemeral file host. Heuristic class only.",
+      "category": "dead_drop_url"
+    },
+    {
+      "id": "zero-x-st",
+      "regex": "(?i)https?://0x0\\.st/[^\\s'\\\"<>()\\\\\\]},;]+",
+      "weight": 8,
+      "label": "heuristic_url_class",
+      "note": "Ephemeral file host. Heuristic class only.",
+      "category": "dead_drop_url"
+    },
+    {
+      "id": "ngrok",
+      "regex": "(?i)https?://[a-z0-9\\-]+\\.ngrok(?:-free)?\\.(?:app|io)\\b",
+      "weight": 8,
+      "label": "heuristic_url_class",
+      "note": "Tunnel hostname. Developers use ngrok legitimately. Keep the weight low.",
+      "category": "dead_drop_url"
+    },
+    {
+      "id": "raw-gist",
+      "regex": "(?i)https?://gist\\.githubusercontent\\.com/[^\\s'\\\"<>()\\\\\\]},;]+",
+      "weight": 6,
+      "label": "heuristic_url_class",
+      "note": "Raw gist URL. Very common in legitimate development. Low weight.",
+      "category": "dead_drop_url"
+    },
+    {
+      "id": "raw-github",
+      "regex": "(?i)https?://raw\\.githubusercontent\\.com/[^\\s'\\\"<>()\\\\\\]},;]+",
+      "weight": 4,
+      "label": "heuristic_url_class",
+      "category": "dead_drop_url",
+      "note": "Raw GitHub content is common in legitimate code. Low weight unless the body is executed."
+    },
+    {
+      "id": "api-github-gist",
+      "regex": "(?i)https?://api\\.github\\.com/gists/[^\\s'\\\"<>()\\\\\\]},;]+",
+      "weight": 6,
+      "label": "heuristic_url_class",
+      "category": "dead_drop_url",
+      "note": "GitHub gist API. Low weight unless the response is executed."
+    },
+    {
+      "id": "gist-page",
+      "regex": "(?i)https?://gist\\.github\\.com/[^\\s'\\\"<>()\\\\\\]},;]+",
+      "weight": 6,
+      "label": "heuristic_url_class",
+      "category": "dead_drop_url",
+      "note": "Gist page URL. The raw host gist.githubusercontent.com is a separate rule. Low weight unless executed."
+    }
+  ],
+  "meta": {
+    "version": "1.0.0",
+    "disclaimer": "A match is a lead for a human reviewer, not an attribution and not a determination of nationality. ILLUSTRATIVE rows are fixtures. No package name in this file was invented and then described as a real incident.",
+    "standing_notes": [
+      "A match is a lead for a human reviewer, not an attribution and not a determination of nationality.",
+      "Asia/Seoul and Asia/Pyongyang are both UTC+9. A +9 timestamp is not a North Korean indicator and is not scored.",
+      "ILLUSTRATIVE package names are fixtures for the matcher. They are not claimed incidents.",
+      "A documented compromise of a legitimate package name is not a typosquat. Without a reported version, the weight stays low.",
+      "Dead-drop URL classes are heuristics. They are not attributed to one actor unless a cited campaign package is also present."
+    ]
+  },
+  "scoring": {
+    "maximum": 100,
+    "severity_thresholds": {
+      "medium": 25,
+      "high": 50,
+      "critical": 75
+    },
+    "category_caps": {
+      "campaign_package": 60,
+      "documented_malicious_package": 55,
+      "compromised_legitimate_name": 12,
+      "typosquat_illustrative": 40,
+      "typosquat_heuristic": 34,
+      "typosquat_scope": 24,
+      "trojanized_application_name": 30,
+      "install_hook": 24,
+      "obfuscated_loader": 36,
+      "encoded_blob": 12,
+      "high_entropy_string": 12,
+      "dead_drop_url": 16,
+      "dead_drop_execution": 40,
+      "foreign_script_comment": 32
+    },
+    "weights": {
+      "campaign_package": 55,
+      "documented_typosquat": 50,
+      "documented_malicious_dependency": 48,
+      "documented_malicious_upload": 50,
+      "documented_compromise_bad_version": 40,
+      "documented_compromise_name_only": 8,
+      "illustrative_typosquat": 30,
+      "typosquat_transposition": 24,
+      "typosquat_edit": 22,
+      "typosquat_homoglyph": 26,
+      "typosquat_separator": 20,
+      "typosquat_rn_m": 18,
+      "typosquat_scope": 18,
+      "tradertraitor_application": 24,
+      "install_hook": 22,
+      "foreign_script": {
+        "persian_codepoints": 18,
+        "zwnj_frequency": 12,
+        "arabic_codepoints": 6,
+        "cyrillic_homoglyph": 16,
+        "russian_keyboard_layout": 12,
+        "cyrillic_text": 10,
+        "nk_munhwaeo_vocabulary": 18,
+        "nk_initial_sound_law": 12,
+        "nk_orthography": 10,
+        "nk_institutional_lexicon": 12
+      }
+    }
+  },
+  "scan": {
+    "max_file_bytes": 1048576,
+    "max_files": 2000,
+    "dependencies_seen_cap": 200,
+    "skip_dir_names": [
+      "node_modules",
+      ".git",
+      "venv",
+      ".venv",
+      "env",
+      "__pycache__",
+      "dist",
+      "build",
+      ".tox",
+      ".eggs",
+      ".mypy_cache",
+      ".pytest_cache",
+      ".ruff_cache",
+      "site-packages",
+      "bower_components",
+      ".hg",
+      ".svn",
+      "htmlcov",
+      "coverage"
+    ],
+    "lifecycle_scripts": [
+      "preinstall",
+      "install",
+      "postinstall",
+      "prepublish",
+      "prepare",
+      "preprepare",
+      "prepublishOnly",
+      "prepack",
+      "postpack",
+      "postprepare"
+    ],
+    "dead_drop_exec_proximity_lines": 40,
+    "dead_drop_execution_weight": 34,
+    "entropy_min_length": 48,
+    "entropy_threshold": 4.5,
+    "entropy_max_space_ratio": 0.08,
+    "entropy_weight": 8,
+    "edit_min_length": 5,
+    "transposition_min_length": 4,
+    "separator_min_length": 5,
+    "homoglyph_min_length": 4,
+    "rn_min_length": 6,
+    "homoglyphs": [
+      {
+        "from": "а",
+        "to": "a",
+        "name": "CYRILLIC SMALL LETTER A"
+      },
+      {
+        "from": "е",
+        "to": "e",
+        "name": "CYRILLIC SMALL LETTER IE"
+      },
+      {
+        "from": "о",
+        "to": "o",
+        "name": "CYRILLIC SMALL LETTER O"
+      },
+      {
+        "from": "р",
+        "to": "p",
+        "name": "CYRILLIC SMALL LETTER ER"
+      },
+      {
+        "from": "с",
+        "to": "c",
+        "name": "CYRILLIC SMALL LETTER ES"
+      },
+      {
+        "from": "у",
+        "to": "y",
+        "name": "CYRILLIC SMALL LETTER U"
+      },
+      {
+        "from": "х",
+        "to": "x",
+        "name": "CYRILLIC SMALL LETTER HA"
+      },
+      {
+        "from": "і",
+        "to": "i",
+        "name": "CYRILLIC SMALL LETTER BYELORUSSIAN-UKRAINIAN I"
+      },
+      {
+        "from": "ѕ",
+        "to": "s",
+        "name": "CYRILLIC SMALL LETTER DZE"
+      },
+      {
+        "from": "һ",
+        "to": "h",
+        "name": "CYRILLIC SMALL LETTER SHHA"
+      },
+      {
+        "from": "ј",
+        "to": "j",
+        "name": "CYRILLIC SMALL LETTER JE"
+      },
+      {
+        "from": "ԁ",
+        "to": "d",
+        "name": "CYRILLIC SMALL LETTER KOMI DE"
+      },
+      {
+        "from": "ɡ",
+        "to": "g",
+        "name": "LATIN SMALL LETTER SCRIPT G"
+      },
+      {
+        "from": "ο",
+        "to": "o",
+        "name": "GREEK SMALL LETTER OMICRON"
+      },
+      {
+        "from": "α",
+        "to": "a",
+        "name": "GREEK SMALL LETTER ALPHA"
+      },
+      {
+        "from": "ρ",
+        "to": "p",
+        "name": "GREEK SMALL LETTER RHO"
+      },
+      {
+        "from": "0",
+        "to": "o",
+        "name": "DIGIT ZERO"
+      },
+      {
+        "from": "1",
+        "to": "l",
+        "name": "DIGIT ONE, also tried as i"
+      }
+    ]
+  },
+  "campaign_packages": [
+    {
+      "name": "assets-graph",
+      "ecosystem": "npm",
+      "actor_group": "DPRK",
+      "campaign": "Jade Sleet / TraderTraitor",
+      "kind": "documented_campaign_package",
+      "year": 2023,
+      "imitates": null,
+      "source": "github-jade-sleet-2023",
+      "url": "https://github.blog/security/vulnerability-research/security-alert-social-engineering-campaign-targets-technology-industry-employees/",
+      "note": "GitHub Security, 2023-07-18, attributes this npm package to a social-engineering campaign it tracks as Jade Sleet and that CISA tracks as TraderTraitor. Phylum described the same operation independently."
+    },
+    {
+      "name": "assets-table",
+      "ecosystem": "npm",
+      "actor_group": "DPRK",
+      "campaign": "Jade Sleet / TraderTraitor",
+      "kind": "documented_campaign_package",
+      "year": 2023,
+      "imitates": null,
+      "source": "github-jade-sleet-2023",
+      "url": "https://github.blog/security/vulnerability-research/security-alert-social-engineering-campaign-targets-technology-industry-employees/",
+      "note": "GitHub Security, 2023-07-18, attributes this npm package to a social-engineering campaign it tracks as Jade Sleet and that CISA tracks as TraderTraitor. Phylum described the same operation independently."
+    },
+    {
+      "name": "audit-ejs",
+      "ecosystem": "npm",
+      "actor_group": "DPRK",
+      "campaign": "Jade Sleet / TraderTraitor",
+      "kind": "documented_campaign_package",
+      "year": 2023,
+      "imitates": null,
+      "source": "github-jade-sleet-2023",
+      "url": "https://github.blog/security/vulnerability-research/security-alert-social-engineering-campaign-targets-technology-industry-employees/",
+      "note": "GitHub Security, 2023-07-18, attributes this npm package to a social-engineering campaign it tracks as Jade Sleet and that CISA tracks as TraderTraitor. Phylum described the same operation independently."
+    },
+    {
+      "name": "audit-vue",
+      "ecosystem": "npm",
+      "actor_group": "DPRK",
+      "campaign": "Jade Sleet / TraderTraitor",
+      "kind": "documented_campaign_package",
+      "year": 2023,
+      "imitates": null,
+      "source": "github-jade-sleet-2023",
+      "url": "https://github.blog/security/vulnerability-research/security-alert-social-engineering-campaign-targets-technology-industry-employees/",
+      "note": "GitHub Security, 2023-07-18, attributes this npm package to a social-engineering campaign it tracks as Jade Sleet and that CISA tracks as TraderTraitor. Phylum described the same operation independently."
+    },
+    {
+      "name": "binance-prices",
+      "ecosystem": "npm",
+      "actor_group": "DPRK",
+      "campaign": "Jade Sleet / TraderTraitor",
+      "kind": "documented_campaign_package",
+      "year": 2023,
+      "imitates": null,
+      "source": "github-jade-sleet-2023",
+      "url": "https://github.blog/security/vulnerability-research/security-alert-social-engineering-campaign-targets-technology-industry-employees/",
+      "note": "GitHub Security, 2023-07-18, attributes this npm package to a social-engineering campaign it tracks as Jade Sleet and that CISA tracks as TraderTraitor. Phylum described the same operation independently."
+    },
+    {
+      "name": "coingecko-prices",
+      "ecosystem": "npm",
+      "actor_group": "DPRK",
+      "campaign": "Jade Sleet / TraderTraitor",
+      "kind": "documented_campaign_package",
+      "year": 2023,
+      "imitates": null,
+      "source": "github-jade-sleet-2023",
+      "url": "https://github.blog/security/vulnerability-research/security-alert-social-engineering-campaign-targets-technology-industry-employees/",
+      "note": "GitHub Security, 2023-07-18, attributes this npm package to a social-engineering campaign it tracks as Jade Sleet and that CISA tracks as TraderTraitor. Phylum described the same operation independently."
+    },
+    {
+      "name": "btc-web3",
+      "ecosystem": "npm",
+      "actor_group": "DPRK",
+      "campaign": "Jade Sleet / TraderTraitor",
+      "kind": "documented_campaign_package",
+      "year": 2023,
+      "imitates": null,
+      "source": "github-jade-sleet-2023",
+      "url": "https://github.blog/security/vulnerability-research/security-alert-social-engineering-campaign-targets-technology-industry-employees/",
+      "note": "GitHub Security, 2023-07-18, attributes this npm package to a social-engineering campaign it tracks as Jade Sleet and that CISA tracks as TraderTraitor. Phylum described the same operation independently."
+    },
+    {
+      "name": "cache-react",
+      "ecosystem": "npm",
+      "actor_group": "DPRK",
+      "campaign": "Jade Sleet / TraderTraitor",
+      "kind": "documented_campaign_package",
+      "year": 2023,
+      "imitates": null,
+      "source": "github-jade-sleet-2023",
+      "url": "https://github.blog/security/vulnerability-research/security-alert-social-engineering-campaign-targets-technology-industry-employees/",
+      "note": "GitHub Security, 2023-07-18, attributes this npm package to a social-engineering campaign it tracks as Jade Sleet and that CISA tracks as TraderTraitor. Phylum described the same operation independently."
+    },
+    {
+      "name": "cache-vue",
+      "ecosystem": "npm",
+      "actor_group": "DPRK",
+      "campaign": "Jade Sleet / TraderTraitor",
+      "kind": "documented_campaign_package",
+      "year": 2023,
+      "imitates": null,
+      "source": "github-jade-sleet-2023",
+      "url": "https://github.blog/security/vulnerability-research/security-alert-social-engineering-campaign-targets-technology-industry-employees/",
+      "note": "GitHub Security, 2023-07-18, attributes this npm package to a social-engineering campaign it tracks as Jade Sleet and that CISA tracks as TraderTraitor. Phylum described the same operation independently."
+    },
+    {
+      "name": "chart-tablejs",
+      "ecosystem": "npm",
+      "actor_group": "DPRK",
+      "campaign": "Jade Sleet / TraderTraitor",
+      "kind": "documented_campaign_package",
+      "year": 2023,
+      "imitates": null,
+      "source": "github-jade-sleet-2023",
+      "url": "https://github.blog/security/vulnerability-research/security-alert-social-engineering-campaign-targets-technology-industry-employees/",
+      "note": "GitHub Security, 2023-07-18, attributes this npm package to a social-engineering campaign it tracks as Jade Sleet and that CISA tracks as TraderTraitor. Phylum described the same operation independently."
+    },
+    {
+      "name": "chart-vxe",
+      "ecosystem": "npm",
+      "actor_group": "DPRK",
+      "campaign": "Jade Sleet / TraderTraitor",
+      "kind": "documented_campaign_package",
+      "year": 2023,
+      "imitates": null,
+      "source": "github-jade-sleet-2023",
+      "url": "https://github.blog/security/vulnerability-research/security-alert-social-engineering-campaign-targets-technology-industry-employees/",
+      "note": "GitHub Security, 2023-07-18, attributes this npm package to a social-engineering campaign it tracks as Jade Sleet and that CISA tracks as TraderTraitor. Phylum described the same operation independently."
+    },
+    {
+      "name": "couchcache-audit",
+      "ecosystem": "npm",
+      "actor_group": "DPRK",
+      "campaign": "Jade Sleet / TraderTraitor",
+      "kind": "documented_campaign_package",
+      "year": 2023,
+      "imitates": null,
+      "source": "github-jade-sleet-2023",
+      "url": "https://github.blog/security/vulnerability-research/security-alert-social-engineering-campaign-targets-technology-industry-employees/",
+      "note": "GitHub Security, 2023-07-18, attributes this npm package to a social-engineering campaign it tracks as Jade Sleet and that CISA tracks as TraderTraitor. Phylum described the same operation independently."
+    },
+    {
+      "name": "ejs-audit",
+      "ecosystem": "npm",
+      "actor_group": "DPRK",
+      "campaign": "Jade Sleet / TraderTraitor",
+      "kind": "documented_campaign_package",
+      "year": 2023,
+      "imitates": null,
+      "source": "github-jade-sleet-2023",
+      "url": "https://github.blog/security/vulnerability-research/security-alert-social-engineering-campaign-targets-technology-industry-employees/",
+      "note": "GitHub Security, 2023-07-18, attributes this npm package to a social-engineering campaign it tracks as Jade Sleet and that CISA tracks as TraderTraitor. Phylum described the same operation independently."
+    },
+    {
+      "name": "elliptic-helper",
+      "ecosystem": "npm",
+      "actor_group": "DPRK",
+      "campaign": "Jade Sleet / TraderTraitor",
+      "kind": "documented_campaign_package",
+      "year": 2023,
+      "imitates": null,
+      "source": "github-jade-sleet-2023",
+      "url": "https://github.blog/security/vulnerability-research/security-alert-social-engineering-campaign-targets-technology-industry-employees/",
+      "note": "GitHub Security, 2023-07-18, attributes this npm package to a social-engineering campaign it tracks as Jade Sleet and that CISA tracks as TraderTraitor. Phylum described the same operation independently."
+    },
+    {
+      "name": "elliptic-parser",
+      "ecosystem": "npm",
+      "actor_group": "DPRK",
+      "campaign": "Jade Sleet / TraderTraitor",
+      "kind": "documented_campaign_package",
+      "year": 2023,
+      "imitates": null,
+      "source": "github-jade-sleet-2023",
+      "url": "https://github.blog/security/vulnerability-research/security-alert-social-engineering-campaign-targets-technology-industry-employees/",
+      "note": "GitHub Security, 2023-07-18, attributes this npm package to a social-engineering campaign it tracks as Jade Sleet and that CISA tracks as TraderTraitor. Phylum described the same operation independently."
+    },
+    {
+      "name": "eth-api-node",
+      "ecosystem": "npm",
+      "actor_group": "DPRK",
+      "campaign": "Jade Sleet / TraderTraitor",
+      "kind": "documented_campaign_package",
+      "year": 2023,
+      "imitates": null,
+      "source": "github-jade-sleet-2023",
+      "url": "https://github.blog/security/vulnerability-research/security-alert-social-engineering-campaign-targets-technology-industry-employees/",
+      "note": "GitHub Security, 2023-07-18, attributes this npm package to a social-engineering campaign it tracks as Jade Sleet and that CISA tracks as TraderTraitor. Phylum described the same operation independently."
+    },
+    {
+      "name": "jpeg-metadata",
+      "ecosystem": "npm",
+      "actor_group": "DPRK",
+      "campaign": "Jade Sleet / TraderTraitor",
+      "kind": "documented_campaign_package",
+      "year": 2023,
+      "imitates": null,
+      "source": "github-jade-sleet-2023",
+      "url": "https://github.blog/security/vulnerability-research/security-alert-social-engineering-campaign-targets-technology-industry-employees/",
+      "note": "GitHub Security, 2023-07-18, attributes this npm package to a social-engineering campaign it tracks as Jade Sleet and that CISA tracks as TraderTraitor. Phylum described the same operation independently."
+    },
+    {
+      "name": "other-web3",
+      "ecosystem": "npm",
+      "actor_group": "DPRK",
+      "campaign": "Jade Sleet / TraderTraitor",
+      "kind": "documented_campaign_package",
+      "year": 2023,
+      "imitates": null,
+      "source": "github-jade-sleet-2023",
+      "url": "https://github.blog/security/vulnerability-research/security-alert-social-engineering-campaign-targets-technology-industry-employees/",
+      "note": "GitHub Security, 2023-07-18, attributes this npm package to a social-engineering campaign it tracks as Jade Sleet and that CISA tracks as TraderTraitor. Phylum described the same operation independently."
+    },
+    {
+      "name": "price-fetch",
+      "ecosystem": "npm",
+      "actor_group": "DPRK",
+      "campaign": "Jade Sleet / TraderTraitor",
+      "kind": "documented_campaign_package",
+      "year": 2023,
+      "imitates": null,
+      "source": "github-jade-sleet-2023",
+      "url": "https://github.blog/security/vulnerability-research/security-alert-social-engineering-campaign-targets-technology-industry-employees/",
+      "note": "GitHub Security, 2023-07-18, attributes this npm package to a social-engineering campaign it tracks as Jade Sleet and that CISA tracks as TraderTraitor. Phylum described the same operation independently."
+    },
+    {
+      "name": "price-record",
+      "ecosystem": "npm",
+      "actor_group": "DPRK",
+      "campaign": "Jade Sleet / TraderTraitor",
+      "kind": "documented_campaign_package",
+      "year": 2023,
+      "imitates": null,
+      "source": "github-jade-sleet-2023",
+      "url": "https://github.blog/security/vulnerability-research/security-alert-social-engineering-campaign-targets-technology-industry-employees/",
+      "note": "GitHub Security, 2023-07-18, attributes this npm package to a social-engineering campaign it tracks as Jade Sleet and that CISA tracks as TraderTraitor. Phylum described the same operation independently."
+    },
+    {
+      "name": "snykaudit-helper",
+      "ecosystem": "npm",
+      "actor_group": "DPRK",
+      "campaign": "Jade Sleet / TraderTraitor",
+      "kind": "documented_campaign_package",
+      "year": 2023,
+      "imitates": null,
+      "source": "github-jade-sleet-2023",
+      "url": "https://github.blog/security/vulnerability-research/security-alert-social-engineering-campaign-targets-technology-industry-employees/",
+      "note": "GitHub Security, 2023-07-18, attributes this npm package to a social-engineering campaign it tracks as Jade Sleet and that CISA tracks as TraderTraitor. Phylum described the same operation independently."
+    },
+    {
+      "name": "sync-http-api",
+      "ecosystem": "npm",
+      "actor_group": "DPRK",
+      "campaign": "Jade Sleet / TraderTraitor",
+      "kind": "documented_campaign_package",
+      "year": 2023,
+      "imitates": null,
+      "source": "github-jade-sleet-2023",
+      "url": "https://github.blog/security/vulnerability-research/security-alert-social-engineering-campaign-targets-technology-industry-employees/",
+      "note": "GitHub Security, 2023-07-18, attributes this npm package to a social-engineering campaign it tracks as Jade Sleet and that CISA tracks as TraderTraitor. Phylum described the same operation independently."
+    },
+    {
+      "name": "sync-https-api",
+      "ecosystem": "npm",
+      "actor_group": "DPRK",
+      "campaign": "Jade Sleet / TraderTraitor",
+      "kind": "documented_campaign_package",
+      "year": 2023,
+      "imitates": null,
+      "source": "github-jade-sleet-2023",
+      "url": "https://github.blog/security/vulnerability-research/security-alert-social-engineering-campaign-targets-technology-industry-employees/",
+      "note": "GitHub Security, 2023-07-18, attributes this npm package to a social-engineering campaign it tracks as Jade Sleet and that CISA tracks as TraderTraitor. Phylum described the same operation independently."
+    },
+    {
+      "name": "tslib-react",
+      "ecosystem": "npm",
+      "actor_group": "DPRK",
+      "campaign": "Jade Sleet / TraderTraitor",
+      "kind": "documented_campaign_package",
+      "year": 2023,
+      "imitates": null,
+      "source": "github-jade-sleet-2023",
+      "url": "https://github.blog/security/vulnerability-research/security-alert-social-engineering-campaign-targets-technology-industry-employees/",
+      "note": "GitHub Security, 2023-07-18, attributes this npm package to a social-engineering campaign it tracks as Jade Sleet and that CISA tracks as TraderTraitor. Phylum described the same operation independently."
+    },
+    {
+      "name": "tslib-util",
+      "ecosystem": "npm",
+      "actor_group": "DPRK",
+      "campaign": "Jade Sleet / TraderTraitor",
+      "kind": "documented_campaign_package",
+      "year": 2023,
+      "imitates": null,
+      "source": "github-jade-sleet-2023",
+      "url": "https://github.blog/security/vulnerability-research/security-alert-social-engineering-campaign-targets-technology-industry-employees/",
+      "note": "GitHub Security, 2023-07-18, attributes this npm package to a social-engineering campaign it tracks as Jade Sleet and that CISA tracks as TraderTraitor. Phylum described the same operation independently."
+    },
+    {
+      "name": "ttf-metadata",
+      "ecosystem": "npm",
+      "actor_group": "DPRK",
+      "campaign": "Jade Sleet / TraderTraitor",
+      "kind": "documented_campaign_package",
+      "year": 2023,
+      "imitates": null,
+      "source": "github-jade-sleet-2023",
+      "url": "https://github.blog/security/vulnerability-research/security-alert-social-engineering-campaign-targets-technology-industry-employees/",
+      "note": "GitHub Security, 2023-07-18, attributes this npm package to a social-engineering campaign it tracks as Jade Sleet and that CISA tracks as TraderTraitor. Phylum described the same operation independently."
+    },
+    {
+      "name": "vue-audit",
+      "ecosystem": "npm",
+      "actor_group": "DPRK",
+      "campaign": "Jade Sleet / TraderTraitor",
+      "kind": "documented_campaign_package",
+      "year": 2023,
+      "imitates": null,
+      "source": "github-jade-sleet-2023",
+      "url": "https://github.blog/security/vulnerability-research/security-alert-social-engineering-campaign-targets-technology-industry-employees/",
+      "note": "GitHub Security, 2023-07-18, attributes this npm package to a social-engineering campaign it tracks as Jade Sleet and that CISA tracks as TraderTraitor. Phylum described the same operation independently."
+    },
+    {
+      "name": "vue-gws",
+      "ecosystem": "npm",
+      "actor_group": "DPRK",
+      "campaign": "Jade Sleet / TraderTraitor",
+      "kind": "documented_campaign_package",
+      "year": 2023,
+      "imitates": null,
+      "source": "github-jade-sleet-2023",
+      "url": "https://github.blog/security/vulnerability-research/security-alert-social-engineering-campaign-targets-technology-industry-employees/",
+      "note": "GitHub Security, 2023-07-18, attributes this npm package to a social-engineering campaign it tracks as Jade Sleet and that CISA tracks as TraderTraitor. Phylum described the same operation independently."
+    },
+    {
+      "name": "vuewjs",
+      "ecosystem": "npm",
+      "actor_group": "DPRK",
+      "campaign": "Jade Sleet / TraderTraitor",
+      "kind": "documented_campaign_package",
+      "year": 2023,
+      "imitates": null,
+      "source": "github-jade-sleet-2023",
+      "url": "https://github.blog/security/vulnerability-research/security-alert-social-engineering-campaign-targets-technology-industry-employees/",
+      "note": "GitHub Security, 2023-07-18, attributes this npm package to a social-engineering campaign it tracks as Jade Sleet and that CISA tracks as TraderTraitor. Phylum described the same operation independently."
+    },
+    {
+      "name": "btc-api-node",
+      "ecosystem": "npm",
+      "actor_group": "DPRK",
+      "campaign": "Jade Sleet / TraderTraitor",
+      "kind": "documented_campaign_package",
+      "year": 2023,
+      "imitates": null,
+      "source": "phylum-npm-dprk-2023",
+      "url": "https://blog.phylum.io/junes-sophisticated-npm-attack-attributed-to-north-korea/",
+      "note": "Phylum, June 2023, published this npm name in the same DPRK-attributed campaign GitHub later described as Jade Sleet / TraderTraitor. The packages were published only when a fraudulent repository invitation went out."
+    },
+    {
+      "name": "xml-fast-decoder",
+      "ecosystem": "npm",
+      "actor_group": "DPRK",
+      "campaign": "Jade Sleet / TraderTraitor",
+      "kind": "documented_campaign_package",
+      "year": 2023,
+      "imitates": null,
+      "source": "phylum-npm-dprk-2023",
+      "url": "https://blog.phylum.io/junes-sophisticated-npm-attack-attributed-to-north-korea/",
+      "note": "Phylum, June 2023, published this npm name in the same DPRK-attributed campaign GitHub later described as Jade Sleet / TraderTraitor. The packages were published only when a fraudulent repository invitation went out."
+    },
+    {
+      "name": "js-cookie-parser",
+      "ecosystem": "npm",
+      "actor_group": "DPRK",
+      "campaign": "Jade Sleet / TraderTraitor",
+      "kind": "documented_campaign_package",
+      "year": 2023,
+      "imitates": null,
+      "source": "phylum-npm-dprk-2023",
+      "url": "https://blog.phylum.io/junes-sophisticated-npm-attack-attributed-to-north-korea/",
+      "note": "Phylum, June 2023, published this npm name in the same DPRK-attributed campaign GitHub later described as Jade Sleet / TraderTraitor. The packages were published only when a fraudulent repository invitation went out."
+    },
+    {
+      "name": "binance-price",
+      "ecosystem": "npm",
+      "actor_group": "DPRK",
+      "campaign": "Jade Sleet / TraderTraitor",
+      "kind": "documented_campaign_package",
+      "year": 2023,
+      "imitates": null,
+      "source": "phylum-npm-dprk-2023",
+      "url": "https://blog.phylum.io/junes-sophisticated-npm-attack-attributed-to-north-korea/",
+      "note": "Phylum, June 2023, published this npm name in the same DPRK-attributed campaign GitHub later described as Jade Sleet / TraderTraitor. The packages were published only when a fraudulent repository invitation went out."
+    },
+    {
+      "name": "passports-js",
+      "ecosystem": "npm",
+      "actor_group": "DPRK",
+      "campaign": "Contagious Interview / BeaverTail",
+      "kind": "documented_campaign_package",
+      "year": 2024,
+      "imitates": "passport",
+      "source": "datadog-tenacious-pungsan-2024",
+      "url": "https://securitylabs.datadoghq.com/articles/tenacious-pungsan-dprk-threat-actor-contagious-interview/",
+      "note": "Datadog Security Labs, 2024-10-24, found BeaverTail in this npm package and links it to the Contagious Interview campaign. The Hacker News summarized the same three names."
+    },
+    {
+      "name": "bcrypts-js",
+      "ecosystem": "npm",
+      "actor_group": "DPRK",
+      "campaign": "Contagious Interview / BeaverTail",
+      "kind": "documented_campaign_package",
+      "year": 2024,
+      "imitates": "bcryptjs",
+      "source": "datadog-tenacious-pungsan-2024",
+      "url": "https://securitylabs.datadoghq.com/articles/tenacious-pungsan-dprk-threat-actor-contagious-interview/",
+      "note": "Datadog Security Labs, 2024-10-24, found BeaverTail in this npm package and links it to the Contagious Interview campaign. The Hacker News summarized the same three names."
+    },
+    {
+      "name": "blockscan-api",
+      "ecosystem": "npm",
+      "actor_group": "DPRK",
+      "campaign": "Contagious Interview / BeaverTail",
+      "kind": "documented_campaign_package",
+      "year": 2024,
+      "imitates": "etherscan-api",
+      "source": "datadog-tenacious-pungsan-2024",
+      "url": "https://securitylabs.datadoghq.com/articles/tenacious-pungsan-dprk-threat-actor-contagious-interview/",
+      "note": "Datadog Security Labs, 2024-10-24, found BeaverTail in this npm package and links it to the Contagious Interview campaign. The Hacker News summarized the same three names."
+    },
+    {
+      "name": "postcss-optimizer",
+      "ecosystem": "npm",
+      "actor_group": "DPRK",
+      "campaign": "Contagious Interview / BeaverTail",
+      "kind": "documented_campaign_package",
+      "year": 2025,
+      "imitates": "postcss",
+      "source": "socket-postcss-optimizer-2025",
+      "url": "https://socket.dev/blog/north-korean-apt-lazarus-targets-developers-with-malicious-npm-package",
+      "note": "Socket, 2025-01-29, reports this npm package contained BeaverTail and links the code to Contagious Interview. Socket petitioned npm to remove it."
+    },
+    {
+      "name": "is-buffer-validator",
+      "ecosystem": "npm",
+      "actor_group": "DPRK",
+      "campaign": "Contagious Interview / BeaverTail",
+      "kind": "documented_campaign_package",
+      "year": 2025,
+      "imitates": null,
+      "source": "socket-lazarus-npm-wave-2025",
+      "url": "https://socket.dev/blog/lazarus-strikes-npm-again-with-a-new-wave-of-malicious-packages",
+      "note": "Socket, 2025-03-10, reports BeaverTail in this npm package and says the TTPs match prior Lazarus / Contagious Interview reporting. Socket also says definitive attribution versus a sophisticated copycat is difficult. CyberScoop reported that GitHub removed the six packages."
+    },
+    {
+      "name": "yoojae-validator",
+      "ecosystem": "npm",
+      "actor_group": "DPRK",
+      "campaign": "Contagious Interview / BeaverTail",
+      "kind": "documented_campaign_package",
+      "year": 2025,
+      "imitates": null,
+      "source": "socket-lazarus-npm-wave-2025",
+      "url": "https://socket.dev/blog/lazarus-strikes-npm-again-with-a-new-wave-of-malicious-packages",
+      "note": "Socket, 2025-03-10, reports BeaverTail in this npm package and says the TTPs match prior Lazarus / Contagious Interview reporting. Socket also says definitive attribution versus a sophisticated copycat is difficult. CyberScoop reported that GitHub removed the six packages."
+    },
+    {
+      "name": "event-handle-package",
+      "ecosystem": "npm",
+      "actor_group": "DPRK",
+      "campaign": "Contagious Interview / BeaverTail",
+      "kind": "documented_campaign_package",
+      "year": 2025,
+      "imitates": null,
+      "source": "socket-lazarus-npm-wave-2025",
+      "url": "https://socket.dev/blog/lazarus-strikes-npm-again-with-a-new-wave-of-malicious-packages",
+      "note": "Socket, 2025-03-10, reports BeaverTail in this npm package and says the TTPs match prior Lazarus / Contagious Interview reporting. Socket also says definitive attribution versus a sophisticated copycat is difficult. CyberScoop reported that GitHub removed the six packages."
+    },
+    {
+      "name": "array-empty-validator",
+      "ecosystem": "npm",
+      "actor_group": "DPRK",
+      "campaign": "Contagious Interview / BeaverTail",
+      "kind": "documented_campaign_package",
+      "year": 2025,
+      "imitates": null,
+      "source": "socket-lazarus-npm-wave-2025",
+      "url": "https://socket.dev/blog/lazarus-strikes-npm-again-with-a-new-wave-of-malicious-packages",
+      "note": "Socket, 2025-03-10, reports BeaverTail in this npm package and says the TTPs match prior Lazarus / Contagious Interview reporting. Socket also says definitive attribution versus a sophisticated copycat is difficult. CyberScoop reported that GitHub removed the six packages."
+    },
+    {
+      "name": "react-event-dependency",
+      "ecosystem": "npm",
+      "actor_group": "DPRK",
+      "campaign": "Contagious Interview / BeaverTail",
+      "kind": "documented_campaign_package",
+      "year": 2025,
+      "imitates": null,
+      "source": "socket-lazarus-npm-wave-2025",
+      "url": "https://socket.dev/blog/lazarus-strikes-npm-again-with-a-new-wave-of-malicious-packages",
+      "note": "Socket, 2025-03-10, reports BeaverTail in this npm package and says the TTPs match prior Lazarus / Contagious Interview reporting. Socket also says definitive attribution versus a sophisticated copycat is difficult. CyberScoop reported that GitHub removed the six packages."
+    },
+    {
+      "name": "auth-validator",
+      "ecosystem": "npm",
+      "actor_group": "DPRK",
+      "campaign": "Contagious Interview / BeaverTail",
+      "kind": "documented_campaign_package",
+      "year": 2025,
+      "imitates": null,
+      "source": "socket-lazarus-npm-wave-2025",
+      "url": "https://socket.dev/blog/lazarus-strikes-npm-again-with-a-new-wave-of-malicious-packages",
+      "note": "Socket, 2025-03-10, reports BeaverTail in this npm package and says the TTPs match prior Lazarus / Contagious Interview reporting. Socket also says definitive attribution versus a sophisticated copycat is difficult. CyberScoop reported that GitHub removed the six packages."
+    },
+    {
+      "name": "VMConnect",
+      "ecosystem": "pypi",
+      "actor_group": "DPRK",
+      "campaign": "VMConnect / Labyrinth Chollima",
+      "kind": "documented_campaign_package",
+      "year": 2023,
+      "imitates": "vConnector",
+      "source": "reversinglabs-vmconnect-2023",
+      "url": "https://www.reversinglabs.com/blog/vmconnect-malicious-pypi-packages-imitate-popular-open-source-modules",
+      "note": "ReversingLabs VMConnect reporting, August 2023. The follow-up post attributes the campaign to Labyrinth Chollima, an offshoot of Lazarus. These are PyPI names, not npm names."
+    },
+    {
+      "name": "ethter",
+      "ecosystem": "pypi",
+      "actor_group": "DPRK",
+      "campaign": "VMConnect / Labyrinth Chollima",
+      "kind": "documented_campaign_package",
+      "year": 2023,
+      "imitates": "eth-tester",
+      "source": "reversinglabs-vmconnect-2023",
+      "url": "https://www.reversinglabs.com/blog/vmconnect-malicious-pypi-packages-imitate-popular-open-source-modules",
+      "note": "ReversingLabs VMConnect reporting, August 2023. The follow-up post attributes the campaign to Labyrinth Chollima, an offshoot of Lazarus. These are PyPI names, not npm names."
+    },
+    {
+      "name": "quantiumbase",
+      "ecosystem": "pypi",
+      "actor_group": "DPRK",
+      "campaign": "VMConnect / Labyrinth Chollima",
+      "kind": "documented_campaign_package",
+      "year": 2023,
+      "imitates": "databases",
+      "source": "reversinglabs-vmconnect-2023",
+      "url": "https://www.reversinglabs.com/blog/vmconnect-malicious-pypi-packages-imitate-popular-open-source-modules",
+      "note": "ReversingLabs VMConnect reporting, August 2023. The follow-up post attributes the campaign to Labyrinth Chollima, an offshoot of Lazarus. These are PyPI names, not npm names."
+    },
+    {
+      "name": "osinfopkg",
+      "ecosystem": "pypi",
+      "actor_group": "DPRK",
+      "campaign": "VMConnect / Labyrinth Chollima",
+      "kind": "documented_campaign_package",
+      "year": 2023,
+      "imitates": null,
+      "source": "reversinglabs-vmconnect-2023",
+      "url": "https://www.reversinglabs.com/blog/vmconnect-malicious-pypi-packages-imitate-popular-open-source-modules",
+      "note": "ReversingLabs VMConnect reporting, August 2023. The follow-up post attributes the campaign to Labyrinth Chollima, an offshoot of Lazarus. These are PyPI names, not npm names. osinfopkg was the testing package ReversingLabs says was published before VMConnect."
+    },
+    {
+      "name": "tablediter",
+      "ecosystem": "pypi",
+      "actor_group": "DPRK",
+      "campaign": "VMConnect / Labyrinth Chollima",
+      "kind": "documented_campaign_package",
+      "year": 2023,
+      "imitates": null,
+      "source": "reversinglabs-vmconnect-2023",
+      "url": "https://www.reversinglabs.com/blog/vmconnect-supply-chain-campaign-continues",
+      "note": "ReversingLabs VMConnect reporting, August 2023. The follow-up post attributes the campaign to Labyrinth Chollima, an offshoot of Lazarus. These are PyPI names, not npm names."
+    },
+    {
+      "name": "request-plus",
+      "ecosystem": "pypi",
+      "actor_group": "DPRK",
+      "campaign": "VMConnect / Labyrinth Chollima",
+      "kind": "documented_campaign_package",
+      "year": 2023,
+      "imitates": "requests",
+      "source": "reversinglabs-vmconnect-2023",
+      "url": "https://www.reversinglabs.com/blog/vmconnect-supply-chain-campaign-continues",
+      "note": "ReversingLabs VMConnect reporting, August 2023. The follow-up post attributes the campaign to Labyrinth Chollima, an offshoot of Lazarus. These are PyPI names, not npm names."
+    },
+    {
+      "name": "requestspro",
+      "ecosystem": "pypi",
+      "actor_group": "DPRK",
+      "campaign": "VMConnect / Labyrinth Chollima",
+      "kind": "documented_campaign_package",
+      "year": 2023,
+      "imitates": "requests",
+      "source": "reversinglabs-vmconnect-2023",
+      "url": "https://www.reversinglabs.com/blog/vmconnect-supply-chain-campaign-continues",
+      "note": "ReversingLabs VMConnect reporting, August 2023. The follow-up post attributes the campaign to Labyrinth Chollima, an offshoot of Lazarus. These are PyPI names, not npm names."
+    }
+  ],
+  "tradertraitor_applications": [
+    {
+      "name": "dafom",
+      "ecosystem": "electron-app",
+      "actor_group": "DPRK",
+      "campaign": "TraderTraitor",
+      "kind": "documented_trojanized_application",
+      "year": 2022,
+      "source": "cisa-aa22-108a",
+      "url": "https://www.cisa.gov/news-events/cybersecurity-advisories/aa22-108a",
+      "note": "CISA advisory AA22-108A lists this as a trojanized Electron application name used by TraderTraitor (Lazarus / APT38 / BlueNoroff / Stardust Chollima). It is not an npm or PyPI package name."
+    },
+    {
+      "name": "tokenais",
+      "ecosystem": "electron-app",
+      "actor_group": "DPRK",
+      "campaign": "TraderTraitor",
+      "kind": "documented_trojanized_application",
+      "year": 2022,
+      "source": "cisa-aa22-108a",
+      "url": "https://www.cisa.gov/news-events/cybersecurity-advisories/aa22-108a",
+      "note": "CISA advisory AA22-108A lists this as a trojanized Electron application name used by TraderTraitor (Lazarus / APT38 / BlueNoroff / Stardust Chollima). It is not an npm or PyPI package name."
+    },
+    {
+      "name": "cryptais",
+      "ecosystem": "electron-app",
+      "actor_group": "DPRK",
+      "campaign": "TraderTraitor",
+      "kind": "documented_trojanized_application",
+      "year": 2022,
+      "source": "cisa-aa22-108a",
+      "url": "https://www.cisa.gov/news-events/cybersecurity-advisories/aa22-108a",
+      "note": "CISA advisory AA22-108A lists this as a trojanized Electron application name used by TraderTraitor (Lazarus / APT38 / BlueNoroff / Stardust Chollima). It is not an npm or PyPI package name."
+    },
+    {
+      "name": "alticgo",
+      "ecosystem": "electron-app",
+      "actor_group": "DPRK",
+      "campaign": "TraderTraitor",
+      "kind": "documented_trojanized_application",
+      "year": 2022,
+      "source": "cisa-aa22-108a",
+      "url": "https://www.cisa.gov/news-events/cybersecurity-advisories/aa22-108a",
+      "note": "CISA advisory AA22-108A lists this as a trojanized Electron application name used by TraderTraitor (Lazarus / APT38 / BlueNoroff / Stardust Chollima). It is not an npm or PyPI package name."
+    },
+    {
+      "name": "esilet",
+      "ecosystem": "electron-app",
+      "actor_group": "DPRK",
+      "campaign": "TraderTraitor",
+      "kind": "documented_trojanized_application",
+      "year": 2022,
+      "source": "cisa-aa22-108a",
+      "url": "https://www.cisa.gov/news-events/cybersecurity-advisories/aa22-108a",
+      "note": "CISA advisory AA22-108A lists this as a trojanized Electron application name used by TraderTraitor (Lazarus / APT38 / BlueNoroff / Stardust Chollima). It is not an npm or PyPI package name."
+    },
+    {
+      "name": "creai-deck",
+      "ecosystem": "electron-app",
+      "actor_group": "DPRK",
+      "campaign": "TraderTraitor",
+      "kind": "documented_trojanized_application",
+      "year": 2022,
+      "source": "cisa-aa22-108a",
+      "url": "https://www.cisa.gov/news-events/cybersecurity-advisories/aa22-108a",
+      "note": "CISA advisory AA22-108A lists this as a trojanized Electron application name used by TraderTraitor (Lazarus / APT38 / BlueNoroff / Stardust Chollima). It is not an npm or PyPI package name."
+    }
+  ],
+  "iran_linked_packages": [],
+  "iran_linked_note": "iran_linked_packages is empty. Public primary sources consulted for this rules file (CISA AA22-108A, the GitHub Jade Sleet advisory, Phylum's June 2023 npm write-up, Datadog's Tenacious Pungsan report, Socket's 2025 BeaverTail notes, and ReversingLabs VMConnect) name DPRK-linked packages or applications. They do not name an npm or PyPI package as an Iranian state-linked registry incident in a way this file is willing to treat as an IOC. A secondary blog that listed ordinary packages such as express and cors as MuddyWater malware was rejected. Persian letters in comments are a script lead only, not an Iran package IOC.",
+  "lifecycle_remote_exec": [
+    {
+      "id": "download-pipe",
+      "weight": 12,
+      "regex": "(?is)\\b(?:curl|wget|iwr|invoke-webrequest)\\b.{0,240}?\\|\\s*(?:sh|bash|zsh|ksh|iex|python3?|node)\\b"
+    },
+    {
+      "id": "inline-interpreter",
+      "weight": 12,
+      "regex": "(?is)\\b(?:node\\s+-e|python3?\\s+-c|perl\\s+-e)\\b.{0,500}?(?:https?://|require\\s*\\(\\s*['\\\"](?:https|http|net|child_process)['\\\"])"
+    }
+  ],
+  "execution_sinks": [
+    {
+      "id": "sink-eval",
+      "regex": "(?<![\\w$.])eval\\s*\\("
+    },
+    {
+      "id": "sink-new-function",
+      "regex": "\\bnew\\s+Function\\s*\\("
+    },
+    {
+      "id": "sink-function",
+      "regex": "(?<![\\w$.])Function\\s*\\("
+    },
+    {
+      "id": "sink-exec",
+      "regex": "(?<![\\w.])exec\\s*\\("
+    },
+    {
+      "id": "sink-exec-sync",
+      "regex": "\\bexecSync\\s*\\("
+    },
+    {
+      "id": "sink-exec-file",
+      "regex": "\\bexecFile(?:Sync)?\\s*\\("
+    },
+    {
+      "id": "sink-spawn",
+      "regex": "\\bspawn(?:Sync)?\\s*\\("
+    },
+    {
+      "id": "sink-os-system",
+      "regex": "\\bos\\.system\\s*\\("
+    },
+    {
+      "id": "sink-subprocess",
+      "regex": "\\bsubprocess\\.(?:call|run|Popen|check_output|check_call|getoutput)\\s*\\("
+    },
+    {
+      "id": "sink-compile",
+      "regex": "(?<![\\w.])compile\\s*\\("
+    },
+    {
+      "id": "sink-marshal",
+      "regex": "\\bmarshal\\.loads\\s*\\("
+    }
+  ],
+  "verification_actions": [
+    {
+      "id": "supply_clean",
+      "when": "clean",
+      "categories": [],
+      "ko": "의존성에서 공급망 경보로 볼 신호는 없습니다. 잠금 파일과 매니페스트, 설치 스크립트를 한 번 대조하세요.",
+      "en": "No supply-chain lead rose above background. Compare the lockfile with the manifest and read the install scripts once."
+    },
+    {
+      "id": "soc_isolate",
+      "when": "high_or_critical",
+      "categories": [],
+      "ko": "워크스테이션과 CI 러너를 네트워크에서 분리하세요. 설치 스크립트를 막고, 유출 가능성이 있는 시크릿을 회전하며, 이 의존성이 들어간 산출물은 배포하지 마세요.",
+      "en": "Isolate the workstation and the CI runner from the network. Block install scripts, rotate secrets that may have leaked, and do not ship artifacts that included this dependency."
+    },
+    {
+      "id": "typosquat_confirm",
+      "when": "fired",
+      "categories": [
+        "typosquat_illustrative",
+        "typosquat_heuristic",
+        "typosquat_scope"
+      ],
+      "ko": "의심 패키지 이름을 레지스트리의 정식 이름과 나란히 확인하세요. 이미 설치했다면 그 빌드 에이전트를 격리하고 캐시를 지우지 말고 보존하세요.",
+      "en": "Compare the suspicious package name with the canonical registry name. If it was already installed, isolate that build agent and preserve the cache."
+    },
+    {
+      "id": "illustrative_label",
+      "when": "fired",
+      "categories": [
+        "typosquat_illustrative"
+      ],
+      "ko": "이 이름은 규칙 파일의 예시이며 ILLUSTRATIVE로 표시되어 있습니다. 실제 사건으로 보고하지 마세요. 정식 패키지 이름과 철자가 다르므로 설치 전에 확인하세요.",
+      "en": "This name is marked ILLUSTRATIVE in the rules file. Do not report it as a real incident. The spelling still differs from the canonical package, so confirm it before you install."
+    },
+    {
+      "id": "campaign_credential",
+      "when": "fired",
+      "categories": [
+        "campaign_package",
+        "documented_malicious_package",
+        "trojanized_application_name"
+      ],
+      "ko": "공개 보고에 이름이 오른 패키지입니다. 호스트를 격리하고, 그 버전을 설치한 계정과 파이프라인 자격 증명을 회전하세요. 이름 일치는 작성자의 국적을 정하는 증거가 아닙니다.",
+      "en": "This name appears in a public malicious-package report. Isolate the host and rotate credentials for the accounts and pipelines that installed it. A name match does not establish the author's nationality."
+    },
+    {
+      "id": "legitimate_name_version",
+      "when": "fired",
+      "categories": [
+        "compromised_legitimate_name"
+      ],
+      "ko": "이 이름은 정상 패키지로도 쓰입니다. 보고된 악성 버전이 설치 기록에 있는지만 확인하고, 그 버전이 없으면 이름만으로 호스트를 격리하지 마세요.",
+      "en": "This name is also a legitimate package. Check whether a reported malicious version was installed. Do not isolate the host on the name alone when that version is absent."
+    },
+    {
+      "id": "loader_block",
+      "when": "fired",
+      "categories": [
+        "obfuscated_loader",
+        "install_hook",
+        "encoded_blob",
+        "high_entropy_string"
+      ],
+      "ko": "디코드 뒤에 바로 실행하는 설치 스크립트와 소스를 차단하세요. 프로세스 생성 기록과 아웃바운드 연결을 보존한 다음 해당 잡을 중지하세요.",
+      "en": "Block install scripts and source that decode a payload and execute it. Preserve process-creation logs and outbound connections, then stop the job."
+    },
+    {
+      "id": "deaddrop_block",
+      "when": "fired",
+      "categories": [
+        "dead_drop_execution",
+        "dead_drop_url"
+      ],
+      "ko": "gist, raw GitHub, paste 사이트에서 받은 내용을 바로 실행하는 코드를 막으세요. 그 URL로의 통신을 기록하고 호스트를 격리하세요.",
+      "en": "Block code that fetches a gist, a raw GitHub file, or a paste site and executes the response. Record connections to that URL and isolate the host."
+    },
+    {
+      "id": "script_comment",
+      "when": "fired",
+      "categories": [
+        "foreign_script_comment"
+      ],
+      "ko": "주석의 다른 문자는 국적 판정이 아닙니다. 계정 소유자, 커밋 서명, 작업 시간대만 따로 확인하세요. UTC+9는 서울과 평양이 같아서 그 자체로는 지표가 아닙니다.",
+      "en": "A foreign script in comments is not a nationality finding. Check the account owner, commit signatures, and working timezone separately. UTC+9 is both Seoul and Pyongyang and is not an indicator by itself."
+    }
+  ]
+}

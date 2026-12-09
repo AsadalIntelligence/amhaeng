@@ -1,0 +1,596 @@
+{
+  "engine": "github_forensics",
+  "module": "detectors/github_forensics.py",
+  "function": "audit_github(username, claimed_location)",
+  "status": "active",
+  "version": "1.0.0",
+  "note": "Public GitHub REST checks for hiring and SOC review. A pattern is a lead, not an attribution. Do not add invented usernames as known sockpuppets. ILLUSTRATIVE fixtures belong in tests, not in this file.",
+  "disclaimer": "A score is a lead for a human interviewer or SOC analyst, not an attribution and not a determination of nationality.",
+  "standing_notes": [
+    "A score is a lead for a human interviewer or SOC analyst, not an attribution and not a determination of nationality.",
+    "Asia/Seoul and Asia/Pyongyang are both UTC+9. A +9 commit offset is not a North Korean indicator.",
+    "Author and committer date gaps are also produced by rebases, cherry-picks, and mirrors.",
+    "Only public GitHub data is visible. A risk_score of 0 is not a clearance of private activity."
+  ],
+  "sources": {
+    "iana-tz": "IANA time zone database. Asia/Seoul and Asia/Pyongyang are both UTC+9. Asia/Shanghai (and Asia/Shenyang, which aliases to it) is UTC+8. Asia/Tehran is UTC+3:30, and UTC+4:30 when Iran daylight time is observed. Europe/Moscow is UTC+3.",
+    "jasper-sleet": "Microsoft Threat Intelligence, Jasper Sleet: North Korean remote IT workers' evolving tactics, 2025-06-30. Public reporting mentions Chinese infrastructure and logins from Russian or Chinese VPN egress. An offset is not an attribution.",
+    "seal-ttps": "Security Alliance (SEAL), DPRK IT worker techniques, tactics, and procedures. Interview heuristics, not indicators of compromise.",
+    "github-rest": "GitHub REST API v3. Unauthenticated calls use the public rate limit. GITHUB_TOKEN raises it. The commits list often returns author dates normalized to Z; the patch media type still carries the original Date offset."
+  },
+  "api": {
+    "base_url": "https://api.github.com",
+    "user_agent": "amhaeng/0.1.0 (defensive screening)",
+    "accept": "application/vnd.github+json",
+    "api_version": "2022-11-28",
+    "token_env": "GITHUB_TOKEN",
+    "timeout_seconds": 15,
+    "repos_per_page": 100,
+    "events_per_page": 100,
+    "commits_per_page": 20,
+    "max_commit_repos": 4,
+    "stargazers_per_page": 40,
+    "forks_per_page": 40,
+    "max_star_fork_repos": 2,
+    "repo_events_per_page": 30,
+    "max_repo_event_repos": 2,
+    "orgs_per_page": 20,
+    "max_org_rosters": 2,
+    "org_members_per_page": 30,
+    "config_paths": [
+      "package.json",
+      "pyproject.toml"
+    ],
+    "max_config_repos": 2,
+    "max_patch_samples": 6,
+    "min_remaining_before_optional": 8
+  },
+  "scoring": {
+    "maximum": 100,
+    "severity_thresholds": {
+      "medium": 25,
+      "high": 50,
+      "critical": 75
+    },
+    "pressure_question_min_category_weight": 1,
+    "category_caps": {
+      "artificial_account_age": 50,
+      "author_committer_date_mismatch": 12,
+      "sockpuppet_ring": 60,
+      "copied_repository": 48,
+      "commit_timezone": 16
+    }
+  },
+  "checks": [
+    {
+      "id": "account_age",
+      "category": "artificial_account_age",
+      "note": "Commits on non-fork repositories whose author dates fall months or years before the account created_at. Fork history is excluded because upstream commits predate the fork. Heuristic."
+    },
+    {
+      "id": "author_committer_date_mismatch",
+      "category": "author_committer_date_mismatch",
+      "note": "Author date and committer date disagree by a large gap on many non-fork commits. Can also be a rebase, cherry-pick, or mirror. Heuristic."
+    },
+    {
+      "id": "sockpuppet_rings",
+      "category": "sockpuppet_ring",
+      "note": "A small closed set of accounts that repeatedly fork, star, approve pull requests, or form orgs only with each other. The closure/reciprocity index is a lead. Do not label a real person from a hunch."
+    },
+    {
+      "id": "copied_repos_third_party_email",
+      "category": "copied_repository",
+      "note": "A repository that is not a fork, whose commit authors, config files, or comments carry emails or domains that are not the account owner. Vendored trees and hired maintainers can look the same."
+    },
+    {
+      "id": "commit_timezone_vs_claimed_location",
+      "category": "commit_timezone",
+      "note": "Commit author timezone and hour-of-day versus claimed_location. Flag peaks at UTC+8 (Liaoning/Shenyang, also China Standard Time), UTC+3:30 Tehran, and UTC+3 Moscow when they contradict the claim. Asia/Seoul and Asia/Pyongyang are both UTC+9, so +9 is not a North Korean indicator.",
+      "source": "iana-tz"
+    }
+  ],
+  "artificial_age": {
+    "min_commits": 4,
+    "min_days": 90,
+    "bands": [
+      {
+        "min_days": 730,
+        "weight": 48,
+        "label": "years"
+      },
+      {
+        "min_days": 180,
+        "weight": 30,
+        "label": "many_months"
+      },
+      {
+        "min_days": 90,
+        "weight": 16,
+        "label": "months"
+      }
+    ],
+    "description": "포크가 아닌 저장소의 author date가 계정 created_at보다 몇 달 또는 몇 년 앞섭니다. 미러, 가져오기, filter-repo일 수 있습니다. 점수는 단서이며 신원 단정이 아닙니다."
+  },
+  "author_committer_mismatch": {
+    "min_gap_days": 30,
+    "min_commits": 4,
+    "min_fraction": 0.3,
+    "weight": 12,
+    "strong_gap_days": 180,
+    "strong_weight": 12,
+    "description": "author.date와 committer.date 간격이 큰 커밋이 반복됩니다. rebase, cherry-pick, mirror일 수 있습니다. 점수는 단서이며 신원 단정이 아닙니다."
+  },
+  "sockpuppet": {
+    "min_members_including_subject": 3,
+    "min_interactions_per_member": 2,
+    "min_member_closure": 0.75,
+    "min_index": 0.55,
+    "max_weight": 58,
+    "max_candidates": 12,
+    "max_org_roster": 8,
+    "org_only_factor": 0.35,
+    "min_non_org_edges": 2,
+    "description": "서로 포크·스타·PR 승인·소규모 조직만 반복하는 닫힌 계정 집합입니다. closure/reciprocity index는 단서입니다. 배후나 국적을 단정하지 마세요."
+  },
+  "copied_repo": {
+    "min_foreign_commits": 5,
+    "min_fraction": 0.5,
+    "commit_weight": 36,
+    "config_or_comment_weight": 18,
+    "corroboration_bump": 8,
+    "min_comment_hits": 2,
+    "public_mailbox_domains": [
+      "gmail.com",
+      "googlemail.com",
+      "outlook.com",
+      "hotmail.com",
+      "live.com",
+      "yahoo.com",
+      "proton.me",
+      "protonmail.com",
+      "icloud.com",
+      "aol.com",
+      "qq.com",
+      "163.com",
+      "naver.com",
+      "daum.net",
+      "hanmail.net"
+    ],
+    "bot_logins": [
+      "dependabot[bot]",
+      "renovate[bot]",
+      "github-actions[bot]",
+      "web-flow"
+    ],
+    "bot_emails": [
+      "noreply@github.com",
+      "dependabot[bot]@users.noreply.github.com",
+      "49699333+dependabot[bot]@users.noreply.github.com",
+      "github-actions[bot]@users.noreply.github.com",
+      "41898282+github-actions[bot]@users.noreply.github.com",
+      "renovate[bot]@users.noreply.github.com",
+      "29139614+renovate[bot]@users.noreply.github.com"
+    ],
+    "description": "포크가 아닌 저장소의 커밋 작성자, 설정 파일, 또는 코멘트에 계정 소유자와 다른 이메일·도메인이 있습니다. 벤더링이나 업스트림 복사일 수 있습니다. 점수는 단서이며 신원 단정이 아닙니다."
+  },
+  "timezones": {
+    "min_commits_for_peak": 6,
+    "min_explicit_fraction": 0.4,
+    "min_mode_fraction": 0.45,
+    "compatible_majority": 0.5,
+    "minority_watch_note": 0.2,
+    "generic_contradiction_weight": 12,
+    "utc_plus_9_contradiction_weight": 12,
+    "ambiguous_east_asia_weight": 12,
+    "ambiguous_utc3_weight": 12,
+    "inferred_watch_weight_cap": 12,
+    "work_window_start_hour": 9,
+    "work_window_end_hour": 18,
+    "inference_min_score": 0.64,
+    "inference_margin": 0.18,
+    "inference_compatible_gap": 0.2,
+    "ambiguous_min_score": 0.62,
+    "ambiguous_compatible_max": 0.4,
+    "inference_offsets": [
+      -8,
+      -7,
+      -6,
+      -5,
+      -4,
+      0,
+      1,
+      2,
+      3,
+      3.5,
+      4.5,
+      5.5,
+      8,
+      9,
+      10
+    ],
+    "profiles": [
+      {
+        "id": "utc_plus_8",
+        "offsets_hours": [
+          8
+        ],
+        "kind": "watch",
+        "weight": 12,
+        "labels": [
+          "China Standard Time",
+          "Liaoning",
+          "Shenyang",
+          "Singapore",
+          "Perth"
+        ],
+        "description": "커밋 오프셋 피크가 UTC+8입니다. 랴오닝·선양(Liaoning/Shenyang)이 이 시간대에 있고, 중국 표준시·싱가포르·퍼스도 같습니다. 주장한 거주지와 어긋나는 단서이며 국적 단정이 아닙니다. Claimed-residence consistency only. The author timestamp is forgeable."
+      },
+      {
+        "id": "utc_plus_3_30",
+        "offsets_hours": [
+          3.5
+        ],
+        "kind": "watch",
+        "weight": 12,
+        "labels": [
+          "Tehran",
+          "Iran Standard Time"
+        ],
+        "description": "커밋 오프셋 피크가 UTC+3:30(Tehran, Iran Standard Time)입니다. 주장한 거주지와 어긋나는 단서이며 국적 단정이 아닙니다. Claimed-residence consistency only. The author timestamp is forgeable."
+      },
+      {
+        "id": "utc_plus_4_30",
+        "offsets_hours": [
+          4.5
+        ],
+        "kind": "watch",
+        "weight": 12,
+        "labels": [
+          "Iran Daylight Time",
+          "Tehran"
+        ],
+        "description": "커밋 오프셋 피크가 UTC+4:30(Iran Daylight Time, Tehran)입니다. 이란이 서머타임을 쓰던 해의 오프셋일 수 있습니다. 주장한 거주지와 어긋나는 단서이며 국적 단정이 아닙니다. Claimed-residence consistency only. The author timestamp is forgeable."
+      },
+      {
+        "id": "utc_plus_3",
+        "offsets_hours": [
+          3
+        ],
+        "kind": "watch",
+        "weight": 12,
+        "labels": [
+          "Moscow",
+          "Moscow Time"
+        ],
+        "description": "커밋 오프셋 피크가 UTC+3(Moscow Time)입니다. 튀르키예와 동아프리카도 같은 오프셋을 씁니다. 주장한 거주지와 어긋나는 단서이며 국적 단정이 아닙니다. Claimed-residence consistency only. The author timestamp is forgeable."
+      },
+      {
+        "id": "utc_plus_9",
+        "offsets_hours": [
+          9
+        ],
+        "kind": "shared_utc_plus_9",
+        "weight": 12,
+        "labels": [
+          "Seoul",
+          "Pyongyang",
+          "Tokyo"
+        ],
+        "description": "커밋 오프셋 피크가 UTC+9입니다. 서울(Seoul)과 평양(Pyongyang)은 둘 다 UTC+9이고 일본도 같습니다. 이 오프셋만으로 북한 단서를 만들지 않습니다. 거주지 주장이 다르면 근무 도시를 확인하는 단서입니다. Claimed-residence consistency only. The author timestamp is forgeable."
+      },
+      {
+        "id": "us_pacific",
+        "offsets_hours": [
+          -8,
+          -7
+        ],
+        "kind": "benign",
+        "labels": [
+          "US Pacific"
+        ],
+        "description": " Claimed-residence consistency only. The author timestamp is forgeable."
+      },
+      {
+        "id": "us_mountain",
+        "offsets_hours": [
+          -7,
+          -6
+        ],
+        "kind": "benign",
+        "labels": [
+          "US Mountain"
+        ],
+        "description": " Claimed-residence consistency only. The author timestamp is forgeable."
+      },
+      {
+        "id": "us_central",
+        "offsets_hours": [
+          -6,
+          -5
+        ],
+        "kind": "benign",
+        "labels": [
+          "US Central"
+        ],
+        "description": " Claimed-residence consistency only. The author timestamp is forgeable."
+      },
+      {
+        "id": "us_eastern",
+        "offsets_hours": [
+          -5,
+          -4
+        ],
+        "kind": "benign",
+        "labels": [
+          "US Eastern"
+        ],
+        "description": " Claimed-residence consistency only. The author timestamp is forgeable."
+      },
+      {
+        "id": "europe_west",
+        "offsets_hours": [
+          0,
+          1,
+          2
+        ],
+        "kind": "benign",
+        "labels": [
+          "Western and Central Europe"
+        ],
+        "description": " Claimed-residence consistency only. The author timestamp is forgeable."
+      }
+    ],
+    "ambiguous_east_asia_description": "타임스탬프에 숫자 오프셋이 없어 UTC 시각 분포로만 추정했습니다. 활동 시간이 UTC+8과 UTC+9에 모두 맞습니다. UTC+8에는 랴오닝·선양(Liaoning/Shenyang)을 포함한 중국 표준시가 있고, UTC+9는 서울(Seoul)과 평양(Pyongyang)이 공유하므로 그 자체로 북한 단서가 아닙니다. 국적 단정이 아닙니다.",
+    "ambiguous_utc3_description": "타임스탬프에 숫자 오프셋이 없어 UTC 시각 분포로만 추정했습니다. 활동 시간이 UTC+3(Moscow)부터 UTC+3:30/UTC+4:30(Tehran) 구간에 맞습니다. 인접 시간대는 시간대 분포만으로 가르지 않습니다. 국적 단정이 아닙니다.",
+    "generic_description": "커밋 시각의 오프셋이 주장한 거주지의 시간대와 다릅니다. 감시 프로필(UTC+8 Liaoning/Shenyang, UTC+3:30 Tehran, UTC+3 Moscow)에는 해당하지 않는 거주 불일치 단서입니다. 국적 단정이 아닙니다.",
+    "claimed_locations": [
+      {
+        "id": "us_west",
+        "patterns": [
+          "san francisco",
+          "seattle",
+          "los angeles",
+          "portland",
+          "california",
+          "bay area",
+          "silicon valley",
+          "us west",
+          "pacific time",
+          "샌프란시스코",
+          "시애틀"
+        ],
+        "compatible_offsets": [
+          -8,
+          -7
+        ]
+      },
+      {
+        "id": "us_east",
+        "patterns": [
+          "new york",
+          "boston",
+          "miami",
+          "washington",
+          "us east",
+          "eastern time",
+          "뉴욕",
+          "보스턴"
+        ],
+        "compatible_offsets": [
+          -5,
+          -4
+        ]
+      },
+      {
+        "id": "us_central",
+        "patterns": [
+          "chicago",
+          "austin",
+          "dallas",
+          "houston",
+          "texas",
+          "central time",
+          "시카고"
+        ],
+        "compatible_offsets": [
+          -6,
+          -5
+        ]
+      },
+      {
+        "id": "united_states",
+        "patterns": [
+          "united states",
+          "u.s.a",
+          "u.s.",
+          "usa",
+          "미국"
+        ],
+        "compatible_offsets": [
+          -8,
+          -7,
+          -6,
+          -5,
+          -4
+        ]
+      },
+      {
+        "id": "europe_west",
+        "patterns": [
+          "london",
+          "berlin",
+          "paris",
+          "amsterdam",
+          "madrid",
+          "rome",
+          "dublin",
+          "lisbon",
+          "europe",
+          "germany",
+          "france",
+          "netherlands",
+          "united kingdom",
+          "britain",
+          "런던",
+          "베를린",
+          "파리",
+          "유럽"
+        ],
+        "compatible_offsets": [
+          0,
+          1,
+          2
+        ]
+      },
+      {
+        "id": "korea",
+        "patterns": [
+          "seoul",
+          "busan",
+          "korea",
+          "south korea",
+          "서울",
+          "부산",
+          "한국",
+          "대한민국"
+        ],
+        "compatible_offsets": [
+          9
+        ]
+      },
+      {
+        "id": "japan",
+        "patterns": [
+          "tokyo",
+          "osaka",
+          "japan",
+          "도쿄",
+          "일본"
+        ],
+        "compatible_offsets": [
+          9
+        ]
+      },
+      {
+        "id": "china",
+        "patterns": [
+          "beijing",
+          "shanghai",
+          "shenzhen",
+          "guangzhou",
+          "china",
+          "베이징",
+          "상하이",
+          "중국"
+        ],
+        "compatible_offsets": [
+          8
+        ]
+      },
+      {
+        "id": "iran",
+        "patterns": [
+          "tehran",
+          "iran",
+          "테헤란",
+          "이란"
+        ],
+        "compatible_offsets": [
+          3.5,
+          4.5
+        ]
+      },
+      {
+        "id": "moscow",
+        "patterns": [
+          "moscow",
+          "모스크바"
+        ],
+        "compatible_offsets": [
+          3
+        ]
+      },
+      {
+        "id": "russia",
+        "patterns": [
+          "russia",
+          "러시아"
+        ],
+        "compatible_offsets": [
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12
+        ]
+      }
+    ]
+  },
+  "verification_questions": [
+    {
+      "id": "routine_screen",
+      "when": "clean",
+      "categories": [],
+      "ko": "공개 커밋 기록에서 두드러진 이상 징후는 없습니다. 그래도 화상으로 지금 계신 도시와 기기 시간대를 한 문장으로 말해 주세요.",
+      "en": "Nothing in the public commit history rose above background. On camera, say the city you are in and the timezone on your device, in one sentence."
+    },
+    {
+      "id": "lead_not_attribution",
+      "when": "always_if_fired",
+      "categories": [],
+      "ko": "이 점수는 면접관과 SOC가 확인할 단서입니다. 국적, 소속, 의도를 단정하지 말고, 본인에게 원본 기록으로 설명할 기회를 주세요.",
+      "en": "This score is a lead for an interviewer or SOC analyst. Do not decide nationality, affiliation, or intent from it. Give the person a chance to explain with primary records. SOC: keep the indicator evidence with the case note and do not auto-close the account."
+    },
+    {
+      "id": "artificial_age",
+      "when": "fired",
+      "categories": [
+        "artificial_account_age"
+      ],
+      "ko": "GitHub 계정이 만들어지기 전의 author date 커밋이 있습니다. 그 커밋을 처음 쓴 저장소와 날짜를 화면 공유로 보여 주시고, 미러·가져오기·filter-repo처럼 시각을 앞당긴 이유가 있으면 말해 주세요.",
+      "en": "Some commits have an author date before the GitHub account was created. Share the original repository and date on screen, and explain any mirror, import, or filter-repo rewrite. SOC: preserve created_at, the earliest author dates, and the SHAs before anyone rewrites history."
+    },
+    {
+      "id": "date_mismatch",
+      "when": "fired",
+      "categories": [
+        "author_committer_date_mismatch"
+      ],
+      "ko": "author.date와 committer.date 간격이 큰 커밋이 많습니다. rebase나 cherry-pick, 미러일 수 있습니다. 표시된 SHA의 원본 클론에서 git log --format=fuller를 보여 주세요.",
+      "en": "Many commits have a large gap between author.date and committer.date. That can be a rebase, a cherry-pick, or a mirror. On the original clone, show git log --format=fuller for one flagged SHA. SOC: record the gap stats before the history changes."
+    },
+    {
+      "id": "sockpuppet_ring",
+      "when": "fired",
+      "categories": [
+        "sockpuppet_ring"
+      ],
+      "ko": "서로 포크하고 스타하고 PR을 승인하거나, 그 계정들만으로 된 작은 조직이 반복됩니다. 그 계정이 본인 소유인지 동료인지, 조직 이름과 함께 설명해 주세요. 폐쇄 지수 만으로 배후를 단정하지 마세요.",
+      "en": "A closed set of accounts repeatedly forks, stars, approves pull requests, or forms a small org only with each other. Explain whether you own those accounts, and name the org. SOC: export the member list and the closure/reciprocity index; do not attribute the set to a state."
+    },
+    {
+      "id": "copied_repository",
+      "when": "fired",
+      "categories": [
+        "copied_repository"
+      ],
+      "ko": "포크가 아닌 저장소의 커밋, 설정 파일, 또는 코멘트에 계정 소유자와 다른 이메일 도메인이 있습니다. 업스트림 저장소와 라이선스를 화면으로 보여 주세요.",
+      "en": "A repository that is not a fork carries author emails, config, or comments from a different domain than the account owner. Show the upstream repository and the license. SOC: diff the tree against that upstream and keep the foreign domains in the case note."
+    },
+    {
+      "id": "timezone_watch",
+      "when": "fired",
+      "categories": [
+        "commit_timezone"
+      ],
+      "ko": "커밋 시각의 오프셋 또는 활동 시간이 주장한 거주지와 다릅니다. UTC+8(랴오닝·선양을 포함하지만 중국 표준시 전체이기도 함), UTC+3:30(테헤란), UTC+3(모스크바) 피크는 거주지 확인용 단서입니다. UTC+9는 서울과 평양이 같아 그 자체로 북한 단서가 아닙니다. 기기 시계를 카메라로 보여 주세요.",
+      "en": "Commit offsets or the hour-of-day peak do not match the claimed location. A UTC+8 peak (Liaoning/Shenyang, also China Standard Time), UTC+3:30 (Tehran), or UTC+3 (Moscow) is a residency lead. UTC+9 is shared by Seoul and Pyongyang and is not itself a North Korean indicator. Show the device clock. SOC: compare the offset histogram with the claimed city before any escalation."
+    }
+  ]
+}

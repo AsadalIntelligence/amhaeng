@@ -1,0 +1,1019 @@
+{
+  "engine": "resume_ttp_matcher",
+  "module": "detectors/resume_ttp_matcher.py",
+  "function": "analyze_resume(file_path)",
+  "status": "implemented",
+  "note": "Operational rules for detectors/resume_ttp_matcher.py. Parallel work should not edit rules/threat_signatures.json, rules/supply_chain_ioc.json, or rules/github_forensics.json. Names and products marked ILLUSTRATIVE are fixtures, not claimed incidents. A score is a lead for a human interviewer, not an attribution.",
+  "experience_age_contradictions": {
+    "note": "Compare claimed years of experience, graduation year, and age when those fields exist. A gap such as a graduation year after the job start, or years of experience greater than years since age 18, is a lead. A missing age is not a lead.",
+    "source": "seal-ttps"
+  },
+  "shell_companies": {
+    "note": "Look for employers with no public footprint, or the same employer string reused across unrelated personas. Do not add invented company names and present them as known shells.",
+    "source": "seal-ttps"
+  },
+  "template_cliches": {
+    "note": "Generic template sentences are weak alone. They matter when the same sentences show up across personas.",
+    "phrases": [
+      "results-driven team player",
+      "passionate about leveraging synergies",
+      "proven track record of success",
+      "dynamic professional with a proven track record",
+      "seeking a challenging position where I can utilize my skills"
+    ],
+    "source": "seal-ttps",
+    "weight": 4,
+    "description": "여러 위조 이력서에서 반복되는 템플릿 상투구입니다. 한 문서에서는 가중치를 낮게 두고, 이 범주만으로는 LOW 밴드를 넘기지 않도록 캡을 둡니다."
+  },
+  "resume_ttp_phrases": [
+    {
+      "id": "camera-broken",
+      "phrases": [
+        "camera is broken",
+        "webcam is broken",
+        "카메라가 고장",
+        "캠이 안 됩니다",
+        "카메라를 켤 수 없"
+      ],
+      "weight": 8,
+      "specificity": "contextual",
+      "source": "seal-ttps",
+      "description": "화면을 끄거나 고장을 이유로 드는 말. 정당한 장비 고장도 많으므로 낮게 둔다.",
+      "category": "interview_evasion"
+    },
+    {
+      "id": "no-video",
+      "phrases": [
+        "prefer audio only",
+        "cannot do video",
+        "화상은 어렵",
+        "비디오 인터뷰는 어렵"
+      ],
+      "weight": 6,
+      "specificity": "contextual",
+      "source": "seal-ttps",
+      "description": "영상 면접 거절. SEAL 공개 면접 지침과 미 국무부 경보의 비디오 불일치 항목에 해당하는 휴리스틱이다.",
+      "category": "interview_evasion"
+    },
+    {
+      "id": "ship-laptop",
+      "phrases": [
+        "ship the laptop to my",
+        "send the laptop to my brother",
+        "send the laptop to my cousin",
+        "노트북은 가족에게",
+        "랩탑은 동생"
+      ],
+      "weight": 18,
+      "specificity": "high",
+      "source": "jasper-sleet",
+      "description": "회사 장비를 가족·조력자 주소로 보내 달라는 말. Microsoft가 조력자의 노트북 수령을 공개 전술로 적었다.",
+      "category": "laptop_farm_shipping"
+    },
+    {
+      "id": "own-device-only",
+      "phrases": [
+        "i will use my own computer",
+        "do not send equipment",
+        "개인 노트북만 사용"
+      ],
+      "weight": 6,
+      "specificity": "contextual",
+      "source": "jasper-sleet",
+      "description": "장비 수령을 피하는 말. 일반 계약직도 같은 말을 하므로 문맥이 필요하다.",
+      "category": "equipment_avoidance"
+    },
+    {
+      "id": "crypto-pay",
+      "phrases": [
+        "pay me in usdt",
+        "paid in bitcoin",
+        "cryptocurrency payment",
+        "암호화폐로 지급",
+        "usdt로 받"
+      ],
+      "weight": 14,
+      "specificity": "contextual",
+      "source": "state-dept",
+      "description": "암호화폐 지급 요청. 미 국무부 공개 경보의 항목이다. 블록체인 직군 지원자에게는 정상일 수 있다.",
+      "category": "crypto_salary"
+    },
+    {
+      "id": "below-market",
+      "phrases": [
+        "below market rate",
+        "happy to work for less",
+        "시세보다 낮게"
+      ],
+      "weight": 6,
+      "specificity": "contextual",
+      "source": "state-dept",
+      "description": "시세보다 낮은 보수를 먼저 제안하는 말. 단독으로는 약하다.",
+      "category": "below_market_pay"
+    },
+    {
+      "id": "voice-changer",
+      "phrases": [
+        "voice changer",
+        "voice changing software",
+        "음성 변조"
+      ],
+      "weight": 10,
+      "specificity": "contextual",
+      "source": "jasper-sleet",
+      "description": "음성 변조 소프트웨어를 스스로 언급. Microsoft는 음성 변조 사용을 전술로 적었고, 특정 제품명을 IOC로 발표하지는 않았다.",
+      "category": "voice_changer"
+    },
+    {
+      "id": "facilitator-stand-in",
+      "phrases": [
+        "my colleague will join the video call for me",
+        "someone else will attend the onboarding",
+        "대신 면접에 나갈"
+      ],
+      "weight": 14,
+      "specificity": "high",
+      "source": "jasper-sleet",
+      "description": "본인 대신 다른 사람이 화상·출근을 하겠다고 하는 말. 조력자 대역 전술에 해당한다.",
+      "category": "facilitator_stand_in"
+    }
+  ],
+  "document_metadata": {
+    "source": "jasper-sleet",
+    "note": "Font and creator fields are locale hints. They are not indicators of compromise. A Korean résumé that uses a Korean font is the expected case.",
+    "fonts_chinese_locale_weak": [
+      "SimSun",
+      "NSimSun",
+      "SimHei",
+      "SimKai",
+      "STSong",
+      "STHeiti",
+      "WenQuanYi",
+      "Source Han Sans CN",
+      "Noto Sans CJK SC",
+      "Noto Serif CJK SC",
+      "Microsoft YaHei",
+      "KaiTi",
+      "KaiTi_GB2312",
+      "STKaiti",
+      "DengXian",
+      "FangSong"
+    ],
+    "fonts_korean_locale_expected": [
+      "Malgun Gothic",
+      "맑은 고딕",
+      "Batang",
+      "바탕",
+      "Dotum",
+      "돋움",
+      "Gulim",
+      "굴림",
+      "NanumGothic",
+      "나눔고딕",
+      "NanumMyeongjo",
+      "나눔명조"
+    ],
+    "creator_tools_weak": [
+      {
+        "name": "WPS Writer",
+        "note": "Common in both China and Korea. Weak locale hint only, not an IOC.",
+        "weight": 4
+      },
+      {
+        "name": "WPS Office",
+        "note": "Same caveat as WPS Writer.",
+        "weight": 4
+      },
+      {
+        "name": "Foxit",
+        "note": "Widely used. Weak locale hint only when the candidate claims a residence where the tool is unusual.",
+        "weight": 4
+      }
+    ],
+    "timestamp_check": "Compare PDF CreationDate and ModDate offsets with the claimed residence. UTC+9 matches both Seoul and Pyongyang. Do not score +9 as a North Korean indicator.",
+    "fonts_cyrillic_locale": [
+      "PT Sans",
+      "PT Serif",
+      "PT Mono",
+      "PT Root UI",
+      "PT Astra Sans",
+      "PT Astra Serif",
+      "Arial Cyr",
+      "Times New Roman Cyr",
+      "Courier New Cyr"
+    ],
+    "fonts_persian_locale": [
+      "B Nazanin",
+      "Nazanin",
+      "IRNazanin",
+      "Vazir",
+      "Vazirmatn",
+      "IranNastaliq",
+      "XB Zar",
+      "XB Niloofar",
+      "B Lotus",
+      "B Mitra",
+      "B Titr",
+      "B Badr",
+      "Sahel",
+      "Samim"
+    ],
+    "font_weights": {
+      "chinese": 12,
+      "cyrillic": 12,
+      "persian": 14
+    },
+    "font_descriptions": {
+      "chinese": "중국어권 기본 글꼴(SimSun, NSimSun, Microsoft YaHei, SimHei, KaiTi 등)이 파일에 들어 있습니다. 거주지 힌트일 뿐 침해 지표가 아니며, 한글 글꼴은 한국 이력서의 정상 사례입니다.",
+      "cyrillic": "키릴 계열로 분류한 글꼴 이름입니다. 러시아어 환경의 힌트일 뿐 국적을 단정하지 않습니다.",
+      "persian": "페르시아어 글꼴 이름(B Nazanin, Vazir 등)입니다. 이란어 입력 환경의 힌트일 뿐 국적을 단정하지 않습니다."
+    },
+    "creator_description": "WPS나 Foxit처럼 특정 지역에서 흔한 작성 도구입니다. 거주지 힌트일 뿐 침해 지표가 아니며, Microsoft Word 같은 일반 도구는 점수에 넣지 않습니다.",
+    "language_tags": [
+      {
+        "id": "chinese",
+        "tags": [
+          "zh",
+          "zh-cn",
+          "zh-hans",
+          "zh-sg",
+          "zh-tw",
+          "zh-hk"
+        ],
+        "weight": 12
+      },
+      {
+        "id": "russian",
+        "tags": [
+          "ru",
+          "ru-ru"
+        ],
+        "weight": 12
+      },
+      {
+        "id": "persian",
+        "tags": [
+          "fa",
+          "fa-ir",
+          "fa-af"
+        ],
+        "weight": 14
+      }
+    ],
+    "language_description": "문서 언어 태그가 zh-CN, ru-RU, fa-IR 계열입니다. 작성 환경의 힌트이며 ko-KR, en-US, ja-JP는 점수에 넣지 않습니다.",
+    "author_mismatch_weight": 8,
+    "author_mismatch_description": "파일 작성자 속성의 이름이 이력서에 적은 이름과 다릅니다. 템플릿을 그대로 쓴 흔적일 수 있고, 그 자체로 배후를 정하지 않습니다.",
+    "docx_zero_offset_note": "DOCX core timestamps are often stored in UTC. A +0 value was recorded and not scored against the claimed residence."
+  },
+  "voip": [
+    {
+      "name": "TextNow",
+      "label": "heuristic",
+      "note": "Consumer VoIP number. Not a named Microsoft IOC in the Jasper Sleet blog.",
+      "weight": 10,
+      "lead_description": "TextNow는 소비자용 가상번호입니다. Microsoft IOC로 발표된 이름이 아니므로 휴리스틱 리드입니다."
+    },
+    {
+      "name": "Google Voice",
+      "label": "heuristic",
+      "note": "Very common. Weight must stay near zero unless paired with a stronger lead.",
+      "weight": 2,
+      "paired_weight": 10,
+      "pair_when_other_weight_at_least": 10,
+      "lead_description": "Google Voice는 매우 흔합니다. 다른 리드가 없으면 가중치를 거의 0으로 둡니다.",
+      "paired_lead_description": "Google Voice 번호가 다른 채용 리드와 함께 있습니다. 번호 자체는 여전히 결정적 증거가 아닙니다."
+    },
+    {
+      "name": "Dingtone",
+      "label": "heuristic",
+      "note": "Consumer VoIP app. Heuristic only.",
+      "weight": 10,
+      "lead_description": "Dingtone은 소비자용 VoIP 앱입니다. 휴리스틱 리드이며 그 자체로 배후를 정하지 않습니다."
+    },
+    {
+      "name": "Skype",
+      "label": "heuristic",
+      "note": "Common. Not a lead by itself.",
+      "weight": 0,
+      "lead_description": "Skype는 흔합니다. 단독 언급은 점수를 올리지 않습니다."
+    },
+    {
+      "name": "VoIP.ms",
+      "label": "heuristic",
+      "note": "VoIP provider class. Heuristic only.",
+      "weight": 10,
+      "lead_description": "VoIP.ms는 가상번호 사업자 계열입니다. 휴리스틱 리드입니다."
+    },
+    {
+      "name": "Twilio",
+      "label": "heuristic",
+      "note": "Programmable telephony. A developer mentioning Twilio is normal.",
+      "weight": 0,
+      "lead_description": "개발자가 Twilio를 적는 것은 정상입니다. 점수를 올리지 않습니다."
+    }
+  ],
+  "remote_access_tools": {
+    "documented_by_microsoft": [
+      {
+        "name": "AnyDesk",
+        "source": "jasper-sleet",
+        "note": "Named by Microsoft Threat Intelligence among tools Jasper Sleet operators used for remote access.",
+        "weight": 10
+      },
+      {
+        "name": "TeamViewer",
+        "source": "jasper-sleet",
+        "note": "Named in the same Microsoft list. Also a very common legitimate support tool.",
+        "weight": 10
+      },
+      {
+        "name": "RustDesk",
+        "source": "jasper-sleet",
+        "note": "Named in the same Microsoft list (written there as Rust Desk).",
+        "weight": 10
+      },
+      {
+        "name": "TinyPilot",
+        "source": "jasper-sleet",
+        "note": "Named by Microsoft as an IP KVM used to reach a laptop at a facilitator.",
+        "weight": 12
+      },
+      {
+        "name": "PiKVM",
+        "source": "jasper-sleet",
+        "note": "Named by Microsoft alongside TinyPilot as an IP-based KVM.",
+        "weight": 12
+      },
+      {
+        "name": "AnyViewer",
+        "source": "jasper-sleet",
+        "note": "Named in the same Microsoft list.",
+        "weight": 10
+      },
+      {
+        "name": "JumpConnect",
+        "source": "jasper-sleet",
+        "note": "The string Microsoft published. Confirm in your environment whether it refers to a Jump Desktop or ConnectWise-family product before treating the literal string as a detection.",
+        "weight": 8
+      }
+    ],
+    "class_heuristic": [
+      {
+        "name": "Splashtop",
+        "label": "heuristic_rmm_class",
+        "note": "Common RMM product. Not named in the Jasper Sleet blog sentence cited above.",
+        "weight": 4
+      },
+      {
+        "name": "Chrome Remote Desktop",
+        "label": "heuristic_rmm_class",
+        "note": "Common remote-access feature. High false-positive rate.",
+        "weight": 4
+      },
+      {
+        "name": "ConnectWise",
+        "label": "heuristic_rmm_class",
+        "note": "RMM family name. Not asserted here as a Microsoft-named IOC.",
+        "weight": 4
+      },
+      {
+        "name": "ScreenConnect",
+        "label": "heuristic_rmm_class",
+        "note": "RMM product name. Heuristic class member only.",
+        "weight": 4
+      },
+      {
+        "name": "LogMeIn",
+        "label": "heuristic_rmm_class",
+        "note": "Remote-access product. Heuristic class member only.",
+        "weight": 4
+      },
+      {
+        "name": "ISL Online",
+        "label": "heuristic_rmm_class",
+        "note": "Remote-access product. Heuristic class member only.",
+        "weight": 4
+      },
+      {
+        "name": "Ngrok",
+        "label": "heuristic_tunnel",
+        "note": "Tunnel tool. Developers use it legitimately. Heuristic only, not a Microsoft-named Jasper Sleet IOC. URL shapes also live in rules/supply_chain_ioc.json dead-drop regexes.",
+        "weight": 6
+      },
+      {
+        "name": "Tailscale",
+        "label": "heuristic_mesh_vpn",
+        "note": "Mesh VPN. Very common for legitimate remote work. Heuristic only, not a documented Jasper Sleet IOC.",
+        "weight": 4
+      }
+    ],
+    "also_named_in_scope": [
+      "AnyDesk",
+      "TeamViewer",
+      "RustDesk",
+      "Ngrok",
+      "Tailscale"
+    ],
+    "documented_description": "Microsoft가 Jasper Sleet 공개 보고에서 원격 접속 또는 IP KVM 도구로 이름을 적었습니다. 정상 원격 지원에도 쓰이므로 단독 출현은 낮은 리드이고, IOC 하나로 단정하지 않습니다.",
+    "heuristic_description": "원격 접속·터널·메시 VPN 계열의 휴리스틱입니다. Microsoft Jasper Sleet IOC로 단정하지 않으며, 개발자가 Ngrok이나 Tailscale을 쓰는 것은 흔합니다."
+  },
+  "vpn_documented": [
+    {
+      "name": "Astrill",
+      "source": "jasper-sleet",
+      "weight_cap": 6,
+      "note": "Microsoft wrote that operators particularly used Astrill VPN. Many legitimate people use it too. Do not treat the name as an IOC.",
+      "weight": 6
+    }
+  ],
+  "vpn_class_heuristic_low_weight": [
+    "ExpressVPN",
+    "NordVPN",
+    "Mullvad",
+    "ProtonVPN",
+    "WireGuard",
+    "V2Ray",
+    "Shadowsocks",
+    "Outline"
+  ],
+  "voice_changer_class_illustrative": [
+    {
+      "name": "Voicemod",
+      "label": "illustrative_product_in_class",
+      "note": "ILLUSTRATIVE product in the voice-changer class. Microsoft described voice-changing software and did not name this brand as an IOC.",
+      "weight": 8,
+      "category": "voice_changer"
+    },
+    {
+      "name": "Clownfish",
+      "label": "illustrative_product_in_class",
+      "note": "ILLUSTRATIVE product in the voice-changer class. Not a claimed Jasper Sleet IOC.",
+      "weight": 8,
+      "category": "voice_changer"
+    },
+    {
+      "name": "MagicMic",
+      "label": "illustrative_product_in_class",
+      "note": "ILLUSTRATIVE product in the voice-changer class. Not a claimed Jasper Sleet IOC.",
+      "weight": 8,
+      "category": "voice_changer"
+    }
+  ],
+  "crypto_salary": [
+    {
+      "name": "USDT",
+      "source": "state-dept",
+      "note": "Cryptocurrency payment request is a public State Department hiring caution. A blockchain engineer mentioning USDT is not a lead."
+    },
+    {
+      "name": "Tether",
+      "source": "state-dept",
+      "note": "Same caveat as USDT."
+    },
+    {
+      "name": "TRC-20",
+      "source": "state-dept",
+      "note": "Tron network token standard often paired with USDT in public fraud reporting. Heuristic, not a wallet IOC."
+    },
+    {
+      "name": "TRC20",
+      "source": "state-dept",
+      "note": "Spelling variant of TRC-20."
+    },
+    {
+      "name": "Bitcoin",
+      "source": "state-dept",
+      "note": "Payment-in-cryptocurrency caution. Do not flag ordinary cryptocurrency engineering résumés on this word alone."
+    },
+    {
+      "name": "Monero",
+      "source": "state-dept",
+      "note": "Privacy coin. Heuristic only."
+    },
+    {
+      "name": "USDC",
+      "source": "state-dept",
+      "note": "Stablecoin salary mention. Same public caution as cryptocurrency payment generally. Not a specific wallet IOC. A blockchain engineer mentioning USDC is not a lead by itself."
+    },
+    {
+      "name": "TRON",
+      "source": "state-dept",
+      "note": "Network often named with USDT salary requests. A protocol mention without a pay request is not a lead."
+    },
+    {
+      "name": "ETH",
+      "source": "state-dept",
+      "note": "Salary-in-ether request. An engineering mention alone is not a lead."
+    },
+    {
+      "name": "Ethereum",
+      "source": "state-dept",
+      "note": "Same caveat as ETH."
+    },
+    {
+      "name": "ERC-20",
+      "source": "state-dept",
+      "note": "Token standard often named with USDT or USDC salary. Not a wallet IOC."
+    }
+  ],
+  "laptop_farm_shipping": [
+    {
+      "phrase": "laptop farm",
+      "weight": 18,
+      "source": "jasper-sleet",
+      "note": "The public term for a facilitator's site that powers company laptops. High specificity as a phrase."
+    },
+    {
+      "phrase": "ship the laptop",
+      "weight": 12,
+      "source": "jasper-sleet",
+      "note": "Hardware forwarding language. See also the résumé phrase list."
+    },
+    {
+      "phrase": "forward the laptop",
+      "weight": 12,
+      "source": "jasper-sleet",
+      "note": "Hardware forwarding language."
+    },
+    {
+      "phrase": "IP KVM",
+      "weight": 10,
+      "source": "jasper-sleet",
+      "note": "Class of device Microsoft described. Legitimate homelab users also say this."
+    },
+    {
+      "phrase": "third-party address",
+      "weight": 16,
+      "source": "jasper-sleet",
+      "note": "Company equipment asked for at an address that is not the worker's. High-specificity shipping language."
+    },
+    {
+      "phrase": "third party address",
+      "weight": 16,
+      "source": "jasper-sleet",
+      "note": "Spelling variant of third-party address."
+    },
+    {
+      "phrase": "send the equipment to",
+      "weight": 14,
+      "source": "jasper-sleet",
+      "note": "Hardware forwarding beyond the word laptop."
+    },
+    {
+      "phrase": "ship the equipment to",
+      "weight": 14,
+      "source": "jasper-sleet",
+      "note": "Hardware forwarding beyond the word laptop."
+    },
+    {
+      "phrase": "제3자 주소",
+      "weight": 16,
+      "source": "jasper-sleet",
+      "note": "Korean wording for a third-party shipping address."
+    },
+    {
+      "phrase": "다른 사람 주소",
+      "weight": 14,
+      "source": "jasper-sleet",
+      "note": "Korean wording for shipping to someone else's address."
+    }
+  ],
+  "meta": {
+    "name": "amhaeng resume TTP signatures",
+    "version": "1.0.0",
+    "org": "Asadal Intelligence",
+    "disclaimer": "These rules are defensive screening leads. A match is not an attribution, not a determination of nationality, and not proof of fraud. ILLUSTRATIVE rows are fixtures, not claimed incidents.",
+    "standing_notes": [
+      "A score is a lead for a human interviewer, not an attribution and not a determination of nationality.",
+      "Asia/Seoul and Asia/Pyongyang are both UTC+9 with no daylight-saving time. A +9 timestamp is recorded and is never scored as a North Korean indicator by itself.",
+      "Font names, language tags, and creator tools are locale hints. A Korean résumé that uses a Korean font is the expected case. None of these fields is an indicator of compromise.",
+      "Employer names and product brands marked ILLUSTRATIVE are fixtures for this matcher. They are not claimed incidents.",
+      "Career, payment, and remote-access hits follow the public SEAL DPRK IT-worker framework and Microsoft Jasper Sleet reporting. Heuristics stay labeled as heuristics."
+    ],
+    "sources": {
+      "seal-ttps": "Security Alliance (SEAL), DPRK IT worker techniques, tactics, and procedures: https://frameworks.securityalliance.org/dprk-it-workers/techniques-tactics-and-procedures/ Interview heuristics, not indicators of compromise.",
+      "jasper-sleet": "Microsoft Threat Intelligence, Jasper Sleet: North Korean remote IT workers' evolving tactics, 2025-06-30. https://www.microsoft.com/en-us/security/blog/2025/06/30/jasper-sleet-north-korean-remote-it-workers-evolving-tactics-to-infiltrate-organizations/",
+      "state-dept": "US Department of State public alert on North Korean IT workers, including refusal of video and requests to be paid in cryptocurrency.",
+      "iana-tz": "IANA time zone database. Asia/Seoul and Asia/Pyongyang are both UTC+9. Document offsets are compared with the shared profiles in rules/threat_signatures.json."
+    }
+  },
+  "scoring": {
+    "maximum": 100,
+    "severity_thresholds": {
+      "medium": 25,
+      "high": 50,
+      "critical": 75
+    },
+    "pressure_question_min_category_weight": 10,
+    "category_caps": {
+      "career_age_experience": 30,
+      "career_overlapping_employment": 24,
+      "shell_company": 22,
+      "template_cliche": 8,
+      "document_font": 20,
+      "document_creator_tool": 8,
+      "document_language": 16,
+      "document_author_mismatch": 10,
+      "timezone_profile": 15,
+      "voip_number": 16,
+      "remote_access_tool": 28,
+      "vpn_mention": 8,
+      "crypto_salary": 20,
+      "laptop_farm_shipping": 28,
+      "interview_evasion": 18,
+      "voice_changer": 12,
+      "facilitator_stand_in": 16,
+      "below_market_pay": 8,
+      "equipment_avoidance": 8,
+      "nk_munhwaeo_vocabulary": 90,
+      "nk_shared_vocabulary": 8,
+      "nk_initial_sound_law": 36,
+      "nk_orthography": 24,
+      "nk_institutional_lexicon": 30,
+      "chinese_punctuation": 28,
+      "chinese_translationese": 16,
+      "chinese_simplified_characters": 20,
+      "persian_codepoints": 45,
+      "arabic_codepoints": 20,
+      "zwnj_frequency": 24,
+      "cyrillic_homoglyph": 40,
+      "russian_keyboard_layout": 30,
+      "nk_bracket_punctuation": 48
+    }
+  },
+  "career": {
+    "source": "seal-ttps",
+    "note": "Early-20s age comes from an explicit age, a birth date, or a bachelor graduation year (assumed age 22). A missing age is not a lead. Seven or more years in senior, full-stack, Web3, or AI work while early-20s is the strong lead. Experience that starts before age 18 is a lighter lead. The same employer with a short overlap is treated as a promotion, not two jobs.",
+    "early_20s_min_age": 18,
+    "early_20s_max_age": 25,
+    "plausible_start_age": 18,
+    "bachelor_graduation_age": 22,
+    "senior_years_threshold": 7,
+    "senior_years_high_threshold": 10,
+    "weight_senior_years": 22,
+    "weight_senior_years_10_plus": 28,
+    "weight_before_plausible_start": 16,
+    "weight_long_work_before_graduation": 18,
+    "weight_age_inconsistency": 12,
+    "years_before_graduation": 4,
+    "overlap_minimum_days": 60,
+    "overlap_weight": 16,
+    "birth_year_min": 1940,
+    "birth_year_max": 2012,
+    "senior_family_pattern": "(?i)\\b(?:senior|staff|principal|lead)\\b.{0,48}\\b(?:engineer|developer|full[- ]?stack)\\b|\\bfull[- ]?stack\\b|\\bweb\\s*3\\b|\\bblockchain\\b|\\b(?:ai|ml|machine\\s+learning)\\s+engineer\\b|\\bartificial\\s+intelligence\\b",
+    "experience_patterns": [
+      "(?i)\\b(\\d{1,2})\\s*\\+?\\s*years?(?:['’]s)?\\s+of\\s+(?:professional\\s+|relevant\\s+|hands-on\\s+)?experience\\b",
+      "(?i)\\b(\\d{1,2})\\s*\\+?\\s*years?(?:['’]s)?\\s+(?:of\\s+)?(?:senior|professional)\\s+experience\\b",
+      "(?i)\\bexperience\\s*[:：]\\s*(\\d{1,2})\\s*\\+?\\s*years?\\b",
+      "경력\\s*[:：]?\\s*(\\d{1,2})\\s*년",
+      "(\\d{1,2})\\s*년\\s*(?:간\\s*)?(?:의\\s*)?경력"
+    ],
+    "age_patterns": [
+      "(?i)\\bage\\s*[:：]?\\s*(\\d{1,2})\\b",
+      "(?i)\\b(\\d{1,2})\\s*years?\\s*old\\b",
+      "(?i)\\b(\\d{1,2})[-\\s]year[-\\s]old\\b",
+      "만\\s*(\\d{1,2})\\s*세",
+      "(?<![0-9])(\\d{1,2})\\s*세(?![가-힣])"
+    ],
+    "birth_patterns": [
+      "(?i)\\b(?:date\\s+of\\s+birth|birth\\s*date|dob|d\\.o\\.b\\.|born(?:\\s+in)?|birth\\s*year)\\s*[:：]?\\s*(\\d{4})(?:[-/.](\\d{1,2})(?:[-/.](\\d{1,2}))?)?",
+      "생년월일\\s*[:：]?\\s*(\\d{4})\\s*[./년-]\\s*(\\d{1,2})\\s*[./월-]\\s*(\\d{1,2})",
+      "생년\\s*[:：]?\\s*(\\d{4})",
+      "(?<![0-9])(\\d{4})\\s*년\\s*생"
+    ],
+    "graduation_patterns_explicit": [
+      "(?i)\\b(?:graduated|graduation|class\\s+of)\\s*[:：]?\\s*(20\\d{2}|19\\d{2})\\b",
+      "졸업\\s*[:：]?\\s*(20\\d{2}|19\\d{2})",
+      "(?<![0-9])(20\\d{2}|19\\d{2})\\s*년\\s*졸업"
+    ],
+    "graduation_patterns_degree": [
+      "(?i)\\b(?:b\\.?\\s*s\\.?|b\\.?\\s*sc\\.?|b\\.?\\s*a\\.?|bachelor(?:'s)?|학사)[^\\n]{0,80}?\\b(20\\d{2}|19\\d{2})\\b"
+    ],
+    "non_employment_keywords": [
+      "part-time",
+      "part time",
+      "contractor",
+      "freelance",
+      "freelancer",
+      "intern",
+      "internship",
+      "advisor",
+      "advisory",
+      "mentor",
+      "volunteer",
+      "university",
+      "college",
+      "student",
+      "education",
+      "fixed-term",
+      "파트타임",
+      "시간제",
+      "인턴",
+      "계약직",
+      "프리랜서",
+      "대학교",
+      "대학원",
+      "학사",
+      "석사",
+      "박사",
+      "재학"
+    ],
+    "employer_stopwords": [
+      "engineer",
+      "engineers",
+      "engineering",
+      "senior",
+      "junior",
+      "lead",
+      "leader",
+      "staff",
+      "principal",
+      "developer",
+      "developers",
+      "development",
+      "backend",
+      "frontend",
+      "fullstack",
+      "full-stack",
+      "full",
+      "time",
+      "full-time",
+      "remote",
+      "software",
+      "web",
+      "manager",
+      "present",
+      "current",
+      "experience",
+      "years",
+      "team",
+      "role",
+      "using",
+      "with",
+      "from",
+      "that",
+      "this",
+      "have",
+      "worked",
+      "working",
+      "limited",
+      "company",
+      "incorporated",
+      "corporation",
+      "staffing",
+      "services",
+      "solutions",
+      "systems",
+      "global",
+      "digital",
+      "group",
+      "holdings",
+      "technologies",
+      "technology",
+      "consulting",
+      "international",
+      "export",
+      "receiving",
+      "partners",
+      "ventures",
+      "capital",
+      "office",
+      "online",
+      "studio",
+      "studios",
+      "works"
+    ],
+    "descriptions": {
+      "senior_years": "20대 초반으로 읽히는 나이에 시니어·풀스택·Web3·AI 경력 7년 이상을 주장합니다. SEAL 공개 면접 휴리스틱이며, 이것만으로 국적이나 배후를 단정하지 않습니다.",
+      "before_plausible_start": "주장한 경력 연차를 역산하면 만 18세 이전에 풀타임 근무를 시작한 셈입니다. 나이 정보가 없으면 이 항목은 만들지 않습니다.",
+      "work_before_graduation": "졸업연도보다 여러 해 앞서 풀타임 근무가 시작합니다. 이른 경력 주장과 함께 볼 리드이며, 늦은 학위 전환 전체를 사기로 단정하지 않습니다.",
+      "age_inconsistency": "적은 나이와 생년이 서로 다릅니다. 어느 쪽이 맞는지 문서로 확인하는 리드입니다.",
+      "overlap": "서로 다른 고용주의 풀타임으로 읽히는 근무 기간이 두 달 이상 겹칩니다. 같은 회사의 승진으로 보이는 짧은 겹침은 제외합니다."
+    }
+  },
+  "illustrative_shell_employers": [
+    {
+      "name": "Northwind Remote Staffing LLC",
+      "label": "ILLUSTRATIVE",
+      "note": "ILLUSTRATIVE fixture name (a public sample-company style name). Not a claimed shell company and not a real incident."
+    },
+    {
+      "name": "Contoso Receiving Desk LLC",
+      "label": "ILLUSTRATIVE",
+      "note": "ILLUSTRATIVE fixture name (Contoso is a documentation sample). Not a claimed shell company and not a real incident."
+    },
+    {
+      "name": "Fabrikam Export Staffing LLC",
+      "label": "ILLUSTRATIVE",
+      "note": "ILLUSTRATIVE fixture name (Fabrikam is a documentation sample). Not a claimed shell company and not a real incident."
+    }
+  ],
+  "shell_match": {
+    "weight": 14,
+    "extra_name_weight": 4,
+    "description": "ILLUSTRATIVE fixture employer, not a claimed incident and not a company confirmed in public reporting."
+  },
+  "defunct_employer": {
+    "weight": 12,
+    "description": "고용주가 없어졌거나 공개 기록으로 확인할 수 없다는 문장입니다. 회사 이름을 알려진 위장 업체로 단정하지 않습니다.",
+    "phrases": [
+      "company is defunct",
+      "employer is defunct",
+      "no longer in business",
+      "no public footprint",
+      "cannot be verified",
+      "cannot verify the employer",
+      "employer cannot be found",
+      "left no website",
+      "no website or registration",
+      "확인할 수 없는 회사",
+      "폐업하여 웹사이트가 없"
+    ]
+  },
+  "voip_patterns": [
+    {
+      "id": "virtual-number",
+      "pattern": "(?i)\\b(?:virtual|voip|burner)\\s+(?:phone\\s+)?numbers?\\b",
+      "weight": 8,
+      "description": "가상번호·VoIP 번호라고 스스로 적은 문장입니다. 통신사 일반 번호와 구분하는 휴리스틱입니다."
+    },
+    {
+      "id": "korean-virtual-number",
+      "pattern": "가상\\s*번호|인터넷\\s*전화",
+      "weight": 8,
+      "description": "가상번호 또는 인터넷전화라고 적은 문장입니다. 휴리스틱 리드입니다."
+    }
+  ],
+  "vpn_documented_description": "Microsoft는 운영자가 Astrill VPN을 특히 썼다고 적었습니다. 정당한 이용도 많아 IOC로 다루지 않고 가중치 상한을 낮게 둡니다.",
+  "vpn_heuristic_weight": 2,
+  "vpn_heuristic_description": "일반 상용 VPN 이름입니다. 가중치를 매우 낮게 두며, 이 이름만으로 배후를 정하지 않습니다.",
+  "crypto_salary_weight": 16,
+  "crypto_salary_description": "급여나 대금을 USDT, USDC 등 암호화폐로 받겠다는 문장입니다. 미 국무부 공개 채용 주의 항목입니다. 블록체인 직무에서 기술을 언급한 것만으로는 리드가 아닙니다.",
+  "crypto_salary_context": {
+    "strong_salary_pattern": "(?i)\\b(?:salary|compensation|wage|payroll|stipend)\\b|\\bpaid\\s+in\\b|\\bpay\\s+me\\b|\\bprefer(?:red)?\\s+(?:to\\s+be\\s+paid|payment|usdt|usdc|crypto)\\b|급여|월급|보수|연봉|암호화폐로",
+    "weak_salary_pattern": "(?i)\\b(?:payment|pay)\\b|지급",
+    "technical_pattern": "(?i)\\b(?:smart\\s+contract|protocol|gateway|solidity|erc-?20|integrated|developed|built|implemented|token)\\b|구현|스마트\\s*계약",
+    "note": "A blockchain engineer mentioning USDT or USDC as a technology is not a lead. A request to be paid in those assets is."
+  },
+  "laptop_farm_description": "회사 장비를 다른 주소로 보내거나 노트북 팜을 언급합니다. Microsoft가 조력자의 장비 수령을 공개 전술로 적었습니다. 그 문장만으로 배후를 단정하지 않습니다.",
+  "verification_questions": [
+    {
+      "id": "identity_on_camera",
+      "when": "always_if_fired",
+      "categories": [],
+      "ko": "이 점수는 국적이나 배후를 단정하지 않습니다. 카메라 앞에서 신분증의 이름과 이력서의 이름을 읽고, 지금 계신 도시와 기기 시간대를 보여 주세요.",
+      "en": "This score does not decide nationality or who is behind an account. On camera, read the name on your identity document and the name on the résumé, then show the city you are in and the device timezone."
+    },
+    {
+      "id": "career_timeline",
+      "when": "fired",
+      "categories": [
+        "career_age_experience"
+      ],
+      "ko": "적은 나이와 경력 연차가 맞지 않습니다. 만 18세 이후 해마다 어느 회사의 누구와 어떤 시스템을 만들었는지 카메라 앞에서 빈칸 없이 말해 주세요.",
+      "en": "The age on this résumé and the years of experience do not fit. On camera, account for every year since you were 18: the employer, a colleague's name, and the system you built."
+    },
+    {
+      "id": "munhwaeo_rewrite",
+      "when": "fired",
+      "categories": [
+        "nk_munhwaeo_vocabulary"
+      ],
+      "ko": "문서의 북한식 기술 용어를 사전 없이 대한민국 표준어로 지금 고쳐 적어 보세요. 각 단어를 어느 직장에서 처음 썼는지도 말해 주세요.",
+      "en": "Without a dictionary, rewrite the northern technical terms in this document in South Korean standard spelling, live. Say where you first used each word at work."
+    },
+    {
+      "id": "crypto_payroll",
+      "when": "fired",
+      "categories": [
+        "crypto_salary"
+      ],
+      "ko": "급여를 USDT나 USDC 같은 암호화폐로 받겠다는 문장입니다. 법정화폐 급여가 가능한지 답해 주세요. 블록체인 직무에서 기술을 언급한 것만으로는 이 질문을 하지 않습니다.",
+      "en": "The résumé asks to be paid in USDT or USDC. Say whether you can be paid in ordinary fiat. Mentioning the technology on a blockchain job is not enough to ask this."
+    },
+    {
+      "id": "laptop_recipient",
+      "when": "fired",
+      "categories": [
+        "laptop_farm_shipping"
+      ],
+      "ko": "회사 장비를 제3자 주소로 보내 달라는 문장입니다. 그 주소에 누가 사는지, 본인이 카메라 앞에서 그 노트북을 직접 수령할 수 있는지 말해 주세요.",
+      "en": "The résumé asks to ship company equipment to a third-party address. Say who lives there and whether you can receive that laptop yourself on camera."
+    },
+    {
+      "id": "overlapping_jobs",
+      "when": "fired",
+      "categories": [
+        "career_overlapping_employment"
+      ],
+      "ko": "풀타임으로 보이는 근무 기간이 서로 다른 회사에서 겹칩니다. 그 기간에 급여를 준 회사가 어느 쪽인지, 주당 근무 시간과 함께 말해 주세요.",
+      "en": "Two stretches that read as full-time overlap at different employers. Say which company paid you in that period, and how many hours a week you worked at each."
+    },
+    {
+      "id": "shell_employer",
+      "when": "fired",
+      "categories": [
+        "shell_company"
+      ],
+      "ko": "고용주가 확인되지 않거나 예시용 이름입니다. 사업자 등록번호, 공개 웹사이트, 그리고 지금도 그 회사에 다니는 추천인 한 명의 실명을 제시해 주세요. ILLUSTRATIVE 표식은 훈련용 이름이지 확인된 사건이 아닙니다.",
+      "en": "An employer is unverifiable or is an illustrative fixture name. Give the registration number, a public website, and the name of one referee who still works there. ILLUSTRATIVE means a training name, not a confirmed case."
+    },
+    {
+      "id": "embedded_font",
+      "when": "fired",
+      "categories": [
+        "document_font"
+      ],
+      "ko": "파일에 중국어·키릴·페르시아어권 글꼴이 들어 있습니다. 이 파일을 만든 컴퓨터의 운영체제 언어와 글꼴 목록을 화면으로 보여 주세요. 글꼴만으로 국적을 정하지 않습니다.",
+      "en": "The file embeds a Chinese, Cyrillic, or Persian font. Show the operating-system language and the font list of the computer that authored it. A font is not a nationality."
+    },
+    {
+      "id": "remote_tool_admin",
+      "when": "fired",
+      "categories": [
+        "remote_access_tool"
+      ],
+      "ko": "AnyDesk, TeamViewer, RustDesk, Ngrok, Tailscale 같은 원격·터널 도구가 있습니다. 누가 그 도구의 관리자이고, 회사 장비에 왜 필요한지 말해 주세요.",
+      "en": "A remote-access or tunnel tool such as AnyDesk, TeamViewer, RustDesk, Ngrok, or Tailscale is listed. Say who administers it and why it would be installed on a company machine."
+    },
+    {
+      "id": "document_language",
+      "when": "fired",
+      "categories": [
+        "document_language"
+      ],
+      "ko": "문서 언어 태그가 zh-CN, ru-RU, fa-IR 계열입니다. 이력서에 적은 거주지와 다르면 그 입력기 설정을 화면으로 보여 주세요.",
+      "en": "The document language tag is in the zh-CN, ru-RU, or fa-IR family. If that differs from the residence on the résumé, show the input-language setting on screen."
+    },
+    {
+      "id": "voip_account",
+      "when": "fired",
+      "categories": [
+        "voip_number"
+      ],
+      "ko": "Google Voice, TextNow 같은 가상번호가 보입니다. 그 계정에 로그인한 화면과, 그 번호로 지금 전화를 받는 모습을 보여 주세요.",
+      "en": "A virtual number such as Google Voice or TextNow appears. Show the logged-in account and answer a call to that number on camera."
+    },
+    {
+      "id": "timezone_conflict",
+      "when": "fired",
+      "categories": [
+        "timezone_profile"
+      ],
+      "ko": "파일의 작성 시각 오프셋과 말한 거주지가 다릅니다. 지난 2주 동안 일한 도시의 현재 시각을 기기 시계로 보여 주세요. UTC+9는 서울과 평양이 같아서 그 오프셋만으로 판단하지 않습니다.",
+      "en": "The file's timestamp offset and the residence you stated do not match. Show the device clock for the city where you worked for the last two weeks. UTC+9 is shared by Seoul and Pyongyang, so that offset alone is not a finding."
+    },
+    {
+      "id": "video_on",
+      "when": "fired",
+      "categories": [
+        "interview_evasion"
+      ],
+      "ko": "카메라가 고장 났거나 화상 면접이 어렵다는 문장입니다. 지금 카메라를 켜고 방 안을 천천히 보여 주세요.",
+      "en": "The text says the camera is broken or that a video interview is hard. Turn the camera on now and show the room slowly."
+    },
+    {
+      "id": "voice_path",
+      "when": "fired",
+      "categories": [
+        "voice_changer"
+      ],
+      "ko": "음성 변조 소프트웨어가 언급됩니다. 면접 오디오 경로에 그런 프로그램이 없는지 작업 관리자를 화면으로 보여 주세요. 제품명이 ILLUSTRATIVE이면 확인된 IOC가 아닙니다.",
+      "en": "Voice-changing software is mentioned. Show Task Manager on screen and confirm that no such program is on the interview audio path. A brand marked ILLUSTRATIVE is not a confirmed IOC."
+    },
+    {
+      "id": "stand_in",
+      "when": "fired",
+      "categories": [
+        "facilitator_stand_in"
+      ],
+      "ko": "다른 사람이 면접이나 온보딩에 대신 참석한다는 문장입니다. 신분증을 들고 본인이 직접 화면에 나와 주세요.",
+      "en": "The text says someone else will attend the interview or onboarding. Come on screen yourself and hold up your identity document."
+    },
+    {
+      "id": "persian_read",
+      "when": "fired",
+      "categories": [
+        "persian_codepoints"
+      ],
+      "ko": "화면에 있는 문장을 소리 내어 읽고, 같은 뜻의 짧은 페르시아어 문장을 직접 타이핑하세요.",
+      "en": "Read the sentence aloud, then type a short Persian sentence with the same meaning."
+    },
+    {
+      "id": "homoglyph_retype",
+      "when": "fired",
+      "categories": [
+        "cyrillic_homoglyph"
+      ],
+      "ko": "표시된 영문 단어를 카메라 앞에서 한 글자씩 다시 치세요. 키릴 문자가 라틴 단어 안에 섞여 있을 수 있습니다.",
+      "en": "Retype the flagged word on camera, one character at a time. Cyrillic letters may be mixed into a Latin word."
+    },
+    {
+      "id": "routine_screen",
+      "when": "clean",
+      "categories": [],
+      "ko": "경력 모순이나 문서 이상 신호는 기준 아래입니다. 그래도 화상으로 최근 프로젝트 하나를, 기간과 본인이 맡은 모듈을 포함해 설명해 주세요.",
+      "en": "Nothing in the career or document checks rose above the background band. On camera, still explain one recent project, including the dates and the module you owned."
+    }
+  ]
+}

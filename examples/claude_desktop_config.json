@@ -1,0 +1,27 @@
+{
+  "mcpServers": {
+    "amhaeng": {
+      "command": "uvx",
+      "args": ["amhaeng"],
+      "cwd": "/absolute/path/to/amhaeng",
+      "env": {
+        "AMHAENG_ALLOWED_DIRS": "/absolute/path/to/resumes:/absolute/path/to/take-home",
+        "GITHUB_TOKEN": "",
+        "AMHAENG_LINGUISTIC_CONTEXT": "1",
+        "AMHAENG_SEARCH_PROVIDER": "",
+        "AMHAENG_SEARCH_MAX_QUERIES": "8",
+        "GOOGLE_CSE_KEY": "",
+        "GOOGLE_CSE_CX": "",
+        "BRAVE_SEARCH_KEY": "",
+        "BING_SEARCH_KEY": "",
+        "SERPAPI_KEY": "",
+        "TAVILY_API_KEY": "",
+        "EXA_API_KEY": "",
+        "OPENCORPORATES_API_TOKEN": "",
+        "COMPANIES_HOUSE_API_KEY": "",
+        "OPENDART_API_KEY": "",
+        "FIRECRAWL_API_KEY": ""
+      }
+    }
+  }
+}

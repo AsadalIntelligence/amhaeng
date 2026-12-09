@@ -1,0 +1,26 @@
+[
+  {
+    "channel": "upwork",
+    "handle": "burst-user",
+    "display_name": "Casey Example",
+    "email": "burst@example.com",
+    "created_at": "2024-01-02",
+    "text": "Available."
+  },
+  {
+    "channel": "freelancer",
+    "handle": "burst-user",
+    "display_name": "Casey Example",
+    "email": "burst@example.com",
+    "created_at": "2024-01-06",
+    "text": "Available."
+  },
+  {
+    "channel": "toptal",
+    "handle": "burst-user",
+    "display_name": "Casey Example",
+    "email": "burst@example.com",
+    "created_at": "2024-01-10",
+    "text": "Available."
+  }
+]

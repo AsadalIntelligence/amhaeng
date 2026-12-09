@@ -1,0 +1,2031 @@
+{
+  "meta": {
+    "name": "amhaeng threat signatures",
+    "version": "1.1.0",
+    "org": "Asadal Intelligence",
+    "project": "amhaeng",
+    "disclaimer": "These signatures are defensive screening leads for a human reviewer. A match is not an attribution, not a determination of nationality, and not proof of fraud. Illustrative examples are labeled ILLUSTRATIVE and are not claimed incidents. Do not treat a single weak keyword as an indicator of compromise.",
+    "standing_notes": [
+      "A match is a lead for a human interviewer, not an attribution and not a determination of nationality.",
+      "Asia/Seoul and Asia/Pyongyang are both UTC+9 with no daylight-saving time. A +9 timestamp is not a North Korean indicator.",
+      "Everyday words such as 망 and 화상회의 are low weight on purpose. Either one alone stays in the LOW band."
+    ],
+    "sources": {
+      "munhwaeo-contrast": "Public South/North vocabulary contrasts, including 국립국어원 북한어 자료 and published 문화어/표준어 glosses such as 봉사기 (server), 자료기지 (database), and 리력서 (résumé). Not a claim that every speaker uses every term.",
+      "initial-sound-law": "South Korean 한글 맞춤법 두음 법칙 (제10항–제12항) contrasted with northern orthography, which keeps the underlying initial ㄴ/ㄹ of Sino-Korean readings. 국립국어원 and 겨레말큰사전 해설.",
+      "nk-orthography": "Public contrasts of northern spelling with the South Korean standard, including 되였/되었 and 색갈/색깔. Sai-siot and tense-consonant differences that are also common in ordinary Southern typos are not listed.",
+      "seal-ttps": "Security Alliance (SEAL), DPRK IT worker techniques, tactics, and procedures: https://frameworks.securityalliance.org/dprk-it-workers/techniques-tactics-and-procedures/ Interview heuristics, not indicators of compromise.",
+      "jasper-sleet": "Microsoft Threat Intelligence, Jasper Sleet: North Korean remote IT workers' evolving tactics, 2025-06-30. https://www.microsoft.com/en-us/security/blog/2025/06/30/jasper-sleet-north-korean-remote-it-workers-evolving-tactics-to-infiltrate-organizations/",
+      "jasper-sleet-defender": "Microsoft Defender Experts community write-up on disrupting a Jasper Sleet insider-access campaign, including shared MFA devices and logins from Russian or Chinese VPN egress after a Western login.",
+      "state-dept": "US Department of State public alert on North Korean IT workers, including unnatural machine-translated wording, refusal of video, and requests to be paid in cryptocurrency.",
+      "unit42-contagious-interview": "Palo Alto Networks Unit 42 public reporting on the Contagious Interview campaign and the BeaverTail and InvisibleFerret family names. Related campaign context, not evidence about a résumé author.",
+      "npm-event-stream": "npm security blog, November 2018, event-stream and flatmap-stream incident targeting the Copay wallet.",
+      "npm-ua-parser": "npm advisory, October 2021, hijack of ua-parser-js 0.7.29, 0.8.0, and 1.0.0.",
+      "npm-coa-rc": "npm advisory, November 2021, hijack of the coa and rc packages.",
+      "npm-node-ipc": "npm and public reporting, March 2022, node-ipc protestware (peacenotwar). Not a DPRK incident.",
+      "npm-colors-faker": "January 2022 sabotage of colors and faker by the maintainer. Not a DPRK incident.",
+      "npm-crossenv": "npm blog, August 2017. The typosquat crossenv (no hyphen) stole environment variables. npm removed it and about 40 related packages.",
+      "pypi-colourama": "CNCF TAG Security compromise catalog: colourama, a 2017–2018 typosquat of colorama that hijacked Bitcoin clipboard addresses on Windows.",
+      "pypi-jellyfish": "Snyk and Sysdig, December 2019. jeIlyfish (capital i) typosquatted jellyfish and stole SSH and GPG keys. python3-dateutil on PyPI depended on it. Fedora's legitimate RPM name python3-dateutil is a different namespace.",
+      "pypi-ctx-phpass": "Public reporting, May 2022. Malicious PyPI uploads of ctx and phpass exfiltrated environment credentials.",
+      "pypi-ultralytics": "Public reporting, December 2024. A compromised ultralytics release on PyPI pulled in a cryptominer. Compromise of a legitimate project, not a typosquat.",
+      "iana-tz": "IANA time zone database. Asia/Seoul and Asia/Pyongyang are both UTC+9. Asia/Tehran is UTC+3:30, with daylight time at UTC+4:30 in years it is observed."
+    }
+  },
+  "scoring": {
+    "maximum": 100,
+    "severity_thresholds": {
+      "medium": 25,
+      "high": 50,
+      "critical": 75
+    },
+    "pressure_question_min_category_weight": 10,
+    "category_caps": {
+      "nk_munhwaeo_vocabulary": 90,
+      "nk_shared_vocabulary": 8,
+      "nk_initial_sound_law": 36,
+      "nk_orthography": 24,
+      "nk_institutional_lexicon": 30,
+      "chinese_punctuation": 28,
+      "chinese_translationese": 16,
+      "chinese_simplified_characters": 20,
+      "persian_codepoints": 45,
+      "arabic_codepoints": 20,
+      "zwnj_frequency": 24,
+      "cyrillic_homoglyph": 40,
+      "russian_keyboard_layout": 30,
+      "timezone_profile": 15,
+      "nk_bracket_punctuation": 48
+    }
+  },
+  "verification_questions": [
+    {
+      "id": "routine_screen",
+      "when": "clean",
+      "categories": [],
+      "ko": "위험 신호로 볼 만한 언어 패턴은 없습니다. 그래도 화상으로 지금 계신 도시와 시간대를 한 문장으로 말해 주세요.",
+      "en": "No linguistic pattern here rose above background. On camera, say the city and timezone you are in, in one sentence."
+    },
+    {
+      "id": "location_clock",
+      "when": "always_if_fired",
+      "categories": [],
+      "ko": "지금 계신 도시, 시간대, 그리고 기기 시계를 카메라에 보여 주세요. 이력서의 거주지와 다르면 그 이유를 말해 주세요.",
+      "en": "Show the city, the timezone, and the device clock on camera. If that differs from the residence on the résumé, explain why."
+    },
+    {
+      "id": "nk_vocab_spelling",
+      "when": "fired",
+      "categories": [
+        "nk_munhwaeo_vocabulary"
+      ],
+      "ko": "문서의 북한식 기술 용어를 사전 없이 대한민국 표준어로 지금 고쳐 적어 보세요. 각 단어를 어느 직장에서 처음 썼는지도 말해 주세요.",
+      "en": "Without a dictionary, rewrite the northern technical terms in this document in South Korean standard spelling, live. Say where you first used each word at work."
+    },
+    {
+      "id": "initial_sound",
+      "when": "fired",
+      "categories": [
+        "nk_initial_sound_law"
+      ],
+      "ko": "두음 법칙을 적용해 문서의 ㄹ·ㄴ 첫소리 한자어를 남한 표준 철자로 즉시 고쳐 적어 보세요. 예시는 로동, 력사, 녀성, 리용입니다.",
+      "en": "Apply the South Korean initial-sound rule and rewrite the Sino-Korean words that keep an initial r or n. Examples of the northern forms are 로동, 력사, 녀성, and 리용."
+    },
+    {
+      "id": "orthography",
+      "when": "fired",
+      "categories": [
+        "nk_orthography"
+      ],
+      "ko": "되였, 되여, 색갈처럼 남한 맞춤법과 다른 철자가 있으면 표준 철자로 고쳐 읽고, 왜 그렇게 적었는지 한 문장으로 말해 주세요.",
+      "en": "If the text uses spellings such as 되였, 되여, or 색갈, read them back in South Korean orthography and explain the spelling in one sentence."
+    },
+    {
+      "id": "institutional",
+      "when": "fired",
+      "categories": [
+        "nk_institutional_lexicon"
+      ],
+      "ko": "문서에 나온 기관·조직 생활 표현이 본인 경력인지 인용인지 구분해 주세요. 어느 조직에서 그 말을 썼는지 고유명사로 답해 주세요.",
+      "en": "Separate institutional wording in the document into your own career versus quotation. Name the organization where you used that wording."
+    },
+    {
+      "id": "chinese_punctuation",
+      "when": "fired",
+      "categories": [
+        "chinese_punctuation"
+      ],
+      "ko": "전각 쉼표와 고리점을 한국에서 쓰는 반각 쉼표와 마침표로 다시 입력해 보세요. 입력기와 언어 설정을 화면으로 보여 주세요.",
+      "en": "Retype the full-width commas and ideographic periods as the half-width comma and period used in Korean. Show the input method and language setting."
+    },
+    {
+      "id": "nk_brackets",
+      "when": "fired",
+      "categories": [
+        "nk_bracket_punctuation"
+      ],
+      "ko": "겹화살괄호나 ≪≫ 로 묶인 제목을 남한에서 쓰는 따옴표로 다시 치고, 그 입력기를 보여 주세요. 「」 한 쌍만 있으면 이 질문을 하지 않아도 됩니다.",
+      "en": "Retype titles wrapped in 《》 or ≪≫ with the quotation marks you use in South Korea, and show the input method. A single 「」 quote does not need this question."
+    },
+    {
+      "id": "translationese",
+      "when": "fired",
+      "categories": [
+        "chinese_translationese",
+        "chinese_simplified_characters"
+      ],
+      "ko": "이 문단을 한국 기술 면접에서 쓰는 말로 다시 말해 보세요. 간체자나 번역투가 있으면 그 자리를 짚어 주세요.",
+      "en": "Restate this paragraph the way you would in a Korean engineering interview. Point out any simplified characters or translationese."
+    },
+    {
+      "id": "persian",
+      "when": "fired",
+      "categories": [
+        "persian_codepoints"
+      ],
+      "ko": "화면에 있는 문장을 소리 내어 읽고, 같은 뜻의 짧은 페르시아어 문장을 직접 타이핑하세요. 반각 없는 연결(ZWNJ)이 들어가는 위치를 가리켜 주세요.",
+      "en": "Read the sentence aloud, then type a short Persian sentence with the same meaning. Point to where the zero-width non-joiner belongs."
+    },
+    {
+      "id": "arabic",
+      "when": "fired",
+      "categories": [
+        "arabic_codepoints"
+      ],
+      "ko": "이 문장이 아랍어인지 페르시아어인지 말하고, 예와 ک가 아니라 지금 쓰는 이의 글자와 카프의 글자를 직접 쳐 보세요.",
+      "en": "Say whether this sentence is Arabic or Persian, and type the yeh and kaf you actually use. Persian ی U+06CC and ک U+06A9 are not Arabic ي U+064A and ك U+0643."
+    },
+    {
+      "id": "zwnj",
+      "when": "fired",
+      "categories": [
+        "zwnj_frequency"
+      ],
+      "ko": "ZWNJ(U+200C)가 들어간 단어를 하나 골라 그 없이 치면 어떤 철자가 되는지, 그리고 왜 넣었는지 말해 주세요.",
+      "en": "Pick one word that contains U+200C, type it without the non-joiner, and say why the non-joiner is there."
+    },
+    {
+      "id": "homoglyph",
+      "when": "fired",
+      "categories": [
+        "cyrillic_homoglyph"
+      ],
+      "ko": "표시된 영문 단어를 카메라 앞에서 한 글자씩 다시 치세요. 키릴 문자가 라틴 단어 안에 섞여 있습니다. 자판이 라틴인지 키릴인지 보여 주세요.",
+      "en": "Retype the flagged word on camera, one character at a time. Cyrillic letters are mixed into a Latin word. Show whether the layout is Latin or Cyrillic."
+    },
+    {
+      "id": "keyboard_layout",
+      "when": "fired",
+      "categories": [
+        "russian_keyboard_layout"
+      ],
+      "ko": "이 문자열이 QWERTY와 요츠켄(ЙЦУКЕН) 중 어느 쪽에서 나왔는지 말하고, 자판을 전환한 뒤 같은 단어를 다시 입력하세요.",
+      "en": "Say whether that string came from QWERTY or ЙЦУКЕН, switch layouts, and type the word again."
+    },
+    {
+      "id": "timezone_conflict",
+      "when": "fired",
+      "categories": [
+        "timezone_profile"
+      ],
+      "ko": "문서의 UTC 오프셋과 말한 거주지가 다릅니다. 지난 2주 동안 실제로 일한 도시의 현재 시각을 기기 시계로 보여 주세요.",
+      "en": "The UTC offset in the document and the residence you stated do not match. Show the device clock for the city where you actually worked for the last two weeks."
+    }
+  ],
+  "timezones": {
+    "contradiction_weight": 15,
+    "contradiction_description": "거주지 주장과 문서에 적힌 UTC 오프셋이 어긋납니다. 시차만으로 신원을 단정하지 말고, 기기 시계를 확인하는 질문으로 넘기세요. 서울과 평양은 둘 다 UTC+9입니다.",
+    "profiles": [
+      {
+        "id": "utc_plus_8",
+        "offsets_hours": [
+          8
+        ],
+        "labels": [
+          "China Standard Time",
+          "Singapore",
+          "Hong Kong",
+          "Malaysia",
+          "Philippines",
+          "Australian Western Standard Time"
+        ],
+        "note": "Public reporting on fraudulent remote IT work mentions Chinese infrastructure and UTC+8 egress. The offset alone is not an attribution.",
+        "source": "jasper-sleet"
+      },
+      {
+        "id": "utc_plus_9",
+        "offsets_hours": [
+          9
+        ],
+        "labels": [
+          "Korea Standard Time (Seoul)",
+          "Pyongyang Time",
+          "Japan Standard Time"
+        ],
+        "note": "Seoul and Pyongyang share UTC+9. Japan does too. A +9 mark is not a North Korean indicator.",
+        "source": "iana-tz"
+      },
+      {
+        "id": "utc_plus_3_30",
+        "offsets_hours": [
+          3.5
+        ],
+        "labels": [
+          "Iran Standard Time"
+        ],
+        "note": "Asia/Tehran standard offset is UTC+3:30.",
+        "source": "iana-tz"
+      },
+      {
+        "id": "utc_plus_4_30",
+        "offsets_hours": [
+          4.5
+        ],
+        "labels": [
+          "Iran Daylight Time"
+        ],
+        "note": "Iran has observed UTC+4:30 in some summers. Do not treat +4:30 as a contradiction with an Iran claim.",
+        "source": "iana-tz"
+      },
+      {
+        "id": "utc_plus_3",
+        "offsets_hours": [
+          3
+        ],
+        "labels": [
+          "Moscow Time"
+        ],
+        "note": "Microsoft reported Jasper Sleet sessions from Russian IP space and Russian virtual desktops after a Western login. A +3 offset is not an attribution.",
+        "source": "jasper-sleet-defender"
+      }
+    ],
+    "abbreviations": [
+      {
+        "token": "KST",
+        "offset_hours": 9,
+        "profile_id": "utc_plus_9",
+        "ambiguous": false,
+        "note": "Korea Standard Time. Shared by Seoul and Pyongyang."
+      },
+      {
+        "token": "JST",
+        "offset_hours": 9,
+        "profile_id": "utc_plus_9",
+        "ambiguous": false,
+        "note": "Japan Standard Time, also UTC+9."
+      },
+      {
+        "token": "IRST",
+        "offset_hours": 3.5,
+        "profile_id": "utc_plus_3_30",
+        "ambiguous": false,
+        "note": "Iran Standard Time."
+      },
+      {
+        "token": "IRDT",
+        "offset_hours": 4.5,
+        "profile_id": "utc_plus_4_30",
+        "ambiguous": false,
+        "note": "Iran Daylight Time."
+      },
+      {
+        "token": "MSK",
+        "offset_hours": 3,
+        "profile_id": "utc_plus_3",
+        "ambiguous": false,
+        "note": "Moscow Time."
+      },
+      {
+        "token": "HKT",
+        "offset_hours": 8,
+        "profile_id": "utc_plus_8",
+        "ambiguous": false,
+        "note": "Hong Kong Time."
+      },
+      {
+        "token": "SGT",
+        "offset_hours": 8,
+        "profile_id": "utc_plus_8",
+        "ambiguous": false,
+        "note": "Singapore Time."
+      },
+      {
+        "token": "BJT",
+        "offset_hours": 8,
+        "profile_id": "utc_plus_8",
+        "ambiguous": false,
+        "note": "Beijing Time. Informal abbreviation."
+      },
+      {
+        "token": "CST",
+        "offset_hours": null,
+        "profile_id": null,
+        "ambiguous": true,
+        "note": "CST means both US Central and China Standard. Recorded and not scored."
+      },
+      {
+        "token": "PST",
+        "offset_hours": -8,
+        "profile_id": null,
+        "ambiguous": false,
+        "note": "US Pacific Standard Time."
+      },
+      {
+        "token": "PDT",
+        "offset_hours": -7,
+        "profile_id": null,
+        "ambiguous": false,
+        "note": "US Pacific Daylight Time."
+      },
+      {
+        "token": "EST",
+        "offset_hours": -5,
+        "profile_id": null,
+        "ambiguous": false,
+        "note": "US Eastern Standard Time."
+      },
+      {
+        "token": "EDT",
+        "offset_hours": -4,
+        "profile_id": null,
+        "ambiguous": false,
+        "note": "US Eastern Daylight Time."
+      }
+    ],
+    "claimed_locations": [
+      {
+        "id": "united_states",
+        "patterns": [
+          "united states",
+          "u.s.a",
+          "usa",
+          "new york",
+          "seattle",
+          "california",
+          "texas",
+          "미국",
+          "뉴욕",
+          "시애틀"
+        ],
+        "compatible_offsets": [
+          -8,
+          -7,
+          -6,
+          -5,
+          -4
+        ]
+      },
+      {
+        "id": "south_korea",
+        "patterns": [
+          "seoul",
+          "서울",
+          "대한민국",
+          "부산",
+          "busan",
+          "판교",
+          "성남"
+        ],
+        "compatible_offsets": [
+          9
+        ]
+      },
+      {
+        "id": "japan",
+        "patterns": [
+          "tokyo",
+          "일본",
+          "도쿄"
+        ],
+        "compatible_offsets": [
+          9
+        ]
+      },
+      {
+        "id": "china",
+        "patterns": [
+          "beijing",
+          "shanghai",
+          "shenzhen",
+          "중국",
+          "베이징",
+          "상하이"
+        ],
+        "compatible_offsets": [
+          8
+        ]
+      },
+      {
+        "id": "iran",
+        "patterns": [
+          "tehran",
+          "iran",
+          "이란",
+          "테헤란"
+        ],
+        "compatible_offsets": [
+          3.5,
+          4.5
+        ]
+      },
+      {
+        "id": "russia",
+        "patterns": [
+          "moscow",
+          "모스크바"
+        ],
+        "compatible_offsets": [
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12
+        ]
+      }
+    ]
+  },
+  "engines": {
+    "linguistic_unicode": {
+      "compound_prefixes": [
+        "국제",
+        "사회",
+        "국가",
+        "민주",
+        "인민",
+        "조선",
+        "전국",
+        "대외",
+        "국내",
+        "세계",
+        "기술",
+        "정보",
+        "자료",
+        "과학",
+        "전자",
+        "당",
+        "조국",
+        "혁명",
+        "우리",
+        "생산",
+        "공업",
+        "농업"
+      ],
+      "nk_vocabulary": [
+        {
+          "id": "nk-ri-ryeok-seo",
+          "term": "리력서",
+          "south_equivalent": "이력서",
+          "weight": 25,
+          "match": "substring",
+          "category": "nk_munhwaeo_vocabulary",
+          "source": "munhwaeo-contrast",
+          "description": "문화어 리력서(履歷書)는 남한 표준어 이력서이다. 첫소리 ㄹ을 두음 법칙 없이 적는다. 남한 기술 이력서의 일반 표기는 이력서이다."
+        },
+        {
+          "id": "nk-bongsa-gi",
+          "term": "봉사기",
+          "south_equivalent": "서버",
+          "weight": 22,
+          "match": "substring",
+          "category": "nk_munhwaeo_vocabulary",
+          "source": "munhwaeo-contrast",
+          "description": "문화어 봉사기는 서버(server)이다. 남한의 봉사(자원봉사)와 다르다. 단독 '봉사'는 규칙에 넣지 않는다."
+        },
+        {
+          "id": "nk-jaryo-giji",
+          "term": "자료기지",
+          "south_equivalent": "데이터베이스",
+          "weight": 22,
+          "match": "substring",
+          "category": "nk_munhwaeo_vocabulary",
+          "source": "munhwaeo-contrast",
+          "description": "문화어 자료기지는 데이터베이스이다. 자료와 기지를 따로 쓰는 남한 문장과는 합성어 전체가 달라야 맞는다."
+        },
+        {
+          "id": "nk-jaryo-giji-gwanri",
+          "term": "자료기지관리체계",
+          "south_equivalent": "데이터베이스 관리 시스템",
+          "weight": 18,
+          "match": "substring",
+          "category": "nk_munhwaeo_vocabulary",
+          "source": "munhwaeo-contrast",
+          "description": "자료기지관리체계는 DBMS에 해당하는 문화어 합성어이다. 더 짧은 자료기지와 겹치면 긴 형태만 센다."
+        },
+        {
+          "id": "nk-keompyuteo",
+          "term": "콤퓨터",
+          "south_equivalent": "컴퓨터",
+          "weight": 14,
+          "match": "substring",
+          "category": "nk_munhwaeo_vocabulary",
+          "source": "munhwaeo-contrast",
+          "description": "문화어 표기는 콤퓨터이다. 옛 남한 용례도 있으므로 단독 출현은 LOW 구간에 남기고, 다른 문화어 기술 용어와 같이 나올 때만 무게가 실린다."
+        },
+        {
+          "id": "nk-peurogeuram",
+          "term": "프로그람",
+          "south_equivalent": "프로그램",
+          "weight": 14,
+          "match": "substring",
+          "category": "nk_munhwaeo_vocabulary",
+          "source": "munhwaeo-contrast",
+          "description": "문화어 프로그람은 프로그램이다. 러시아어식 표기 영향이 남아 있다."
+        },
+        {
+          "id": "nk-peurogeuram-jakseong",
+          "term": "프로그람작성",
+          "south_equivalent": "프로그래밍",
+          "weight": 14,
+          "match": "substring",
+          "category": "nk_munhwaeo_vocabulary",
+          "source": "munhwaeo-contrast",
+          "description": "프로그람작성은 프로그래밍에 해당하는 문화어이다. 프로그람과 겹치면 긴 형태만 센다."
+        },
+        {
+          "id": "nk-bongsa-peurogeuram",
+          "term": "봉사프로그람",
+          "south_equivalent": "서버 프로그램",
+          "weight": 16,
+          "match": "substring",
+          "category": "nk_munhwaeo_vocabulary",
+          "source": "munhwaeo-contrast",
+          "description": "봉사프로그람은 서버 쪽 프로그램에 해당하는 문화어 합성어이다."
+        },
+        {
+          "id": "nk-sseupeuteuweeo",
+          "term": "쏘프트웨어",
+          "south_equivalent": "소프트웨어",
+          "weight": 14,
+          "match": "substring",
+          "category": "nk_munhwaeo_vocabulary",
+          "source": "munhwaeo-contrast",
+          "description": "문화어는 된소리 ㅆ으로 쏘프트웨어라고 적는 일이 많다. 남한 표준 외래어 표기는 소프트웨어이다."
+        },
+        {
+          "id": "nk-inteoneteu",
+          "term": "인터네트",
+          "south_equivalent": "인터넷",
+          "weight": 12,
+          "match": "substring",
+          "category": "nk_munhwaeo_vocabulary",
+          "source": "munhwaeo-contrast",
+          "description": "문화어 인터네트는 인터넷이다."
+        },
+        {
+          "id": "nk-jojak-chegye",
+          "term": "조작체계",
+          "south_equivalent": "운영체제",
+          "weight": 14,
+          "match": "substring",
+          "category": "nk_munhwaeo_vocabulary",
+          "source": "munhwaeo-contrast",
+          "description": "문화어 조작체계는 운영체제(OS)이다. 남한 표준어의 조작(조작하다)과 다르다."
+        },
+        {
+          "id": "nk-gukbu-mang",
+          "term": "국부망",
+          "south_equivalent": "근거리 통신망",
+          "weight": 14,
+          "match": "substring",
+          "category": "nk_munhwaeo_vocabulary",
+          "source": "munhwaeo-contrast",
+          "description": "국부망은 LAN에 해당하는 문화어이다. 단독 '망'보다 훨씬 특이하다."
+        },
+        {
+          "id": "nk-gwangjiyeok-mang",
+          "term": "광지역망",
+          "south_equivalent": "광역 통신망",
+          "weight": 14,
+          "match": "substring",
+          "category": "nk_munhwaeo_vocabulary",
+          "source": "munhwaeo-contrast",
+          "description": "광지역망은 WAN에 해당하는 문화어이다."
+        },
+        {
+          "id": "nk-keompyuteo-mang",
+          "term": "콤퓨터망",
+          "south_equivalent": "컴퓨터 통신망",
+          "weight": 16,
+          "match": "substring",
+          "category": "nk_munhwaeo_vocabulary",
+          "source": "munhwaeo-contrast",
+          "description": "콤퓨터망은 컴퓨터 네트워크에 해당하는 문화어이다. 남한 문장의 안전망·연락망과 구분된다."
+        },
+        {
+          "id": "nk-webeu-ssaiteu",
+          "term": "웨브싸이트",
+          "south_equivalent": "웹사이트",
+          "weight": 12,
+          "match": "substring",
+          "category": "nk_munhwaeo_vocabulary",
+          "source": "munhwaeo-contrast",
+          "description": "웨브싸이트는 웹사이트의 문화어식 표기이다."
+        },
+        {
+          "id": "nk-hompeji",
+          "term": "홈페지",
+          "south_equivalent": "홈페이지",
+          "weight": 12,
+          "match": "substring",
+          "category": "nk_munhwaeo_vocabulary",
+          "source": "munhwaeo-contrast",
+          "description": "홈페지는 홈페이지의 문화어식 줄임 표기이다."
+        },
+        {
+          "id": "nk-sonjeonhwa-gi",
+          "term": "손전화기",
+          "south_equivalent": "휴대전화",
+          "weight": 10,
+          "match": "substring",
+          "category": "nk_munhwaeo_vocabulary",
+          "source": "munhwaeo-contrast",
+          "description": "손전화기는 휴대전화에 해당하는 문화어이다."
+        },
+        {
+          "id": "nk-sonjeonhwa",
+          "term": "손전화",
+          "south_equivalent": "휴대전화",
+          "weight": 10,
+          "match": "boundary",
+          "category": "nk_munhwaeo_vocabulary",
+          "source": "munhwaeo-contrast",
+          "description": "손전화는 휴대전화에 해당하는 문화어이다. 손전화기 안의 부분 일치는 긴 형태에 양보한다."
+        },
+        {
+          "id": "nk-hyeonsi-jangchi",
+          "term": "현시장치",
+          "south_equivalent": "표시 장치",
+          "weight": 14,
+          "match": "substring",
+          "category": "nk_munhwaeo_vocabulary",
+          "source": "munhwaeo-contrast",
+          "description": "현시장치는 모니터·디스플레이에 해당하는 문화어이다."
+        },
+        {
+          "id": "nk-algorideum",
+          "term": "알고리듬",
+          "south_equivalent": "알고리즘",
+          "weight": 12,
+          "match": "substring",
+          "category": "nk_munhwaeo_vocabulary",
+          "source": "munhwaeo-contrast",
+          "description": "알고리듬은 알고리즘의 문화어 표기이다. 러시아어 발음 영향을 반영한다."
+        },
+        {
+          "id": "nk-bireoseu",
+          "term": "비루스",
+          "south_equivalent": "바이러스",
+          "weight": 12,
+          "match": "substring",
+          "category": "nk_munhwaeo_vocabulary",
+          "source": "munhwaeo-contrast",
+          "description": "비루스는 바이러스의 문화어 표기이다. 러시아어 вирус에 가깝다."
+        },
+        {
+          "id": "nk-kompailleo",
+          "term": "콤파일러",
+          "south_equivalent": "컴파일러",
+          "weight": 14,
+          "match": "substring",
+          "category": "nk_munhwaeo_vocabulary",
+          "source": "munhwaeo-contrast",
+          "description": "콤파일러는 컴파일러의 문화어 표기이다."
+        },
+        {
+          "id": "nk-woncheon-kodeu",
+          "term": "원천코드",
+          "south_equivalent": "소스 코드",
+          "weight": 12,
+          "match": "substring",
+          "category": "nk_munhwaeo_vocabulary",
+          "source": "munhwaeo-contrast",
+          "description": "원천코드는 소스 코드의 문화어식 풀이 표기이다."
+        },
+        {
+          "id": "nk-tonggwa-amho",
+          "term": "통과암호",
+          "south_equivalent": "비밀번호",
+          "weight": 12,
+          "match": "substring",
+          "category": "nk_munhwaeo_vocabulary",
+          "source": "munhwaeo-contrast",
+          "description": "통과암호는 비밀번호·패스워드에 해당하는 문화어 합성어이다. 남한의 암호(암호학)와 구분된다."
+        },
+        {
+          "id": "nk-gieokgi",
+          "term": "기억기",
+          "south_equivalent": "기억 장치",
+          "weight": 10,
+          "match": "boundary",
+          "category": "nk_munhwaeo_vocabulary",
+          "source": "munhwaeo-contrast",
+          "description": "기억기는 메모리·기억 장치에 해당하는 문화어이다. 두 글자라 단어 경계에서만 센다."
+        },
+        {
+          "id": "nk-webeu",
+          "term": "웨브",
+          "south_equivalent": "웹",
+          "weight": 8,
+          "match": "boundary",
+          "category": "nk_munhwaeo_vocabulary",
+          "source": "munhwaeo-contrast",
+          "description": "웨브는 웹의 문화어 표기이다. 웨브싸이트 안의 부분 일치는 세지 않도록 경계에서만 맞춘다."
+        },
+        {
+          "id": "nk-oyu",
+          "term": "오유",
+          "south_equivalent": "오류",
+          "weight": 10,
+          "match": "boundary",
+          "category": "nk_munhwaeo_vocabulary",
+          "source": "munhwaeo-contrast",
+          "description": "오유는 오류의 문화어이다. 인명으로도 가능하므로 한 번만 나오면 LOW이다. 오유리처럼 뒤 음절이 붙으면 맞추지 않는다."
+        },
+        {
+          "id": "nk-mungeon",
+          "term": "문건",
+          "south_equivalent": "문서",
+          "weight": 8,
+          "match": "boundary",
+          "category": "nk_munhwaeo_vocabulary",
+          "source": "munhwaeo-contrast",
+          "description": "문건은 문서에 해당하는 문화어로 널리 쓰인다. 남한 법령문에서도 가끔 보이므로 가중치는 낮다."
+        },
+        {
+          "id": "nk-jeonja-gyesangi",
+          "term": "전자계산기",
+          "south_equivalent": "컴퓨터",
+          "weight": 8,
+          "match": "substring",
+          "category": "nk_munhwaeo_vocabulary",
+          "source": "munhwaeo-contrast",
+          "description": "전자계산기는 컴퓨터의 옛 문화어·기술어이다. 옛 남한 자료에도 있어 단독이면 낮게 둔다."
+        }
+      ],
+      "nk_shared_vocabulary": [
+        {
+          "id": "shared-mang",
+          "term": "망",
+          "south_equivalent": "망 / 네트워크",
+          "weight": 4,
+          "match": "boundary",
+          "category": "nk_shared_vocabulary",
+          "source": "munhwaeo-contrast",
+          "description": "망은 문화어에서 네트워크를 뜻하지만 남한에서도 안전망, 연락망, 통신망으로 일상적이다. 앞뒤에 한글이 붙지 않은 단독 출현만, 그리고 낮은 가중치로만 센다."
+        },
+        {
+          "id": "shared-hwasang",
+          "term": "화상회의",
+          "south_equivalent": "화상회의",
+          "weight": 3,
+          "match": "boundary",
+          "category": "nk_shared_vocabulary",
+          "source": "munhwaeo-contrast",
+          "description": "화상회의는 남북이 같이 쓰는 말이다. 단독 출현은 위험 신호가 아니며 가중치를 일부러 낮게 둔다."
+        },
+        {
+          "id": "shared-geonban",
+          "term": "건반",
+          "south_equivalent": "키보드(문화어) / 건반(남한, 악기)",
+          "weight": 6,
+          "match": "context",
+          "context_pattern": "(?:콤퓨터|컴퓨터|자판|입력).{0,16}건반|건반.{0,16}(?:콤퓨터|컴퓨터|자판|입력)",
+          "category": "nk_shared_vocabulary",
+          "source": "munhwaeo-contrast",
+          "description": "건반은 남한에서 보통 악기 건반이다. 문화어에서는 키보드를 뜻하기도 하므로 컴퓨터·자판 문맥이 있을 때만, 낮은 가중치로 센다."
+        },
+        {
+          "id": "shared-jeonja-upyeon",
+          "term": "전자우편",
+          "south_equivalent": "이메일",
+          "weight": 4,
+          "match": "boundary",
+          "category": "nk_shared_vocabulary",
+          "source": "munhwaeo-contrast",
+          "description": "전자우편은 문화어에서 흔하지만 남한 공문서와 안내문에서도 쓴다. 낮은 가중치이다."
+        },
+        {
+          "id": "shared-inhae-gi",
+          "term": "인쇄기",
+          "south_equivalent": "프린터",
+          "weight": 3,
+          "match": "boundary",
+          "category": "nk_shared_vocabulary",
+          "source": "munhwaeo-contrast",
+          "description": "인쇄기는 남한에서도 프린터를 가리키는 일반어이다. 문화어 신호로 세지 않고 참고용 낮은 가중치만 둔다."
+        },
+        {
+          "id": "shared-dongmu",
+          "term": "동무",
+          "south_equivalent": "친구",
+          "weight": 3,
+          "match": "boundary",
+          "category": "nk_shared_vocabulary",
+          "source": "munhwaeo-contrast",
+          "description": "동무는 문화어에서 동료 호칭으로 쓰이지만 옛 남한 말과 일부 방언에도 있다. 단독 출현은 낮은 가중치이다."
+        }
+      ],
+      "initial_sound_law": [
+        {
+          "id": "isl-rodong",
+          "term": "로동",
+          "south_equivalent": "노동",
+          "weight": 12,
+          "match": "prefixed_boundary",
+          "category": "nk_initial_sound_law",
+          "source": "initial-sound-law",
+          "description": "로동은 노동의 두음 법칙 미적용 형태이다. 로동자·로동당처럼 한 단어로 붙은 형태는 그 표제어가 따로 있으면 긴 쪽을 택한다."
+        },
+        {
+          "id": "isl-rodongja",
+          "term": "로동자",
+          "south_equivalent": "노동자",
+          "weight": 12,
+          "match": "prefixed_boundary",
+          "category": "nk_initial_sound_law",
+          "source": "initial-sound-law",
+          "description": "로동자는 노동자의 북측 표기이다."
+        },
+        {
+          "id": "isl-rodongdang",
+          "term": "로동당",
+          "south_equivalent": "노동당",
+          "weight": 12,
+          "match": "prefixed_boundary",
+          "category": "nk_initial_sound_law",
+          "source": "initial-sound-law",
+          "description": "로동당은 노동당의 북측 표기이다. 조선로동당은 기관명 표제어가 따로 있다."
+        },
+        {
+          "id": "isl-royeok",
+          "term": "로력",
+          "south_equivalent": "노력",
+          "weight": 12,
+          "match": "prefixed_boundary",
+          "category": "nk_initial_sound_law",
+          "source": "initial-sound-law",
+          "description": "로력은 노력(勞力)의 북측 표기이다. 남한의 노력(努力)과는 형태가 다르다."
+        },
+        {
+          "id": "isl-roin",
+          "term": "로인",
+          "south_equivalent": "노인",
+          "weight": 12,
+          "match": "prefixed_boundary",
+          "category": "nk_initial_sound_law",
+          "source": "initial-sound-law",
+          "description": "로인은 노인의 북측 표기이다."
+        },
+        {
+          "id": "isl-ryeoksa",
+          "term": "력사",
+          "south_equivalent": "역사",
+          "weight": 12,
+          "match": "prefixed_boundary",
+          "category": "nk_initial_sound_law",
+          "source": "initial-sound-law",
+          "description": "력사는 역사의 북측 표기이다. 폭력사건처럼 가운데에 력사가 들어가는 남한 단어는 경계 조건 때문에 맞지 않는다."
+        },
+        {
+          "id": "isl-riron",
+          "term": "리론",
+          "south_equivalent": "이론",
+          "weight": 12,
+          "match": "prefixed_boundary",
+          "category": "nk_initial_sound_law",
+          "source": "initial-sound-law",
+          "description": "리론은 이론의 북측 표기이다."
+        },
+        {
+          "id": "isl-riyong",
+          "term": "리용",
+          "south_equivalent": "이용",
+          "weight": 12,
+          "match": "prefixed_boundary",
+          "category": "nk_initial_sound_law",
+          "source": "initial-sound-law",
+          "description": "리용은 이용의 북측 표기이다. 관리용처럼 리용이 음절 경계 없이 붙는 남한 단어는 앞 글자가 허용 접두가 아니면 맞지 않는다."
+        },
+        {
+          "id": "isl-riyongja",
+          "term": "리용자",
+          "south_equivalent": "이용자",
+          "weight": 12,
+          "match": "prefixed_boundary",
+          "category": "nk_initial_sound_law",
+          "source": "initial-sound-law",
+          "description": "리용자는 이용자(user)의 북측 표기이다."
+        },
+        {
+          "id": "isl-rihae",
+          "term": "리해",
+          "south_equivalent": "이해",
+          "weight": 12,
+          "match": "prefixed_boundary",
+          "category": "nk_initial_sound_law",
+          "source": "initial-sound-law",
+          "description": "리해는 이해의 북측 표기이다."
+        },
+        {
+          "id": "isl-ribal",
+          "term": "리발",
+          "south_equivalent": "이발",
+          "weight": 10,
+          "match": "prefixed_boundary",
+          "category": "nk_initial_sound_law",
+          "source": "initial-sound-law",
+          "description": "리발은 이발의 북측 표기이다."
+        },
+        {
+          "id": "isl-ryeollak",
+          "term": "련락",
+          "south_equivalent": "연락",
+          "weight": 12,
+          "match": "prefixed_boundary",
+          "category": "nk_initial_sound_law",
+          "source": "initial-sound-law",
+          "description": "련락은 연락의 북측 표기이다."
+        },
+        {
+          "id": "isl-ryeonseup",
+          "term": "련습",
+          "south_equivalent": "연습",
+          "weight": 12,
+          "match": "prefixed_boundary",
+          "category": "nk_initial_sound_law",
+          "source": "initial-sound-law",
+          "description": "련습은 연습의 북측 표기이다."
+        },
+        {
+          "id": "isl-ryeonhap",
+          "term": "련합",
+          "south_equivalent": "연합",
+          "weight": 12,
+          "match": "prefixed_boundary",
+          "category": "nk_initial_sound_law",
+          "source": "initial-sound-law",
+          "description": "련합은 연합의 북측 표기이다. 국제련합처럼 허용 접두 뒤에서도 맞는다."
+        },
+        {
+          "id": "isl-ryeongyeol",
+          "term": "련결",
+          "south_equivalent": "연결",
+          "weight": 12,
+          "match": "prefixed_boundary",
+          "category": "nk_initial_sound_law",
+          "source": "initial-sound-law",
+          "description": "련결은 연결의 북측 표기이다."
+        },
+        {
+          "id": "isl-ryeonsok",
+          "term": "련속",
+          "south_equivalent": "연속",
+          "weight": 12,
+          "match": "prefixed_boundary",
+          "category": "nk_initial_sound_law",
+          "source": "initial-sound-law",
+          "description": "련속은 연속의 북측 표기이다."
+        },
+        {
+          "id": "isl-ryeongwan",
+          "term": "련관",
+          "south_equivalent": "연관",
+          "weight": 12,
+          "match": "prefixed_boundary",
+          "category": "nk_initial_sound_law",
+          "source": "initial-sound-law",
+          "description": "련관은 연관의 북측 표기이다."
+        },
+        {
+          "id": "isl-ryangsim",
+          "term": "량심",
+          "south_equivalent": "양심",
+          "weight": 12,
+          "match": "prefixed_boundary",
+          "category": "nk_initial_sound_law",
+          "source": "initial-sound-law",
+          "description": "량심은 양심의 북측 표기이다."
+        },
+        {
+          "id": "isl-rakwon",
+          "term": "락원",
+          "south_equivalent": "낙원",
+          "weight": 10,
+          "match": "prefixed_boundary",
+          "category": "nk_initial_sound_law",
+          "source": "initial-sound-law",
+          "description": "락원은 낙원의 북측 표기이다."
+        },
+        {
+          "id": "isl-rakhu",
+          "term": "락후",
+          "south_equivalent": "낙후",
+          "weight": 10,
+          "match": "prefixed_boundary",
+          "category": "nk_initial_sound_law",
+          "source": "initial-sound-law",
+          "description": "락후는 낙후의 북측 표기이다."
+        },
+        {
+          "id": "isl-rakgwan",
+          "term": "락관",
+          "south_equivalent": "낙관",
+          "weight": 10,
+          "match": "prefixed_boundary",
+          "category": "nk_initial_sound_law",
+          "source": "initial-sound-law",
+          "description": "락관은 낙관의 북측 표기이다."
+        },
+        {
+          "id": "isl-raenggak",
+          "term": "랭각",
+          "south_equivalent": "냉각",
+          "weight": 12,
+          "match": "prefixed_boundary",
+          "category": "nk_initial_sound_law",
+          "source": "initial-sound-law",
+          "description": "랭각은 냉각의 북측 표기이다. 랭동, 랭장은 같은 계열이다."
+        },
+        {
+          "id": "isl-raengjang",
+          "term": "랭장",
+          "south_equivalent": "냉장",
+          "weight": 10,
+          "match": "prefixed_boundary",
+          "category": "nk_initial_sound_law",
+          "source": "initial-sound-law",
+          "description": "랭장은 냉장의 북측 표기이다."
+        },
+        {
+          "id": "isl-raengdong",
+          "term": "랭동",
+          "south_equivalent": "냉동",
+          "weight": 10,
+          "match": "prefixed_boundary",
+          "category": "nk_initial_sound_law",
+          "source": "initial-sound-law",
+          "description": "랭동은 냉동의 북측 표기이다."
+        },
+        {
+          "id": "isl-nuchul",
+          "term": "루출",
+          "south_equivalent": "누출",
+          "weight": 12,
+          "match": "prefixed_boundary",
+          "category": "nk_initial_sound_law",
+          "source": "initial-sound-law",
+          "description": "루출은 누출의 북측 표기이다."
+        },
+        {
+          "id": "isl-ryohae",
+          "term": "료해",
+          "south_equivalent": "요해 / 파악",
+          "weight": 12,
+          "match": "prefixed_boundary",
+          "category": "nk_initial_sound_law",
+          "source": "initial-sound-law",
+          "description": "료해는 파악·이해에 가깝게 쓰는 북측 한자어이다. 남한 일반 문장에서는 드물다."
+        },
+        {
+          "id": "isl-ryogeum",
+          "term": "료금",
+          "south_equivalent": "요금",
+          "weight": 12,
+          "match": "prefixed_boundary",
+          "category": "nk_initial_sound_law",
+          "source": "initial-sound-law",
+          "description": "료금은 요금의 북측 표기이다."
+        },
+        {
+          "id": "isl-ryori",
+          "term": "료리",
+          "south_equivalent": "요리",
+          "weight": 8,
+          "match": "prefixed_boundary",
+          "category": "nk_initial_sound_law",
+          "source": "initial-sound-law",
+          "description": "료리는 요리의 북측 표기이다. 기술 이력에서는 드물어 가중치를 한 단계 낮췄다."
+        },
+        {
+          "id": "isl-ryuhyeong",
+          "term": "류형",
+          "south_equivalent": "유형",
+          "weight": 12,
+          "match": "prefixed_boundary",
+          "category": "nk_initial_sound_law",
+          "source": "initial-sound-law",
+          "description": "류형은 유형의 북측 표기이다."
+        },
+        {
+          "id": "isl-ryeoe",
+          "term": "례외",
+          "south_equivalent": "예외",
+          "weight": 12,
+          "match": "prefixed_boundary",
+          "category": "nk_initial_sound_law",
+          "source": "initial-sound-law",
+          "description": "례외는 예외의 북측 표기이다."
+        },
+        {
+          "id": "isl-naeil",
+          "term": "래일",
+          "south_equivalent": "내일",
+          "weight": 12,
+          "match": "prefixed_boundary",
+          "category": "nk_initial_sound_law",
+          "source": "initial-sound-law",
+          "description": "래일은 내일의 북측 표기이다."
+        },
+        {
+          "id": "isl-naenyeon",
+          "term": "래년",
+          "south_equivalent": "내년",
+          "weight": 12,
+          "match": "prefixed_boundary",
+          "category": "nk_initial_sound_law",
+          "source": "initial-sound-law",
+          "description": "래년은 내년의 북측 표기이다."
+        },
+        {
+          "id": "isl-ryeongdo",
+          "term": "령도",
+          "south_equivalent": "영도",
+          "weight": 12,
+          "match": "prefixed_boundary",
+          "category": "nk_initial_sound_law",
+          "source": "initial-sound-law",
+          "description": "령도는 영도의 북측 표기이다."
+        },
+        {
+          "id": "isl-ryeongyeok",
+          "term": "령역",
+          "south_equivalent": "영역",
+          "weight": 12,
+          "match": "prefixed_boundary",
+          "category": "nk_initial_sound_law",
+          "source": "initial-sound-law",
+          "description": "령역은 영역의 북측 표기이다."
+        },
+        {
+          "id": "isl-yeongsujeung",
+          "term": "령수증",
+          "south_equivalent": "영수증",
+          "weight": 12,
+          "match": "prefixed_boundary",
+          "category": "nk_initial_sound_law",
+          "source": "initial-sound-law",
+          "description": "령수증은 영수증의 북측 표기이다."
+        },
+        {
+          "id": "isl-nyeoseong",
+          "term": "녀성",
+          "south_equivalent": "여성",
+          "weight": 12,
+          "match": "prefixed_boundary",
+          "category": "nk_initial_sound_law",
+          "source": "initial-sound-law",
+          "description": "녀성은 여성의 북측 표기이다. 남한 맞춤법 제10항은 단어 첫 녀를 여로 적게 한다."
+        },
+        {
+          "id": "isl-nyeja",
+          "term": "녀자",
+          "south_equivalent": "여자",
+          "weight": 12,
+          "match": "prefixed_boundary",
+          "category": "nk_initial_sound_law",
+          "source": "initial-sound-law",
+          "description": "녀자는 여자의 북측 표기이다."
+        },
+        {
+          "id": "isl-nyeollyeong",
+          "term": "년령",
+          "south_equivalent": "연령",
+          "weight": 12,
+          "match": "prefixed_boundary",
+          "category": "nk_initial_sound_law",
+          "source": "initial-sound-law",
+          "description": "년령은 연령의 북측 표기이다. 남한에서 흔한 년도(2024년도)는 일부러 넣지 않았다."
+        },
+        {
+          "id": "isl-ikmyeong",
+          "term": "닉명",
+          "south_equivalent": "익명",
+          "weight": 12,
+          "match": "prefixed_boundary",
+          "category": "nk_initial_sound_law",
+          "source": "initial-sound-law",
+          "description": "닉명은 익명의 북측 표기이다. 영어 nickname의 남한 표기 닉네임과는 경계가 다르다."
+        }
+      ],
+      "orthography": [
+        {
+          "id": "orth-doeyeot",
+          "term": "되였",
+          "south_equivalent": "되었",
+          "weight": 10,
+          "match": "substring",
+          "category": "nk_orthography",
+          "source": "nk-orthography",
+          "description": "되였은 되었의 북측 표기이다. 개발되였다처럼 어간에 붙어도 이 음절열만 센다."
+        },
+        {
+          "id": "orth-doeyeo",
+          "term": "되여",
+          "south_equivalent": "되어",
+          "weight": 8,
+          "match": "substring",
+          "category": "nk_orthography",
+          "source": "nk-orthography",
+          "description": "되여는 되어의 북측 표기이다. 되였과는 둘째 음절이 달라 서로 겹치지 않는다."
+        },
+        {
+          "id": "orth-saekgal",
+          "term": "색갈",
+          "south_equivalent": "색깔",
+          "weight": 8,
+          "match": "boundary",
+          "category": "nk_orthography",
+          "source": "nk-orthography",
+          "description": "색갈은 색깔의 사이시옷 없는 북측 표기이다. 날자(날짜/날자)와 기발(깃발/기발한)처럼 남한에서 다른 말로 살아있는 형태는 넣지 않았다."
+        }
+      ],
+      "institutional_lexicon": [
+        {
+          "id": "inst-juche",
+          "term": "주체사상",
+          "south_equivalent": "주체사상",
+          "weight": 16,
+          "match": "substring",
+          "category": "nk_institutional_lexicon",
+          "source": "munhwaeo-contrast",
+          "description": "주체사상은 북측 공식 이념 표현이다. 남한의 주체(주체성)와는 합성어 전체가 다르다."
+        },
+        {
+          "id": "inst-saenghwal-chonghwa",
+          "term": "생활총화",
+          "south_equivalent": "생활총화",
+          "weight": 16,
+          "match": "substring",
+          "category": "nk_institutional_lexicon",
+          "source": "munhwaeo-contrast",
+          "description": "생활총화는 북측 조직 생활의 고유 표현이다."
+        },
+        {
+          "id": "inst-sepo-biseo",
+          "term": "세포비서",
+          "south_equivalent": "세포비서",
+          "weight": 16,
+          "match": "substring",
+          "category": "nk_institutional_lexicon",
+          "source": "munhwaeo-contrast",
+          "description": "세포비서는 북측 당 조직 직책 표현이다."
+        },
+        {
+          "id": "inst-rodongdang-full",
+          "term": "조선로동당",
+          "south_equivalent": "조선노동당",
+          "weight": 16,
+          "match": "substring",
+          "category": "nk_institutional_lexicon",
+          "source": "munhwaeo-contrast",
+          "description": "조선로동당은 북측 집권당의 공식 표기이다. 인용과 본인 소속을 면접에서 구분해야 한다."
+        },
+        {
+          "id": "inst-dprk-name",
+          "term": "조선민주주의인민공화국",
+          "south_equivalent": "조선민주주의인민공화국",
+          "weight": 14,
+          "match": "substring",
+          "category": "nk_institutional_lexicon",
+          "source": "munhwaeo-contrast",
+          "description": "국가의 공식 국호이다. 뉴스 인용에도 나오므로 단독 가중치는 한 단계 낮다."
+        },
+        {
+          "id": "inst-jaryeok",
+          "term": "자력갱생",
+          "south_equivalent": "자력갱생",
+          "weight": 12,
+          "match": "substring",
+          "category": "nk_institutional_lexicon",
+          "source": "munhwaeo-contrast",
+          "description": "자력갱생은 북측 공식 구호로 자주 쓰인다."
+        },
+        {
+          "id": "inst-jojik-saenghwal",
+          "term": "조직생활",
+          "south_equivalent": "조직생활",
+          "weight": 10,
+          "match": "substring",
+          "category": "nk_institutional_lexicon",
+          "source": "munhwaeo-contrast",
+          "description": "조직생활은 북측 조직 생활 표현이다. 남한 종교·학교 문맥에서도 가끔 보이므로 가중치는 중간 아래이다."
+        },
+        {
+          "id": "inst-inminban",
+          "term": "인민반",
+          "south_equivalent": "인민반",
+          "weight": 12,
+          "match": "substring",
+          "category": "nk_institutional_lexicon",
+          "source": "munhwaeo-contrast",
+          "description": "인민반은 북측 말단 행정 단위이다."
+        },
+        {
+          "id": "inst-gieopso",
+          "term": "기업소",
+          "south_equivalent": "기업",
+          "weight": 14,
+          "match": "boundary",
+          "category": "nk_institutional_lexicon",
+          "source": "munhwaeo-contrast",
+          "description": "기업소는 북측에서 사업소를 가리키는 말이다. 남한 일반 이력서의 기업과 형태가 다르다."
+        },
+        {
+          "id": "inst-rodong-gyegeup",
+          "term": "로동계급",
+          "south_equivalent": "노동계급",
+          "weight": 12,
+          "match": "substring",
+          "category": "nk_institutional_lexicon",
+          "source": "munhwaeo-contrast",
+          "description": "로동계급은 노동계급의 북측 표기이자 공식 표현이다."
+        },
+        {
+          "id": "inst-pyongyang",
+          "term": "평양",
+          "south_equivalent": "평양",
+          "weight": 4,
+          "match": "boundary",
+          "category": "nk_institutional_lexicon",
+          "source": "munhwaeo-contrast",
+          "description": "평양은 지명이다. 탈북 경력, 뉴스, 연구에도 나오므로 단독 가중치는 매우 낮다."
+        },
+        {
+          "id": "inst-kji",
+          "term": "김일성",
+          "south_equivalent": "김일성",
+          "weight": 6,
+          "match": "boundary",
+          "category": "nk_institutional_lexicon",
+          "source": "munhwaeo-contrast",
+          "description": "북측 지도자 이름이다. 역사·정치 글의 인용일 수 있어 단독으로는 압박 질문 기준(10)에 못 미친다."
+        },
+        {
+          "id": "inst-kjj",
+          "term": "김정일",
+          "south_equivalent": "김정일",
+          "weight": 6,
+          "match": "boundary",
+          "category": "nk_institutional_lexicon",
+          "source": "munhwaeo-contrast",
+          "description": "북측 지도자 이름이다. 인용과 본인 서술을 면접에서 구분한다."
+        },
+        {
+          "id": "inst-kje",
+          "term": "김정은",
+          "south_equivalent": "김정은",
+          "weight": 6,
+          "match": "boundary",
+          "category": "nk_institutional_lexicon",
+          "source": "munhwaeo-contrast",
+          "description": "북측 지도자 이름이다. 뉴스 인용만으로 지원자를 단정하지 않는다."
+        }
+      ],
+      "chinese_punctuation": [
+        {
+          "id": "punct-ff0c",
+          "char": "，",
+          "codepoint": "U+FF0C",
+          "weight": 12,
+          "category": "chinese_punctuation",
+          "source": "state-dept",
+          "description": "전각 쉼표 U+FF0C는 중국어 문장의 기본 쉼표이다. 남한 기술 문장은 반각 쉼표(U+002C)를 쓴다."
+        },
+        {
+          "id": "punct-3002",
+          "char": "。",
+          "codepoint": "U+3002",
+          "weight": 12,
+          "category": "chinese_punctuation",
+          "source": "state-dept",
+          "description": "고리점 U+3002는 중국어·일본어 마침표이다. 남한 문장은 반각 마침표(U+002E)를 쓴다."
+        },
+        {
+          "id": "punct-ff1a",
+          "char": "：",
+          "codepoint": "U+FF1A",
+          "weight": 8,
+          "category": "chinese_punctuation",
+          "source": "state-dept",
+          "description": "전각 쌍점 U+FF1A는 중국어 입력기에서 흔하다."
+        },
+        {
+          "id": "punct-ff1b",
+          "char": "；",
+          "codepoint": "U+FF1B",
+          "weight": 8,
+          "category": "chinese_punctuation",
+          "source": "state-dept",
+          "description": "전각 세미콜론 U+FF1B이다."
+        },
+        {
+          "id": "punct-ff1f",
+          "char": "？",
+          "codepoint": "U+FF1F",
+          "weight": 6,
+          "category": "chinese_punctuation",
+          "source": "state-dept",
+          "description": "전각 물음표 U+FF1F이다. 그 자체는 중간 아래 가중치이다."
+        },
+        {
+          "id": "punct-ff01",
+          "char": "！",
+          "codepoint": "U+FF01",
+          "weight": 6,
+          "category": "chinese_punctuation",
+          "source": "state-dept",
+          "description": "전각 느낌표 U+FF01이다."
+        },
+        {
+          "id": "punct-ff08",
+          "char": "（",
+          "codepoint": "U+FF08",
+          "weight": 4,
+          "category": "chinese_punctuation",
+          "source": "state-dept",
+          "description": "전각 여는 괄호 U+FF08이다. 단독이면 낮다."
+        },
+        {
+          "id": "punct-ff09",
+          "char": "）",
+          "codepoint": "U+FF09",
+          "weight": 4,
+          "category": "chinese_punctuation",
+          "source": "state-dept",
+          "description": "전각 닫는 괄호 U+FF09이다."
+        },
+        {
+          "id": "punct-3001",
+          "char": "、",
+          "codepoint": "U+3001",
+          "weight": 4,
+          "category": "chinese_punctuation",
+          "source": "state-dept",
+          "description": "모점 U+3001은 중국어 열거 쉼표이지만 남한 가로쓰기에서도 가끔 쓴다. 가중치를 낮게 둔다."
+        },
+        {
+          "id": "punct-3010",
+          "char": "【",
+          "codepoint": "U+3010",
+          "weight": 4,
+          "category": "chinese_punctuation",
+          "source": "state-dept",
+          "description": "렌즈괄호 【 는 중국어 문단 표지에 흔하고 남한 이력서에서는 드물다."
+        },
+        {
+          "id": "punct-3011",
+          "char": "】",
+          "codepoint": "U+3011",
+          "weight": 4,
+          "category": "chinese_punctuation",
+          "source": "state-dept",
+          "description": "렌즈괄호 】 이다."
+        }
+      ],
+      "chinese_translationese": [
+        {
+          "id": "te-geumhu",
+          "term": "금후",
+          "south_equivalent": "앞으로",
+          "weight": 6,
+          "match": "boundary",
+          "category": "chinese_translationese",
+          "source": "state-dept",
+          "description": "금후는 今后의 번역투로 중국어 영향 문장에 자주 나온다. 남한 문어에도 남아 있어 가중치는 낮다."
+        },
+        {
+          "id": "te-mokjeon",
+          "term": "목전",
+          "south_equivalent": "목전 / 현재",
+          "weight": 6,
+          "match": "boundary",
+          "category": "chinese_translationese",
+          "source": "state-dept",
+          "description": "목전은 目前의 번역투이다. 단독이면 LOW이다."
+        },
+        {
+          "id": "te-ilbangmyeon",
+          "term": "일방면",
+          "south_equivalent": "한편",
+          "weight": 8,
+          "match": "boundary",
+          "category": "chinese_translationese",
+          "source": "state-dept",
+          "description": "일방면은 一方面을 그대로 옮긴 번역투이다. 남한 기술 문장의 한편과 다르다."
+        },
+        {
+          "id": "te-jeokshi",
+          "term": "적시적으로",
+          "south_equivalent": "제때",
+          "weight": 6,
+          "match": "boundary",
+          "category": "chinese_translationese",
+          "source": "state-dept",
+          "description": "적시적으로는 及时의 번역투에 가깝다."
+        },
+        {
+          "id": "te-yugwan-bumun",
+          "term": "유관부문",
+          "south_equivalent": "관련 부서",
+          "weight": 4,
+          "match": "boundary",
+          "category": "chinese_translationese",
+          "source": "state-dept",
+          "description": "유관부문은 有关部门의 번역투이지만 남한 행정 문장에도 유관 부서라는 말이 있다. 가중치는 낮다."
+        }
+      ],
+      "chinese_simplified_characters": {
+        "category": "chinese_simplified_characters",
+        "weight": 14,
+        "source": "state-dept",
+        "description": "간체자는 남한에서 한자를 쓸 때 쓰는 번체 코드포인트와 다르다. 현대 남한 개발자 자기소개에 간체가 섞이면 중국어 입력 또는 중국어 원문 번역의 단서이다. 그 자체로 신원을 단정하지 않는다.",
+        "characters": "国东门发对时会这过来说经长车电网软库为与个从开关还问题现实进学习历后于万无书数据员业产动务体机计"
+      },
+      "persian_arabic": {
+        "persian_specific": [
+          {
+            "char": "پ",
+            "codepoint": "U+067E",
+            "name": "ARABIC LETTER PEH",
+            "weight_role": "other"
+          },
+          {
+            "char": "چ",
+            "codepoint": "U+0686",
+            "name": "ARABIC LETTER TCHEH",
+            "weight_role": "other"
+          },
+          {
+            "char": "ژ",
+            "codepoint": "U+0698",
+            "name": "ARABIC LETTER JEH",
+            "weight_role": "other"
+          },
+          {
+            "char": "گ",
+            "codepoint": "U+06AF",
+            "name": "ARABIC LETTER GAF",
+            "weight_role": "other"
+          },
+          {
+            "char": "ی",
+            "codepoint": "U+06CC",
+            "name": "ARABIC LETTER FARSI YEH",
+            "weight_role": "yeh"
+          },
+          {
+            "char": "ک",
+            "codepoint": "U+06A9",
+            "name": "ARABIC LETTER KEHEH",
+            "weight_role": "keh"
+          }
+        ],
+        "persian_digits": "۰۱۲۳۴۵۶۷۸۹",
+        "arabic_indic_digits": "٠١٢٣٤٥٦٧٨٩",
+        "arabic_yeh": "ي",
+        "arabic_kaf": "ك",
+        "weights": {
+          "farsi_yeh": 16,
+          "keheh": 16,
+          "other_persian_letter": 8,
+          "persian_digits": 4,
+          "arabic_when_persian_also_present": 8,
+          "arabic_yeh_or_kaf": 14,
+          "arabic_script_only": 10,
+          "zwnj_with_persian": 14,
+          "zwnj_extra_when_three_or_more": 6,
+          "zwnj_with_arabic_only": 10,
+          "zwnj_outside_arabic_script": 4
+        },
+        "persian_description": "페르시아어는 아랍 문자를 쓰지만 ی(U+06CC FARSI YEH)와 ک(U+06A9 KEHEH), 그리고 پ چ ژ گ를 쓴다. 표준 아랍어는 ي(U+064A)와 ك(U+0643)를 쓴다. U+06CC는 우르두에서도 쓰이므로 페르시아어 확정이 아니라 페르시아어 계열 철자이다.",
+        "arabic_description": "이 글자들은 표준 아랍어 코드포인트이다. 페르시아어의 ی/ک와 분리해 센다. 아랍어 문장 자체가 북측 채용 사기의 증거가 되지는 않는다.",
+        "zwnj_description": "U+200C ZERO WIDTH NON-JOINER는 페르시아어에서 미(می)와 프로그램처럼 형태소를 나눌 때 자주 쓴다. 표준 아랍어에서는 드물다."
+      },
+      "cyrillic_homoglyphs": {
+        "description": "라틴 단어 안에 키릴 동형 문자가 섞여 있다. 화면에는 라틴 글자처럼 보이고 코드포인트는 키릴이다. 동형 문자 하나가 신원 증명은 아니며, 카메라 앞에서 다시 입력해 확인한다.",
+        "source": "seal-ttps",
+        "map": [
+          {
+            "cyrillic": "а",
+            "latin": "a",
+            "codepoint": "U+0430"
+          },
+          {
+            "cyrillic": "е",
+            "latin": "e",
+            "codepoint": "U+0435"
+          },
+          {
+            "cyrillic": "о",
+            "latin": "o",
+            "codepoint": "U+043E"
+          },
+          {
+            "cyrillic": "р",
+            "latin": "p",
+            "codepoint": "U+0440"
+          },
+          {
+            "cyrillic": "с",
+            "latin": "c",
+            "codepoint": "U+0441"
+          },
+          {
+            "cyrillic": "у",
+            "latin": "y",
+            "codepoint": "U+0443"
+          },
+          {
+            "cyrillic": "х",
+            "latin": "x",
+            "codepoint": "U+0445"
+          },
+          {
+            "cyrillic": "і",
+            "latin": "i",
+            "codepoint": "U+0456"
+          },
+          {
+            "cyrillic": "ј",
+            "latin": "j",
+            "codepoint": "U+0458"
+          },
+          {
+            "cyrillic": "ѕ",
+            "latin": "s",
+            "codepoint": "U+0455"
+          },
+          {
+            "cyrillic": "А",
+            "latin": "A",
+            "codepoint": "U+0410"
+          },
+          {
+            "cyrillic": "В",
+            "latin": "B",
+            "codepoint": "U+0412"
+          },
+          {
+            "cyrillic": "Е",
+            "latin": "E",
+            "codepoint": "U+0415"
+          },
+          {
+            "cyrillic": "К",
+            "latin": "K",
+            "codepoint": "U+041A"
+          },
+          {
+            "cyrillic": "М",
+            "latin": "M",
+            "codepoint": "U+041C"
+          },
+          {
+            "cyrillic": "Н",
+            "latin": "H",
+            "codepoint": "U+041D"
+          },
+          {
+            "cyrillic": "О",
+            "latin": "O",
+            "codepoint": "U+041E"
+          },
+          {
+            "cyrillic": "Р",
+            "latin": "P",
+            "codepoint": "U+0420"
+          },
+          {
+            "cyrillic": "С",
+            "latin": "C",
+            "codepoint": "U+0421"
+          },
+          {
+            "cyrillic": "Т",
+            "latin": "T",
+            "codepoint": "U+0422"
+          },
+          {
+            "cyrillic": "Х",
+            "latin": "X",
+            "codepoint": "U+0425"
+          },
+          {
+            "cyrillic": "І",
+            "latin": "I",
+            "codepoint": "U+0406"
+          },
+          {
+            "cyrillic": "Ј",
+            "latin": "J",
+            "codepoint": "U+0408"
+          }
+        ]
+      },
+      "russian_keyboard": {
+        "weight": 22,
+        "source": "jasper-sleet",
+        "cyrillic_to_latin_description": "키릴 문자열이 QWERTY로 읽히면 영어 단어가 된다. 러시아 ЙЦУКЕН 자판이 켜진 채 영어를 친 흔적이다. 실제 러시아어 문장과 구분한다.",
+        "latin_to_cyrillic_description": "라틴 문자열이 ЙЦУКЕН으로 읽히면 러시아어 단어가 된다. QWERTY 자판으로 러시아어를 친 흔적이다. 영어 사전에 있는 보통 단어는 제외한다.",
+        "qwerty_to_jcuken": {
+          "q": "й",
+          "w": "ц",
+          "e": "у",
+          "r": "к",
+          "t": "е",
+          "y": "н",
+          "u": "г",
+          "i": "ш",
+          "o": "щ",
+          "p": "з",
+          "a": "ф",
+          "s": "ы",
+          "d": "в",
+          "f": "а",
+          "g": "п",
+          "h": "р",
+          "j": "о",
+          "k": "л",
+          "l": "д",
+          "z": "я",
+          "x": "ч",
+          "c": "с",
+          "v": "м",
+          "b": "и",
+          "n": "т",
+          "m": "ь"
+        },
+        "english_words": [
+          "hello",
+          "world",
+          "software",
+          "engineer",
+          "engineering",
+          "developer",
+          "development",
+          "python",
+          "react",
+          "server",
+          "database",
+          "resume",
+          "experience",
+          "management",
+          "project",
+          "remote",
+          "email",
+          "phone",
+          "korea",
+          "seoul",
+          "please",
+          "thanks",
+          "thank",
+          "interview",
+          "password",
+          "computer",
+          "internet",
+          "website",
+          "company",
+          "contract",
+          "salary",
+          "schedule",
+          "meeting",
+          "monday",
+          "friday",
+          "today",
+          "tomorrow",
+          "yesterday",
+          "welcome",
+          "sorry",
+          "because",
+          "about",
+          "there",
+          "their",
+          "would",
+          "could",
+          "should",
+          "which",
+          "where",
+          "when",
+          "what",
+          "have",
+          "with",
+          "this",
+          "that",
+          "from",
+          "your",
+          "code",
+          "data",
+          "test",
+          "tests",
+          "build",
+          "built",
+          "using",
+          "used",
+          "work",
+          "worked",
+          "years",
+          "year",
+          "team",
+          "teams",
+          "cloud",
+          "docker",
+          "linux",
+          "github",
+          "review",
+          "request",
+          "service",
+          "backend",
+          "frontend",
+          "fullstack",
+          "senior",
+          "junior",
+          "attached",
+          "available",
+          "immediately",
+          "timezone",
+          "video",
+          "camera",
+          "audio",
+          "laptop",
+          "keyboard",
+          "network",
+          "security",
+          "application",
+          "programming",
+          "javascript",
+          "typescript",
+          "node",
+          "java",
+          "spring",
+          "django",
+          "flask",
+          "fastapi",
+          "find",
+          "calls",
+          "pull",
+          "requests",
+          "postgresql",
+          "docker",
+          "join",
+          "have",
+          "worked",
+          "years",
+          "please",
+          "attached"
+        ],
+        "russian_words": [
+          "привет",
+          "здравствуйте",
+          "программист",
+          "опыт",
+          "пароль",
+          "почта",
+          "компания",
+          "зарплата",
+          "договор",
+          "проект",
+          "питон",
+          "документ",
+          "паспорт",
+          "москва",
+          "корея",
+          "удаленно",
+          "удаленка",
+          "день",
+          "программа"
+        ]
+      },
+      "nk_bracket_punctuation": [
+        {
+          "id": "br-300a",
+          "char": "《",
+          "codepoint": "U+300A",
+          "weight": 0,
+          "role": "strong",
+          "category": "nk_bracket_punctuation",
+          "source": "munhwaeo-contrast",
+          "description": "겹화살괄호 《 이다. 2015년 국립국어원 문장부호 규정은 책·작품 제목에 이 괄호를 허용하므로 단독 가중치는 0이다. 다른 북측 철자나 명시적 주장과 함께 있으면 claim_language_contradiction 가산으로만 센다."
+        },
+        {
+          "id": "br-300b",
+          "char": "》",
+          "codepoint": "U+300B",
+          "weight": 0,
+          "role": "strong",
+          "category": "nk_bracket_punctuation",
+          "source": "munhwaeo-contrast",
+          "description": "겹화살괄호 》 이다. 단독 가중치는 0이다. 가산은 double_angle_amplifier에만 둔다."
+        },
+        {
+          "id": "br-3008",
+          "char": "〈",
+          "codepoint": "U+3008",
+          "weight": 6,
+          "role": "moderate",
+          "category": "nk_bracket_punctuation",
+          "source": "munhwaeo-contrast",
+          "description": "홑화살괄호 〈 이다. 북한 문장에 보이지만 한 쌍만으로는 LOW에 남는다."
+        },
+        {
+          "id": "br-3009",
+          "char": "〉",
+          "codepoint": "U+3009",
+          "weight": 6,
+          "role": "moderate",
+          "category": "nk_bracket_punctuation",
+          "source": "munhwaeo-contrast",
+          "description": "홑화살괄호 〉 이다. 한 쌍만으로는 낮은 가중치이다."
+        },
+        {
+          "id": "br-300c",
+          "char": "「",
+          "codepoint": "U+300C",
+          "weight": 2,
+          "role": "low",
+          "category": "nk_bracket_punctuation",
+          "source": "munhwaeo-contrast",
+          "description": "낫표 「 는 일본어 영향 문장과 남한 출판 인용에도 흔하다. 한 쌍은 낮은 가중치이며 문화어 가산점을 받지 않는다."
+        },
+        {
+          "id": "br-300d",
+          "char": "」",
+          "codepoint": "U+300D",
+          "weight": 2,
+          "role": "low",
+          "category": "nk_bracket_punctuation",
+          "source": "munhwaeo-contrast",
+          "description": "낫표 」 이다. 「」 한 쌍만이면 LOW이다."
+        },
+        {
+          "id": "br-300e",
+          "char": "『",
+          "codepoint": "U+300E",
+          "weight": 3,
+          "role": "low",
+          "category": "nk_bracket_punctuation",
+          "source": "munhwaeo-contrast",
+          "description": "겹낫표 『 는 남한 책 제목에도 쓴다. 한 쌍은 낮은 가중치이며 문화어 가산점을 받지 않는다."
+        },
+        {
+          "id": "br-300f",
+          "char": "』",
+          "codepoint": "U+300F",
+          "weight": 3,
+          "role": "low",
+          "category": "nk_bracket_punctuation",
+          "source": "munhwaeo-contrast",
+          "description": "겹낫표 』 이다. 『』 한 쌍만이면 LOW이다."
+        },
+        {
+          "id": "br-226a",
+          "char": "≪",
+          "codepoint": "U+226A",
+          "weight": 13,
+          "role": "strong",
+          "category": "nk_bracket_punctuation",
+          "source": "munhwaeo-contrast",
+          "description": "≪ 는 북한 문헌의 겹화살괄호로도 쓰이고, 수학의 much-less-than 기호이기도 하다. 한 쌍은 중간 가중치이고 수식 오탐을 피하려고 HIGH까지 올리지 않는다."
+        },
+        {
+          "id": "br-226b",
+          "char": "≫",
+          "codepoint": "U+226B",
+          "weight": 13,
+          "role": "strong",
+          "category": "nk_bracket_punctuation",
+          "source": "munhwaeo-contrast",
+          "description": "≫ 이다. ≪≫ 한 쌍은 중간 가중치이고, 문화어 어휘와 함께 있으면 가산점이 붙는다."
+        }
+      ],
+      "double_angle_amplifier": {
+        "weight": 22,
+        "applies_to": "claim_language_contradiction",
+        "rationale": "South Korean NIKL punctuation rules of 2015 permit 《》 for titles, so a pair alone scores 0 and is only a watch item. When the same text also has an explicit ROK birth, education, native-language, or Seoul claim and other northern orthographic markers, the brackets raise that one claim check by this weight. The number is uncalibrated."
+      },
+      "nk_bracket_combo": {
+        "weight": 16,
+        "category": "nk_bracket_punctuation",
+        "requires_role": "strong",
+        "requires_category": "nk_munhwaeo_vocabulary",
+        "evidence": "DPRK-style brackets with Munhwaeo vocabulary",
+        "description": "《》 〈〉 ≪≫ 가 문화어 어휘와 같이 나오면 각각보다 강하다. 일본어식 「」 나 남한 출판 『』 한 쌍에는 이 가산점을 주지 않는다."
+      }
+    }
+  }
+}

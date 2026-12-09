@@ -1,0 +1,272 @@
+"""Subtle elicitation in chat the person wrote.
+
+A quotation of a public case is not a score. A request or a refusal is.
+"""
+
+from __future__ import annotations
+
+import re
+from typing import Any
+
+_QUOTED = re.compile(r'(?s)(?:"[^"]{0,500}"|“[^”]{0,500}”|\'[^\']{0,400}\')')
+_IC3 = "https://www.ic3.gov/PSA/2026/PSA261013"
+_MS = (
+    "https://www.microsoft.com/en-us/security/blog/2025/06/30/"
+    "jasper-sleet-north-korean-remote-it-workers-evolving-tactics-to-infiltrate-organizations/"
+)
+_CNN = "https://www.cnn.com/interactive/2025/08/05/world/north-korea-it-worker-scheme-vis-intl-hnk/index.html"
+
+_RULES: tuple[dict[str, Any], ...] = (
+    {
+        "category": "interview_camera_evasion",
+        "weight": 12,
+        "source": _CNN,
+        "pattern": re.compile(
+            r"(?i)camera (?:is |was )?broken|camera (?:does not|doesn't|won't) work|"
+            r"voice[\s-]?only|no video|postpone (?:the )?video|stay on text|"
+            r"can't turn on (?:my )?camera|cannot do video|카메라가\s*고장|음성만|화상은\s*나중|"
+            r"화상(?:을|는)?\s*(?:거절|안\s*됨)|비디오(?:를)?\s*안"
+        ),
+    },
+    {
+        "category": "device_redirect",
+        "weight": 16,
+        "source": _MS,
+        "pattern": re.compile(
+            r"(?i)ship (?:the |a )?laptop to|send (?:the |a )?laptop to (?:a )?different|"
+            r"different (?:shipping )?address|use my own (?:laptop|device|computer)|"
+            r"(?:cannot|can't|won't) accept (?:a )?company(?:-issued)? (?:laptop|device)|"
+            r"don't send (?:a )?company (?:laptop|device)|회사\s*노트북\s*(?:은|는)?\s*(?:거절|거부|안)|"
+            r"다른\s*주소로\s*배송"
+        ),
+    },
+    {
+        "category": "third_party_paycheck",
+        "weight": 14,
+        "source": _IC3,
+        "pattern": re.compile(
+            r"(?i)paycheck to (?:my |a )?(?:cousin|friend|wife|husband|brother|sister|mother)|"
+            r"pay (?:my )?(?:cousin|friend|wife|husband)|third[\s-]party (?:account|paycheck)|"
+            r"다른 사람 계좌|급여를\s*다른"
+        ),
+    },
+    {
+        "category": "proxy_interview",
+        "weight": 16,
+        "source": _CNN,
+        "pattern": re.compile(
+            r"(?i)copy of (?:his|her|their|someone else's) (?:id|passport)|"
+            r"send (?:me )?(?:a )?copy of .{0,24}passport|"
+            r"my colleague will (?:join|take the call)|my friend will (?:take|join) the (?:interview|call)|"
+            r"someone else will take the call|stand-in for the interview|"
+            r"(?:use|borrow) (?:my friend's|someone else's) (?:id|passport)|"
+            r"not my (?:id|passport)|proxy interview|동료가\s*면접|대신\s*면접|"
+            r"다른\s*사람이\s*면접|친척\s*신분증"
+        ),
+    },
+    {
+        "category": "off_platform_move",
+        "weight": 10,
+        "source": _IC3,
+        "pattern": re.compile(
+            r"(?i)(?:move|switch|talk) (?:this )?(?:to|on) (?:telegram|whatsapp)|"
+            r"add me on (?:telegram|whatsapp)|텔레그램|왓츠앱|카톡으로\s*하자"
+        ),
+    },
+    {
+        "category": "proxy_verification",
+        "weight": 14,
+        "source": _IC3,
+        "pattern": re.compile(
+            r"(?is)"
+            r"(?:drug\s*test|background\s*check|id\s*check|identity\s*check|video\s*id|"
+            r"약물\s*검사|마약\s*검사|신원\s*조회|신원\s*확인|신분증\s*확인|영상\s*신원)"
+            r".{0,48}"
+            r"(?:someone\s*else|another\s*person|my\s+(?:friend|brother|sister|cousin|colleague|wife|manager)|"
+            r"다른\s*사람|다른\s*곳|제\s*(?:동생|친구|동료)|another\s+(?:place|location|office|site)|"
+            r"camera\s*off|카메라\s*(?:끄|꺼|없이))"
+            r"|"
+            r"(?:someone\s*else|another\s*person|my\s+(?:friend|brother|sister|cousin|colleague|wife|manager)|"
+            r"다른\s*사람|다른\s*곳|제\s*(?:동생|친구|동료)|another\s+(?:place|location|office|site)|"
+            r"camera\s*off|카메라\s*(?:끄|꺼|없이))"
+            r".{0,48}"
+            r"(?:drug\s*test|background\s*check|id\s*check|identity\s*check|video\s*id|"
+            r"약물\s*검사|마약\s*검사|신원\s*조회|신원\s*확인|신분증\s*확인|영상\s*신원)"
+        ),
+    },
+    {
+        "category": "background_check_pressure",
+        "weight": 12,
+        "source": _IC3,
+        "pattern": re.compile(
+            r"(?i)skip (?:the )?background|no background check|don't run (?:a )?background|"
+            r"without (?:a )?background check|신원\s*조회\s*(?:는|을)?\s*(?:생략|하지 마)"
+        ),
+    },
+    {
+        "category": "managed_stack_refusal",
+        "weight": 16,
+        "source": _MS,
+        "pattern": re.compile(
+            r"(?i)(?:won't|will not|refuse(?: to)?|cannot|can't).{0,48}"
+            r"(?:company vpn|mdm|edr|\bsso\b|managed device)|"
+            r"no (?:company )?(?:vpn|mdm|edr)|don't install (?:the )?(?:vpn|mdm|edr|agent)|"
+            r"보안\s*프로그램(?:을|는)?\s*(?:설치\s*)?(?:거부|안)"
+        ),
+    },
+    {
+        "category": "remote_only_insistence",
+        "weight": 18,
+        "source": _MS,
+        "pattern": re.compile(
+            r"(?i)(?:only|just) (?:work|connect) (?:through|via) "
+            r"(?:anydesk|teamviewer|chrome remote desktop)|"
+            r"rather than (?:the )?(?:company )?(?:vpn|laptop|stack)|원격\s*제어만"
+        ),
+    },
+    {
+        "category": "reference_reluctance",
+        "weight": 10,
+        "source": _IC3,
+        "pattern": re.compile(
+            r"(?i)(?:i )?(?:don't|do not|cannot|can't) (?:have|provide|give) references|"
+            r"no one can be a reference|references are not available|레퍼런스는\s*(?:없|곤란)"
+        ),
+    },
+)
+
+
+def scan_elicitation(
+    text: str,
+    sessions: list[str] | None = None,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Return (scored indicators, weight-0 watch indicators)."""
+    spoken = _QUOTED.sub(" ", text or "")
+    scored: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for rule in _RULES:
+        if rule["pattern"].search(spoken) is None:
+            continue
+        category = str(rule["category"])
+        if category in seen:
+            continue
+        seen.add(category)
+        scored.append(_item(category, int(rule["weight"]), str(rule["source"])))
+    blocks = list(sessions) if sessions else _split_sessions(text or "")
+    watches = _session_watch(blocks)
+    return scored, watches
+
+
+def _split_sessions(text: str) -> list[str]:
+    parts = re.split(r"\n---\n", text)
+    return [part.strip() for part in parts if part.strip()]
+
+
+def _session_watch(blocks: list[str]) -> list[dict[str, Any]]:
+    if len(blocks) < 2:
+        return []
+    notes = " ".join(blocks).casefold()
+    voice = "voice changed" in notes or "목소리가 달" in notes or "different voice" in notes
+    left = _skill_tokens(blocks[0])
+    right = _skill_tokens(blocks[-1])
+    overlap = left & right
+    union = left | right
+    skill_shift = bool(union) and len(union) >= 6 and len(overlap) / len(union) < 0.25
+    if not voice and not skill_shift:
+        return []
+    return [
+        {
+            "category": "session_skill_change",
+            "evidence": "voice or skill set changed across supplied sessions",
+            "weight": 0,
+            "source": _CNN,
+            "description": (
+                "Two interview sessions the caller supplied do not share a skill set, or a note says the voice changed. "
+                "This is a watch item, not a score. A different interviewer, a prepared topic, or a second language "
+                "is a benign explanation. Ask the person to repeat one answer from the first session on camera. "
+                "CNN (5 August 2025) described stand-ins on video calls. This is not an origin finding."
+            ),
+        }
+    ]
+
+
+_SKILLS = re.compile(
+    r"(?i)\b(python|java|kotlin|golang|rust|react|kubernetes|terraform|postgres|aws|azure|gcp|"
+    r"django|flask|spark|hadoop|solidity|ios|android|csharp|dotnet)\b"
+)
+
+
+def _skill_tokens(text: str) -> set[str]:
+    return {match.group(1).casefold() for match in _SKILLS.finditer(text)}
+
+
+def _item(category: str, weight: int, source: str) -> dict[str, Any]:
+    descriptions = {
+        "interview_camera_evasion": (
+            "The writer refuses, postpones, or replaces a video check, or says the camera is broken. "
+            "CNN (5 August 2025) published facilitator instructions that kept a real operator off camera. "
+            "A genuine equipment fault, or a quotation of that article, is a benign explanation. "
+            "Ask for a short live video from the device that will do the work."
+        ),
+        "device_redirect": (
+            "The writer asks for a company laptop at a different address, refuses a company device, or insists on a personal machine. "
+            "Microsoft's Jasper Sleet note (30 June 2025) describes laptops shipped to a third party. "
+            "A home office the employer already approved is a benign explanation. "
+            "Ask where the device will sit during work hours."
+        ),
+        "third_party_paycheck": (
+            "The writer asks for pay to go to another person. "
+            "FBI IC3 PSA I-101326-PSA (13 October 2026) describes pay arranged through a facilitator. "
+            "A lawful payroll agent the company already uses is a benign explanation. "
+            "Ask whether payroll in the writer's own name is acceptable."
+        ),
+        "proxy_interview": (
+            "The writer asks for someone else's identity document or says another person will join the interview. "
+            "CNN (5 August 2025) described stand-ins and borrowed documents. "
+            "A named interpreter the company invited is a benign explanation. "
+            "Ask who will be on camera for the working session."
+        ),
+        "off_platform_move": (
+            "The writer pushes the conversation onto Telegram or WhatsApp before the hiring process has a reason to leave the platform. "
+            "FBI IC3 PSA I-101326-PSA describes facilitators working outside the hiring system. "
+            "A move after an offer, for a reason the person can name, is a benign explanation. "
+            "Ask why the current channel is not enough for this step."
+        ),
+        "proxy_verification": (
+            "The writer asks for a drug test, an ID check, a background check, or a video ID "
+            "to be done by someone else, somewhere else, or with the camera off. "
+            "FBI IC3 PSA I-101326-PSA treats the person on the check as the hiring control. "
+            "A company-approved testing site the person will attend in person is a benign explanation. "
+            "Ask who will be in the room and on camera."
+        ),
+        "background_check_pressure": (
+            "The writer asks to skip a background check. "
+            "FBI IC3 PSA I-101326-PSA says identity checks are part of the hiring control. "
+            "A jurisdiction where the check is unlawful is a benign explanation. "
+            "Ask which check they want skipped and why."
+        ),
+        "reference_reluctance": (
+            "The writer says references cannot be given. "
+            "A first role, or an NDA that blocks names until an offer, is a benign explanation. "
+            "Ask for one person who can confirm a date range, even without a title."
+        ),
+        "managed_stack_refusal": (
+            "The writer refuses a company VPN, MDM, EDR, SSO, or a managed device. "
+            "Microsoft's Jasper Sleet note (30 June 2025) describes operators avoiding the employer's controls. "
+            "A documented exception the security team already granted is a benign explanation. "
+            "Ask which control they will not run and why."
+        ),
+        "remote_only_insistence": (
+            "The writer insists the work happen only through a remote-access tool rather than the company stack. "
+            "Microsoft's Jasper Sleet note (30 June 2025) names AnyDesk and TeamViewer in that setting. "
+            "A support session the employer scheduled is a benign explanation. "
+            "Ask why the company VPN and managed device are not enough."
+        ),
+    }
+    return {
+        "category": category,
+        "evidence": category.replace("_", " "),
+        "weight": weight,
+        "source": source,
+        "description": descriptions[category],
+    }

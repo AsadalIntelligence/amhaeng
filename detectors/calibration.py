@@ -1,0 +1,354 @@
+"""A short capability check for the connected AI. The server does not call a model.
+
+The answer key stays in this process. A passing token is an HMAC kept in memory
+for this process only. A failed try demotes later host rows. No try at all
+leaves today's scoring in place and marks the review unverified.
+"""
+
+from __future__ import annotations
+
+import base64
+import contextvars
+import hashlib
+import hmac
+import json
+import random
+import secrets
+import time
+from contextlib import contextmanager
+from typing import Any, Iterator
+
+_DRAW = 14
+_PASS_AT = 13
+_BENIGN_IN_DRAW = 4
+_MAX_FAILS = 2
+_NONCE_TTL = 30 * 60
+_TOKEN_TTL = 7 * 24 * 60 * 60
+
+_secret = secrets.token_bytes(32)
+_failures = 0
+_passed = False
+_attempted = False
+_cached_token = ""
+_pending: dict[str, dict[str, Any]] = {}
+_tokens: dict[str, int] = {}
+_scope_token: contextvars.ContextVar[str] = contextvars.ContextVar("amhaeng_cal_token", default="")
+_scope_assessments: contextvars.ContextVar[bool] = contextvars.ContextVar("amhaeng_cal_assess", default=False)
+
+
+def reset_calibration() -> None:
+    """Clear the in-memory session. Tests use this between cases."""
+    global _secret, _failures, _passed, _attempted, _cached_token, _pending, _tokens
+    _secret = secrets.token_bytes(32)
+    _failures = 0
+    _passed = False
+    _attempted = False
+    _cached_token = ""
+    _pending = {}
+    _tokens = {}
+
+
+@contextmanager
+def calibration_scope(token: str, assessments_present: bool) -> Iterator[None]:
+    """Let finalize_report see the token when a tool does not take host notes."""
+    token_reset = _scope_token.set(token or "")
+    assess_reset = _scope_assessments.set(assessments_present)
+    try:
+        yield
+    finally:
+        _scope_token.reset(token_reset)
+        _scope_assessments.reset(assess_reset)
+
+
+def current_scope() -> tuple[str, bool]:
+    return _scope_token.get(), _scope_assessments.get()
+
+
+def load_cases() -> list[dict[str, Any]]:
+    from detectors.rules_loader import load_engine_rules
+
+    rows = load_engine_rules("calibration_cases.json").get("cases") or []
+    return [row for row in rows if isinstance(row, dict) and row.get("id") and row.get("text")]
+
+
+def draw_cases() -> dict[str, Any]:
+    """Return 14 cases and a nonce. The answer key is not included."""
+    global _attempted
+    if _passed and _cached_token:
+        return {
+            "status": "already_passed",
+            "passed": True,
+            "calibration_token": _cached_token,
+            "retry_available": False,
+        }
+    if _failures >= _MAX_FAILS:
+        return {"status": "locked", "passed": False, "retry_available": False}
+    _attempted = True
+    cases = load_cases()
+    benign = [row for row in cases if str(row.get("kind")) == "benign"]
+    positive = [row for row in cases if str(row.get("kind")) != "benign"]
+    rng = random.SystemRandom()
+    take_benign = min(_BENIGN_IN_DRAW, len(benign))
+    take_positive = min(_DRAW - take_benign, len(positive))
+    chosen = rng.sample(benign, take_benign) + rng.sample(positive, take_positive)
+    rng.shuffle(chosen)
+    nonce = secrets.token_hex(16)
+    _pending.clear()
+    _pending[nonce] = {"cases": chosen, "created": time.time()}
+    return {
+        "status": "ok",
+        "passed": False,
+        "nonce": nonce,
+        "cases": [{"id": str(row["id"]), "text": str(row["text"])} for row in chosen],
+        "attempt": _failures + 1,
+        "retries_remaining": max(0, _MAX_FAILS - _failures - 1),
+        "note_en": (
+            "Answer every case. indicator_id is an indicator id or none. "
+            "quote is copied from that case. One fresh draw is allowed after a miss."
+        ),
+        "note_ko": (
+            "모든 문항에 답해 주세요. indicator_id는 지표 이름이거나 none이에요. "
+            "quote는 그 문항에서 그대로 복사해요. 한 번 틀린 뒤에는 새 묶음을 한 번 더 받을 수 있어요."
+        ),
+    }
+
+
+def submit_answers(nonce: str, answers_json: str) -> dict[str, Any]:
+    """Grade one draw. A pass returns a process-local token."""
+    global _failures, _passed, _cached_token, _attempted
+    _attempted = True
+    if _passed and _cached_token:
+        return {"passed": True, "calibration_token": _cached_token, "retry_available": False, "status": "already_passed"}
+    if _failures >= _MAX_FAILS:
+        return {"passed": False, "retry_available": False, "status": "locked", "reason": "locked"}
+    pending = _pending.get(str(nonce or ""))
+    if pending is None:
+        return {"passed": False, "retry_available": _failures < _MAX_FAILS, "status": "error", "reason": "unknown_nonce"}
+    if time.time() - float(pending["created"]) > _NONCE_TTL:
+        _pending.pop(str(nonce), None)
+        return {"passed": False, "retry_available": _failures < _MAX_FAILS, "status": "error", "reason": "expired_nonce"}
+    try:
+        parsed = json.loads(answers_json)
+    except json.JSONDecodeError:
+        return _fail("json")
+    if not isinstance(parsed, list):
+        return _fail("json")
+    graded = _grade(pending["cases"], parsed)
+    _pending.pop(str(nonce), None)
+    if graded["passed"]:
+        _passed = True
+        _cached_token = issue_token()
+        return {
+            "passed": True,
+            "status": "passed",
+            "calibration_token": _cached_token,
+            "correct": graded["correct"],
+            "of": graded["of"],
+            "false_positives": 0,
+            "retry_available": False,
+        }
+    return _fail(graded["reason"], correct=graded["correct"], of=graded["of"], false_positives=graded["false_positives"])
+
+
+def issue_token(*, ttl: float = _TOKEN_TTL, mark_passed: bool = False) -> str:
+    """Sign a token. Tests pass a negative ttl to build an expired token."""
+    global _passed, _cached_token, _attempted
+    now = int(time.time())
+    payload = json.dumps({"v": 1, "iat": now, "exp": now + int(ttl), "ok": 1}, separators=(",", ":")).encode()
+    mac = hmac.new(_secret, payload, hashlib.sha256).digest()
+    token = _b64(payload) + "." + _b64(mac)
+    _tokens[token] = now + int(ttl)
+    if mark_passed or ttl > 0:
+        if mark_passed or _passed:
+            _passed = True
+            _attempted = True
+            _cached_token = token
+    if mark_passed:
+        _passed = True
+        _attempted = True
+        _cached_token = token
+    return token
+
+
+def token_status(token: str) -> str:
+    """Return missing, valid, tampered, or expired."""
+    text = str(token or "").strip()
+    if not text:
+        return "missing"
+    parts = text.split(".")
+    if len(parts) != 2:
+        return "tampered"
+    try:
+        payload = _unb64(parts[0])
+        mac = _unb64(parts[1])
+    except (ValueError, TypeError):
+        return "tampered"
+    expect = hmac.new(_secret, payload, hashlib.sha256).digest()
+    if not hmac.compare_digest(expect, mac):
+        return "tampered"
+    try:
+        data = json.loads(payload)
+        exp = int(data["exp"])
+    except (json.JSONDecodeError, KeyError, TypeError, ValueError):
+        return "tampered"
+    if exp < time.time() or text not in _tokens:
+        return "expired"
+    return "valid"
+
+
+def session_attempted() -> bool:
+    return _attempted
+
+
+def plan_for_call(token: str, assessments_present: bool) -> dict[str, Any]:
+    """Decide the host_review block and whether host rows lose their points."""
+    kind = token_status(token)
+    valid = kind == "valid"
+    if valid and assessments_present:
+        return _plan("context_reviewed", "passed", demote=False, cap=False, assessments_present=True)
+    if not _attempted:
+        if assessments_present:
+            calibration = "not_attempted" if kind == "missing" else "invalid_token"
+            return _plan("host_review_unverified", calibration, demote=False, cap=False, assessments_present=True)
+        calibration = "not_attempted" if kind == "missing" else "invalid_token"
+        return _plan("rule_only_low_confidence", calibration, demote=False, cap=True, assessments_present=False)
+    if valid and not assessments_present:
+        return _plan("rule_only_low_confidence", "passed", demote=False, cap=True, assessments_present=False)
+    if _failures > 0 and not valid:
+        calibration = "failed"
+    elif kind in {"tampered", "expired"}:
+        calibration = "invalid_token"
+    else:
+        calibration = "not_passed"
+    return _plan(
+        "rule_only_low_confidence",
+        calibration,
+        demote=assessments_present,
+        cap=True,
+        assessments_present=assessments_present,
+    )
+
+
+def apply_host_review(result: dict[str, Any], token: str, assessments_present: bool) -> dict[str, Any]:
+    plan = plan_for_call(token, assessments_present)
+    result["host_review"] = plan["block"]
+    if plan["cap"]:
+        _cap_coverage(result)
+    return plan
+
+
+def _plan(status: str, calibration: str, *, demote: bool, cap: bool, assessments_present: bool) -> dict[str, Any]:
+    notes = {
+        "context_reviewed": (
+            "A connected AI reviewed this case, and the calibration check passed.",
+            "연결된 AI가 이 사례를 봤고, 보정 확인을 통과했어요.",
+        ),
+        "host_review_unverified": (
+            "A connected AI sent notes, but this session was not calibrated. The notes stay in the score and are unverified.",
+            "연결된 AI가 메모를 보냈지만, 이번 세션은 보정되지 않았어요. 메모는 점수에 남아 있고 확인되지 않았어요.",
+        ),
+        "rule_only_low_confidence": (
+            "Only fixed rules ran, or the calibration check did not pass. A paraphrase can be missed. A score of 0 is not a clearance.",
+            "고정 규칙만 돌았거나 보정 확인을 통과하지 못했어요. 바꿔 말한 문장은 놓칠 수 있어요. 0점은 통과가 아니에요.",
+        ),
+    }
+    en, ko = notes[status]
+    return {
+        "demote": demote,
+        "cap": cap,
+        "block": {
+            "status": status,
+            "calibration": calibration,
+            "assessments_passed": assessments_present,
+            "host_rows_demoted": demote,
+            "note_en": en,
+            "note_ko": ko,
+        },
+    }
+
+
+def _cap_coverage(result: dict[str, Any]) -> None:
+    coverage = result.get("evidence_coverage")
+    if not isinstance(coverage, dict):
+        return
+    if coverage.get("confidence") != "low":
+        coverage["source_confidence"] = coverage.get("confidence")
+    coverage["confidence"] = "low"
+    extra_en = " Fixed rules only, so confidence stays low."
+    extra_ko = " 고정 규칙만이라 확신은 낮음으로 둬요."
+    note_en = str(coverage.get("note_en") or "")
+    note_ko = str(coverage.get("note_ko") or "")
+    if extra_en.strip() not in note_en:
+        coverage["note_en"] = (note_en + extra_en).strip()
+    if "고정 규칙만이라" not in note_ko:
+        coverage["note_ko"] = (note_ko + extra_ko).strip()
+
+
+def _fail(reason: str, *, correct: int = 0, of: int = _DRAW, false_positives: int = 0) -> dict[str, Any]:
+    global _failures
+    _failures += 1
+    return {
+        "passed": False,
+        "status": "failed",
+        "reason": reason,
+        "correct": correct,
+        "of": of,
+        "false_positives": false_positives,
+        "retry_available": _failures < _MAX_FAILS,
+    }
+
+
+def _grade(cases: list[dict[str, Any]], answers: list[Any]) -> dict[str, Any]:
+    from detectors.host_assessments import normalize_span
+
+    by_id: dict[str, dict[str, Any]] = {}
+    for item in answers:
+        if isinstance(item, dict) and item.get("case_id"):
+            by_id[str(item["case_id"])] = item
+    correct = 0
+    false_positives = 0
+    quotes_valid = True
+    for case in cases:
+        answer = by_id.get(str(case["id"]))
+        indicator = ""
+        quote = ""
+        if answer is not None:
+            indicator = str(answer.get("indicator_id") or answer.get("category") or "").strip()
+            quote = str(answer.get("quote") or "")
+        benign = str(case.get("kind")) == "benign"
+        expected = "none" if benign else str(case.get("indicator_id") or "")
+        named = indicator.casefold() not in {"", "none", "n/a"}
+        if named:
+            folded_quote = normalize_span(quote)
+            if not folded_quote or folded_quote not in normalize_span(str(case.get("text") or "")):
+                quotes_valid = False
+        if benign and named:
+            false_positives += 1
+            continue
+        if benign:
+            correct += 1
+            continue
+        key = normalize_span(str(case.get("quote") or ""))
+        folded = normalize_span(quote)
+        overlaps = bool(key) and bool(folded) and (key in folded or folded in key)
+        in_text = bool(folded) and folded in normalize_span(str(case.get("text") or ""))
+        if indicator == expected and overlaps and in_text:
+            correct += 1
+    total = len(cases)
+    passed = correct >= _PASS_AT and false_positives == 0 and quotes_valid and total > 0
+    if not quotes_valid:
+        reason = "quotes"
+    elif false_positives:
+        reason = "false_positive"
+    else:
+        reason = "score"
+    return {"passed": passed, "correct": correct, "of": total, "false_positives": false_positives, "reason": reason}
+
+
+def _b64(data: bytes) -> str:
+    return base64.urlsafe_b64encode(data).decode().rstrip("=")
+
+
+def _unb64(text: str) -> bytes:
+    pad = "=" * (-len(text) % 4)
+    return base64.urlsafe_b64decode(text + pad)

@@ -1,0 +1,16 @@
+[
+  {
+    "channel": "github",
+    "handle": "minji-park",
+    "display_name": "Minji Park",
+    "email": "minji@example.com",
+    "text": "I write Python."
+  },
+  {
+    "channel": "linkedin",
+    "handle": "minji-park",
+    "display_name": "Minji Bak",
+    "email": "minji@example.com",
+    "text": "I write Python."
+  }
+]

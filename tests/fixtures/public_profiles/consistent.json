@@ -1,0 +1,24 @@
+[
+  {
+    "channel": "github",
+    "handle": "alex-kim-dev",
+    "display_name": "Alex Kim",
+    "email": "alex@example.com",
+    "created_at": "2019-04-01",
+    "text": "I build Python services in Austin.",
+    "employers": [
+      {"name": "Example Payments", "start": "2018-01-01", "end": "2024-01-01", "full_time": true}
+    ]
+  },
+  {
+    "channel": "upwork",
+    "handle": "alex-kim-dev",
+    "display_name": "Kim Alex",
+    "email": "alex@example.com",
+    "created_at": "2020-08-01",
+    "text": "Backend engineer.",
+    "employers": [
+      {"name": "Example Payments", "start": "2018-01-01", "end": "2024-01-01", "full_time": true}
+    ]
+  }
+]

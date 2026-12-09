@@ -1,0 +1,55 @@
+{
+  "meta": {
+    "version": "2026-12-06",
+    "principle": "China (PRC) checks score only when they contradict an explicit claim. Script, an encoding name, a payment app, a clock, or a city name alone does not score. The same caps, quote check, and diminishing returns apply.",
+    "more_material": "More supplied material (resume, chats, GitHub, take-home outputs, documents and metadata) makes the evidence stronger and the confidence higher."
+  },
+  "sources": [
+    {
+      "name": "FBI IC3 PSA I-101326-PSA",
+      "date": "2026-10-13",
+      "note": "No single indicator is enough. A payment or infrastructure request is a claim check, not an origin finding."
+    },
+    {
+      "name": "Public reporting on PRC-based contracting",
+      "note": "Shenyang and Dandong appear in public reporting as cities used by companies that contract for remote IT work tied to DPRK programs. The city name alone is not a score. No sanctions list is ingested."
+    }
+  ],
+  "simplified_characters": {
+    "note": "Characters used in the PRC standard and not in the Taiwan standard. Score only against an explicit Taiwan or Hong Kong claim, and only when at least two of these characters appear or a mainland word below appears. Japanese text uses some of the same shapes, so a Japan claim does not score.",
+    "characters": ["国", "东", "发", "对", "这", "们", "时", "会", "来", "过", "还", "开", "门", "长", "业", "经", "务", "网", "软", "据", "库", "体", "机", "电", "后", "产", "华", "万", "与", "为", "书", "头", "实", "进", "话", "语", "视", "频"]
+  },
+  "mainland_vocabulary": [
+    {"term": "软件", "tw": "軟體", "note": "Software."},
+    {"term": "视频", "tw": "影片", "note": "Video."},
+    {"term": "信息", "tw": "資訊", "note": "Information."},
+    {"term": "网络", "tw": "網路", "note": "Network."},
+    {"term": "服务器", "tw": "伺服器", "note": "Server."},
+    {"term": "数据库", "tw": "資料庫", "note": "Database."},
+    {"term": "程序", "tw": "程式", "note": "A program. Taiwan often uses 程式 for software."},
+    {"term": "默认", "tw": "預設", "note": "Default."},
+    {"term": "质量", "tw": "品質", "note": "Quality."},
+    {"term": "内存", "tw": "記憶體", "note": "Memory."},
+    {"term": "打印", "tw": "列印", "note": "Print."},
+    {"term": "激光", "tw": "雷射", "note": "Laser."}
+  ],
+  "encodings": ["gb2312", "gbk", "gb18030"],
+  "payment_rails": ["wechat pay", "weixin pay", "微信支付", "支付宝", "alipay", "unionpay", "银联", "雲閃付", "云闪付"],
+  "time": {
+    "signals": ["utc+8", "gmt+8", "china standard time", "北京时间"],
+    "compatible_claims": ["china", "beijing", "shanghai", "shenzhen", "guangzhou", "chengdu", "prc", "mainland", "singapore", "perth", "malaysia", "kuala lumpur", "philippines", "manila", "taipei", "taiwan", "hong kong", "hongkong", "ulaanbaatar", "중국", "베이징", "상하이", "선전", "광저우", "대만", "타이베이", "홍콩", "싱가포르"]
+  },
+  "network": {
+    "note": "Talking like a network is blocked, while claiming to live where that network is not blocked."
+  },
+  "elicitation": {
+    "note": "A talent-program pitch or a request for export-controlled technical material, against a claim of living or applying outside the PRC."
+  },
+  "infrastructure": {
+    "note": "The person describes their own server, bucket, or mailbox on PRC hosting, while claiming a residence outside the PRC."
+  },
+  "front_companies": {
+    "note": "A company or invoice tied to Shenyang or Dandong, while the person claims to live somewhere else. The city string is not copied into the evidence line.",
+    "cities": ["shenyang", "dandong", "심양", "선양", "단동", "沈阳", "丹东"]
+  }
+}

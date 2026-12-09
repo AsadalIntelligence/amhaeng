@@ -1,0 +1,332 @@
+"""Payment-rail requests in text the person wrote.
+
+A mention of a rail is not a score. A request or a refusal is a score.
+A person describing unpaid wages is a watch item, not points.
+A quotation of a request is not a score.
+"""
+
+from __future__ import annotations
+
+import re
+from typing import Any
+
+_STATE = "https://www.state.gov/"
+_OFAC = "https://home.treasury.gov/system/files/126/virtual_currency_guidance_brochure.pdf"
+_IC3 = "https://www.ic3.gov/PSA/2026/PSA261013"
+_QUOTED = re.compile(r'(?s)(?:"[^"]{0,500}"|“[^”]{0,500}”|\'[^\']{0,400}\')')
+_VICTIM = re.compile(
+    r"(?i)(?:wage theft|unpaid wages|they (?:never|refused to|did not|didn't) pay|"
+    r"i was not paid|stolen wages|급여를 못|임금 체불|임금을?\s*못|월급을?\s*못)"
+)
+_SELF_REQUEST = re.compile(r"(?i)please pay me|prefer to be paid|pay me in")
+_EMPLOYMENT = re.compile(r"(?i)\b(?:full[\s-]?time|w-?2|salaried employee|정규직)\b")
+_PAY_VERB = r"(?:paid in|pay me|prefer to be paid|salary|paycheck|compensation|invoices?)"
+_COIN = r"(?:usdt|tether|usdc|테더|트론|tron(?:\s*2(?:\.0)?)?|trc-?20|erc-?20|btc|bitcoin|eth|ethereum)"
+_PAY_KO = r"(?:급여|월급|(?<![가-힣])페이(?!팔|지|퍼)(?:를|을|로|으로|는|은|가|이|도|만)?(?![가-힣]))"
+_PAYPAL_SALARY = re.compile(
+    rf"(?is)(?:{_PAY_VERB}).{{0,40}}(?:paypal|페이팔)"
+    rf"|(?:paypal|페이팔).{{0,40}}(?:salary|paycheck|paid|pay me|prefer to be paid|{_PAY_KO})"
+    rf"|{_PAY_KO}.{{0,40}}(?:paypal|페이팔)"
+    rf"|페이팔로\s*(?:급여|월급)"
+)
+_MAJOR = re.compile(rf"(?i)(?:{_PAY_VERB}).{{0,48}}{_COIN}|{_COIN}.{{0,32}}(?:salary|paycheck|paid)")
+_PRIVACY = re.compile(
+    r"(?i)(?:paid in|pay me|prefer to be paid|salary|paycheck).{0,40}"
+    r"(?:monero|\bxmr\b|zcash|mixer|tumbler|untraceable)"
+)
+_SPLIT = re.compile(
+    r"(?i)split (?:the )?(?:pay|payment|salary).{0,48}(?:wallet|transfer)|"
+    r"(?:many|several) (?:small )?(?:wallets|transfers)|지갑(?:을|를)?\s*나"
+)
+_GIFT = re.compile(
+    r"(?i)(?:salary|pay me|paid in|prefer to be paid).{0,32}(?:gift cards?|prepaid cards?|cash app)|"
+    r"(?:gift cards?|prepaid cards?|cash app).{0,32}(?:salary|pay)"
+)
+_ADVANCE = re.compile(
+    r"(?i)(?:crypto|usdt|bitcoin|usdc).{0,40}(?:advance|deposit).{0,40}(?:before|up front|upfront)|"
+    r"(?:advance|deposit).{0,24}(?:in )?(?:usdt|bitcoin|usdc|crypto).{0,32}before"
+)
+_SWITCH = re.compile(
+    r"(?i)(?:switch|change) (?:the )?(?:payment|pay rail|rail)|now pay me in|instead of paypal"
+)
+_ACCOUNTANT = re.compile(
+    r"(?i)my accountant will invoice|invoice through (?:my|an) (?:agency|intermediary)|"
+    r"intermediary (?:will |to )?bill|billing (?:company|agency) (?:will |that )?(?:hides|obscures)"
+)
+_PAYEE_WEIGHT = 26
+_PAYEE = re.compile(
+    r"(?i)payee (?:name )?(?:is|does) not match|account (?:is )?in (?:another|a different) name|"
+    r"different country than (?:i|where i) live|bank account (?:is )?not in my name|"
+    r"the account is not in my name|"
+    r"(?:account|bank).{0,48}(?:it(?:'s| is)|this is|that(?:'s| is))\s+not in my name|"
+    r"(?:it(?:'s| is)|this is|that(?:'s| is))\s+not in my name.{0,48}(?:account|bank)"
+)
+_PAYEE_KO_NAME = re.compile(
+    r"(?:계좌|명의|예금주).{0,24}(?:제|본인)\s*(?:이름|명의)(?:이|가)?\s*(?:아닙|아니)"
+)
+_PAYEE_CHANGE = re.compile(
+    r"(?i)change the (?:receiving|bank) account|new payee|switch the company that invoices|"
+    r"from now (?:on )?pay (?:a )?different company|"
+    r"다른\s*계좌로\s*(?:바꾸|변경)|"
+    r"(?:회사\s*명의.{0,16}(?:계좌|급여|입금|수취)|(?:계좌|급여|입금|수취).{0,16}회사\s*명의)"
+)
+_KO_PARTICLE = r"(?:으로|은|는|이|가|을|를|의|님|께|와|과|로)?"
+_FAMILY = re.compile(
+    rf"(?<![가-힣])(?:동생|누나|언니|오빠|아내|남편|부모님|가족|지인|친구|매니저|동료|형|사촌){_KO_PARTICLE}(?![가-힣])"
+    r"|(?i:\b(?:manager|coworker|colleague|friend|wife|husband|parents|cousin|brother|sister|sibling|uncle|aunt)\b)"
+)
+_ACCOUNT_WORD = re.compile(r"(?i)(?:계좌|명의|통장|수취인|\baccount\b)")
+_REQUEST_VERB = re.compile(
+    r"(?:받|보내|입금|넣|바꾸).{0,8}(?:고\s*싶|겠|주세|주십시오)|해\s*주|해주세요|"
+    r"(?i:\b(?:please\s+)?(?:pay|send|transfer|deposit)\b)"
+)
+_EN_PAY_OTHER = re.compile(
+    r"(?i)\b(?:please\s+)?(?:pay|send|transfer|deposit)\b.{0,48}"
+    r"\bmy\s+(?:manager|coworker|colleague|parents|cousin|brother|sister|sibling|uncle|aunt)\b"
+    r"|\bmy\s+(?:manager|coworker|colleague|parents|cousin|brother|sister|sibling|uncle|aunt)(?:'s)?\s+account\b"
+)
+_SHELL = re.compile(
+    r"(?i)newly formed (?:company|entity)|just incorporated.{0,40}(?:contract|invoice)|"
+    r"shell company will (?:contract|invoice)|contracting party is my new company"
+)
+_WISE = re.compile(
+    r"(?i)(?:please pay|pay me|prefer to be paid|salary|invoices?).{0,40}(?:payoneer|\bwise\b)|"
+    r"use (?:my )?(?:payoneer|wise) account|no w-?2|refuse.{0,40}direct deposit|"
+    r"cannot accept payroll|can't accept payroll|do not (?:use|send) payroll|"
+    r"pay (?:my )?(?:cousin|brother|sister|sibling|uncle|aunt|wife|husband|friend|mother)|"
+    r"pay (?:a |the )?different (?:person|name)|다른 사람 계좌|사촌\s*계좌|"
+    r"급여를.{0,16}(?:paypal|payoneer|wise|usdt|페이팔|테더)"
+)
+
+
+def _spans_fit(matches: list[list[re.Match[str]]], gap: int = 24) -> bool:
+    """True when one hit from each pattern sits in a short window."""
+    if any(not group for group in matches):
+        return False
+    chosen = [0] * len(matches)
+
+    def walk(index: int, start: int, end: int) -> bool:
+        if index == len(matches):
+            return end - start <= gap * max(1, len(matches) - 1)
+        for item in matches[index]:
+            pos = item.start()
+            nxt_start = pos if start < 0 else min(start, pos)
+            nxt_end = pos if end < 0 else max(end, pos)
+            if start >= 0 and nxt_end - nxt_start > gap * max(1, len(matches) - 1):
+                continue
+            chosen[index] = pos
+            if walk(index + 1, nxt_start, nxt_end):
+                return True
+        return False
+
+    return walk(0, -1, -1)
+
+
+def _third_party_account(text: str) -> bool:
+    """Claimant asks to receive or send pay through someone else's account.
+
+    A bare family word next to 계좌 is not enough. A past anecdote is not enough.
+    """
+    if _EN_PAY_OTHER.search(text):
+        return True
+    family = list(_FAMILY.finditer(text))
+    account = list(_ACCOUNT_WORD.finditer(text))
+    request = list(_REQUEST_VERB.finditer(text))
+    if not _spans_fit([family, account, request]):
+        return False
+    return True
+
+
+def _span(pattern: re.Pattern[str], text: str) -> str:
+    match = pattern.search(text)
+    if match is None:
+        return ""
+    return " ".join(match.group(0).split())[:80]
+
+
+def scan_payment(text: str, *, include_crypto: bool = True) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Return (scored indicators, weight-0 watch indicators)."""
+    if not text or not text.strip():
+        return [], []
+    spoken = _QUOTED.sub(" ", text).replace("\u2019", "'").replace("\u2018", "'")
+    employment = _EMPLOYMENT.search(spoken) is not None
+    found: list[dict[str, Any]] = []
+    if _PAYPAL_SALARY.search(spoken):
+        weight = 28 if employment else 22
+        found.append(_row("paypal_salary", _span(_PAYPAL_SALARY, spoken), weight, _IC3, _paypal(employment)))
+    if include_crypto and _MAJOR.search(spoken):
+        weight = 28 if employment else 22
+        found.append(_row("major_coin_salary", _span(_MAJOR, spoken), weight, _STATE, _major(employment)))
+    elif (not include_crypto) and employment and _MAJOR.search(spoken):
+        found.append(_row("major_coin_salary", _span(_MAJOR, spoken), 28, _STATE, _major(True)))
+    if _PRIVACY.search(spoken):
+        found.append(_row("privacy_coin_salary", _span(_PRIVACY, spoken), 24, _OFAC, _privacy()))
+    if _SPLIT.search(spoken):
+        found.append(_row("split_wallet_payments", _span(_SPLIT, spoken), 16, _OFAC, _split()))
+    if _GIFT.search(spoken):
+        found.append(_row("gift_card_salary", _span(_GIFT, spoken), 16, _IC3, _gift()))
+    if include_crypto and _ADVANCE.search(spoken):
+        found.append(_row("crypto_advance", _span(_ADVANCE, spoken), 18, _IC3, _advance()))
+    if _SWITCH.search(spoken):
+        found.append(_row("payment_rail_switch", _span(_SWITCH, spoken), 14, _IC3, _switch()))
+    if _ACCOUNTANT.search(spoken):
+        found.append(_row("intermediary_billing", _span(_ACCOUNTANT, spoken), 16, _IC3, _accountant()))
+    if _PAYEE.search(spoken) or _PAYEE_KO_NAME.search(spoken) or _third_party_account(spoken):
+        payee_span = (
+            _span(_PAYEE, spoken)
+            or _span(_PAYEE_KO_NAME, spoken)
+            or _span(_EN_PAY_OTHER, spoken)
+            or _span(_FAMILY, spoken)
+        )
+        found.append(_row("payee_identity_mismatch", payee_span, _PAYEE_WEIGHT, _IC3, _payee()))
+    if _PAYEE_CHANGE.search(spoken):
+        found.append(_row("payee_change", _span(_PAYEE_CHANGE, spoken), 16, _IC3, _payee_change()))
+    if _SHELL.search(spoken):
+        found.append(_row("shell_contracting_party", _span(_SHELL, spoken), 18, _IC3, _shell()))
+    account = _WISE.search(spoken) is not None
+    if account and not any(item["category"] == "paypal_salary" for item in found):
+        found.append(_row("payment_rail_request", _span(_WISE, spoken), 18, _STATE, _account()))
+    victim = _VICTIM.search(text) is not None
+    if victim and not found and _SELF_REQUEST.search(spoken) is None:
+        return [], [_watch()]
+    return found, []
+
+
+def _row(category: str, evidence: str, weight: int, source: str, description: str) -> dict[str, Any]:
+    return {
+        "category": category,
+        "evidence": evidence[:80],
+        "weight": weight,
+        "source": source,
+        "description": description,
+    }
+
+
+def _paypal(employment: bool) -> str:
+    scope = "The text also claims a full-time or W-2 role. " if employment else ""
+    return (
+        "The writer asks to be paid salary through PayPal. "
+        + scope
+        + "FBI IC3 PSA I-101326-PSA (13 October 2026) treats nonstandard pay rails as a hiring lead. "
+        "Ordinary W-2 payroll does not run through PayPal. "
+        "A marketplace sale that is not wages, or a quotation of a public case, is a benign explanation. "
+        "Ask whether payroll in the writer's own name is acceptable. This is not an origin finding."
+    )
+
+
+def _major(employment: bool) -> str:
+    scope = "The text also claims a full-time or W-2 role, so the weight is higher. " if employment else ""
+    return (
+        "The writer asks for salary in USDT, USDC, TRON, BTC, or ETH. "
+        + scope
+        + "The State Department's public hiring caution names cryptocurrency pay. "
+        "A blockchain-engineering mention that is not a pay request does not match this rule. "
+        "Ask whether ordinary payroll in the writer's own name is acceptable."
+    )
+
+
+def _privacy() -> str:
+    return (
+        "The writer asks to be paid in a privacy coin, a mixer, or an untraceable rail. "
+        "OFAC's virtual-currency guidance describes mixers and anonymity-enhanced coins as higher-risk. "
+        "A research quotation is a benign explanation. "
+        "Ask whether a named-account payroll payment is acceptable."
+    )
+
+
+def _split() -> str:
+    return (
+        "The writer asks to split pay across many wallets or many small transfers. "
+        "OFAC's virtual-currency guidance describes structuring of virtual-currency payments. "
+        "A lawful split the company already approved is a benign explanation. "
+        "Ask why one payroll payment is not enough."
+    )
+
+
+def _gift() -> str:
+    return (
+        "The writer asks for salary or an advance on gift cards, prepaid cards, or Cash App. "
+        "FBI IC3 PSA I-101326-PSA describes pay arranged off ordinary payroll. "
+        "A one-time reimbursement the company asked for is a benign explanation. "
+        "Ask whether a named payroll account is acceptable."
+    )
+
+
+def _advance() -> str:
+    return (
+        "The writer asks for a crypto deposit or advance before work starts. "
+        "FBI IC3 PSA I-101326-PSA describes payment arranged outside payroll. "
+        "A refundable equipment deposit the company requested is a benign explanation. "
+        "Ask who receives the advance and when payroll in the writer's name would start."
+    )
+
+
+def _switch() -> str:
+    return (
+        "The writer changes the payment rail during the engagement. "
+        "FBI IC3 PSA I-101326-PSA describes facilitators rearranging how workers are paid. "
+        "A company-directed change of payroll provider is a benign explanation. "
+        "Ask what was wrong with the previous rail."
+    )
+
+
+def _accountant() -> str:
+    return (
+        "The writer says an accountant or an intermediary agency will invoice, which hides who did the work. "
+        "FBI IC3 PSA I-101326-PSA describes facilitators sitting between the worker and the employer. "
+        "A registered agency the company already contracted is a benign explanation. "
+        "Ask who performed the work and who receives the funds."
+    )
+
+
+def _payee() -> str:
+    return (
+        "The payee, bank account, or company name does not match the claimed identity or residence. "
+        "FBI IC3 PSA I-101326-PSA describes pay arranged through another person. "
+        "A lawful joint account the person can show is a benign explanation. "
+        "Ask them to open the account in their own name on camera."
+    )
+
+
+def _payee_change() -> str:
+    return (
+        "The writer changes the payee, the company, or the receiving account during the engagement. "
+        "FBI IC3 PSA I-101326-PSA describes facilitators rearranging payment. "
+        "A company-directed vendor change is a benign explanation. "
+        "Ask what was wrong with the previous payee."
+    )
+
+
+def _shell() -> str:
+    return (
+        "A newly formed or shell entity is offered as the contracting party, with no history in the text. "
+        "FBI IC3 PSA I-101326-PSA describes front companies used to bill for remote work. "
+        "A real company the person can document from before the contract is a benign explanation. "
+        "Ask for the incorporation month and one earlier invoice."
+    )
+
+
+def _account() -> str:
+    return (
+        "The writer asks for Payoneer or Wise, refuses payroll or a W-2 in their own name, "
+        "or asks that a different person be paid. "
+        "The State Department's public hiring caution covers nonstandard pay. "
+        "A freelancer in a jurisdiction where Payoneer or Wise is an ordinary business payment, "
+        "or a quotation of a public case, is a benign explanation. "
+        "PayPal-as-salary and USDT or TRON as salary for a claimed full-time role are scored separately and more strongly. "
+        "Ask whether payroll in the writer's own name is acceptable."
+    )
+
+
+def _watch() -> dict[str, Any]:
+    return {
+        "category": "payment_victim_statement",
+        "evidence": "wage statement",
+        "weight": 0,
+        "source": _STATE,
+        "description": (
+            "The text describes unpaid wages or someone else's refusal to pay. "
+            "That is a watch item, not a point. The public hiring caution is about a candidate "
+            "requesting a nonstandard rail."
+        ),
+    }

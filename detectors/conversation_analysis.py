@@ -1,0 +1,314 @@
+"""Pasted chat: tradecraft, pay requests, and hours versus a claimed place.
+
+Lines look like ``[2024-03-02T03:10:00-06:00] Alex: text``. A JSON list of
+``{ts, speaker, text}`` objects is also accepted. UTC+9 is not scored by itself.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from datetime import datetime, timedelta
+from typing import Any
+
+from detectors.ai_tells import has_independent_inconsistency, scan_ai_tells
+from detectors.elicitation import scan_elicitation
+from detectors.infra_traces import scan_infra_mentions
+from detectors.linguistic_unicode import scan_linguistic
+from detectors.path_guard import MAX_RESUME_BYTES, resolve_allowed
+from detectors.payment_rails import scan_payment
+from detectors.published_tradecraft import SCORED_TEXT_CATEGORIES
+from detectors.romanized_slang import scan_slang
+from detectors.watch_signals import scan_handoff, scan_watches
+from detectors.timing_patterns import daily_gap, holiday_watch
+from detectors.regional_knowledge import scan_regional
+from detectors.host_assessments import finalize_with_host
+from detectors.report import finalize_report
+from detectors.schema import empty_result, not_scanned_result
+from detectors.text_norm import prepare_text
+
+_LINE = re.compile(r"^\[(?P<ts>[^\]]+)\]\s*(?P<speaker>[^:]{1,60}):\s*(?P<body>.*)$")
+_OFFSETS = {
+    "seoul": 9,
+    "korea": 9,
+    "pyongyang": 9,
+    "austin": -6,
+    "chicago": -6,
+    "dallas": -6,
+    "new york": -5,
+    "united states": -5,
+    "seattle": -8,
+    "los angeles": -8,
+    "london": 0,
+}
+_SOURCE = "https://www.iana.org/time-zones"
+_MIN_MESSAGES = 10
+
+
+def analyze_conversation(
+    text: str = "",
+    *,
+    claimed_location: str = "",
+    messages: list[dict[str, Any]] | None = None,
+    file_path: str = "",
+    sessions: list[str] | None = None,
+    host_assessments: list[dict[str, Any]] | None = None,
+    calibration_token: str = "",
+) -> dict[str, Any]:
+    """Score pasted chat. ``messages`` overrides line parsing when provided.
+
+    ``file_path`` is an allowlisted text file. It is combined with ``text``.
+    """
+    if messages is None and not isinstance(text, str):
+        raise TypeError("text must be a str")
+    if file_path:
+        loaded, blocked = _read_chat_file(file_path)
+        if blocked is not None:
+            return blocked
+        text = f"{loaded}\n{text}" if text else loaded
+    parsed = list(messages) if messages is not None else _parse_lines(text or "")
+    if messages is None and not parsed and (text or "").strip():
+        parsed = [{"ts": "", "speaker": "", "text": text}]
+    body = prepare_text("\n".join(str(item.get("text") or "") for item in parsed))
+    result = empty_result("conversation_analysis", rules_version="2026-12-03")
+    indicators: list[dict[str, Any]] = []
+    linguistic = (
+        scan_linguistic(body, include_context=True, claimed_location=claimed_location) if body.strip() else None
+    )
+    if linguistic is not None:
+        result["reference_context"] = linguistic.get("reference_context")
+        for item in linguistic.get("matched_indicators") or []:
+            category = str(item.get("category") or "")
+            if category in {"timezone_profile", "commit_timezone"}:
+                continue
+            if category in SCORED_TEXT_CATEGORIES or category.startswith("document_integrity"):
+                indicators.append(dict(item))
+        for item in linguistic.get("context_observations") or []:
+            indicators.append(dict(item))
+    scored, watches = scan_payment(body, include_crypto=True)
+    indicators.extend(scored)
+    indicators.extend(watches)
+    elicited, session_watch = scan_elicitation(body, sessions)
+    pay_categories = {
+        "payment_rail_request",
+        "paypal_salary",
+        "payee_identity_mismatch",
+        "payee_change",
+    }
+    if any(item.get("category") in pay_categories for item in indicators):
+        elicited = [item for item in elicited if item.get("category") != "third_party_paycheck"]
+    indicators.extend(elicited)
+    indicators.extend(session_watch)
+    if session_watch and has_independent_inconsistency(indicators):
+        indicators.append(
+            {
+                "category": "session_change_with_inconsistency",
+                "evidence": "session change beside another inconsistency",
+                "weight": 8,
+                "source": "https://www.cnn.com/interactive/2025/08/05/world/north-korea-it-worker-scheme-vis-intl-hnk/index.html",
+                "description": (
+                    "A voice or skill change across supplied sessions sits beside another scored inconsistency. "
+                    "Alone, the change is only a watch item. "
+                    "CNN (5 August 2025) described stand-ins on video calls. "
+                    "A different interviewer or a second language is a benign explanation. "
+                    "Ask the person to repeat one answer from the first session on camera."
+                ),
+            }
+        )
+    indicators.extend(scan_infra_mentions(body))
+    paired = has_independent_inconsistency(indicators)
+    ai_scored, ai_watch = scan_ai_tells(body, paired_inconsistency=paired, claimed_location=claimed_location)
+    indicators.extend(ai_scored)
+    indicators.extend(ai_watch)
+    indicators.extend(scan_regional(body, claimed_location))
+    hour_hits, hour_note = score_message_hours(parsed, claimed_location)
+    indicators.extend(hour_hits)
+    indicators.extend(scan_slang(body))
+    indicators.extend(scan_handoff(body))
+    indicators.extend(scan_watches(body))
+    holiday = holiday_watch(parsed)
+    if holiday is not None:
+        indicators.append(holiday)
+    indicators.extend(daily_gap(parsed, indicators))
+    result["matched_indicators"] = indicators
+    result["risk_score"] = min(100, sum(int(item.get("weight") or 0) for item in indicators))
+    summary = result["timezone_and_metadata_summary"]
+    summary["metadata_notes"] = [
+        "Pasted chat is untrusted candidate material.",
+        hour_note,
+        "A score of 0 is not a clearance.",
+    ]
+    summary["conversation"] = {
+        "messages": len(parsed),
+        "timestamped": sum(1 for item in parsed if item.get("at") is not None),
+        "claimed_location": claimed_location,
+    }
+    result["recommended_verification_actions"] = [_question(indicators, claimed_location)]
+    result["_victim_source_text"] = body
+    return finalize_with_host(result, host_assessments, {"chat": body}, calibration_token=calibration_token)
+
+
+def score_message_hours(
+    messages: list[dict[str, Any]],
+    claimed_location: str,
+) -> tuple[list[dict[str, Any]], str]:
+    """Compare message timestamps with the claimed place. Need at least 10."""
+    stamped = []
+    for item in messages:
+        stamp = item.get("at")
+        if isinstance(stamp, datetime):
+            stamped.append(item)
+            continue
+        parsed = _parse_ts(str(item.get("ts") or ""))
+        if parsed is None:
+            continue
+        at, offset = parsed
+        stamped.append({**item, "at": at, "offset": offset})
+    if len(stamped) < _MIN_MESSAGES:
+        return [], (
+            f"{len(stamped)} timestamped messages. Hours are not scored below {_MIN_MESSAGES}. "
+            "UTC+9 is not a lead by itself."
+        )
+    claimed = _claimed_offset(claimed_location)
+    if claimed is None:
+        return [], "The claimed place has no bundled offset. Message hours were not scored. UTC+9 is not a lead by itself."
+    night = 0
+    foreign = 0
+    for item in stamped:
+        offset = item.get("offset")
+        at = item["at"]
+        if offset is None:
+            utc_hour = at.hour
+        else:
+            utc_hour = (at.hour - int(offset)) % 24
+            if abs(float(offset) - claimed) >= 3:
+                foreign += 1
+        local_hour = (utc_hour + int(claimed)) % 24
+        if local_hour <= 5:
+            night += 1
+    count = len(stamped)
+    # A shared +9 offset that matches the claim is not a score.
+    if claimed == 9 and foreign == 0 and night / count < 0.6:
+        return [], (
+            f"{count} timestamped messages sit on the claimed UTC+9 offset. "
+            "UTC+9 alone is not scored. Seoul and Pyongyang share it."
+        )
+    hits = []
+    if night / count >= 0.6:
+        hits.append(
+            {
+                "category": "message_timezone",
+                "evidence": f"{night}/{count} messages in claimed local hours 00-05",
+                "weight": 16,
+                "source": _SOURCE,
+                "description": (
+                    "At least 10 timestamped messages, and most of them fall in the claimed local night. "
+                    "A night shift, daylight-saving time, and travel are benign explanations. "
+                    "UTC+9 is not scored merely because the offset is +9. "
+                    "Ask the person to show the device clock next to one of these messages."
+                ),
+            }
+        )
+    if foreign / count >= 0.6:
+        hits.append(
+            {
+                "category": "message_timezone",
+                "evidence": f"{foreign}/{count} messages carry an offset at least 3h from the claim",
+                "weight": 16,
+                "source": _SOURCE,
+                "description": (
+                    "Most message timestamps use an offset that is not the claimed place. "
+                    "Daylight-saving time of one hour is not this check. Travel is a benign explanation. "
+                    "UTC+9 is not scored when it is the claimed offset. "
+                    "Ask the person to reconcile one timestamp with the city they named."
+                ),
+            }
+        )
+    return hits, f"Scored hours on {count} timestamped messages against claimed offset UTC{claimed:+}."
+
+
+def _parse_lines(text: str) -> list[dict[str, Any]]:
+    found: list[dict[str, Any]] = []
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not line:
+            continue
+        match = _LINE.match(line)
+        if match is None:
+            found.append({"ts": "", "speaker": "", "text": line, "at": None, "offset": None})
+            continue
+        at, offset = _parse_ts(match.group("ts")) or (None, None)
+        found.append(
+            {
+                "ts": match.group("ts"),
+                "speaker": match.group("speaker").strip(),
+                "text": match.group("body"),
+                "at": at,
+                "offset": offset,
+            }
+        )
+    return found
+
+
+def _parse_ts(value: str) -> tuple[datetime, float | None] | None:
+    text = value.strip()
+    if not text:
+        return None
+    try:
+        parsed = datetime.fromisoformat(text.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        return parsed, None
+    offset = parsed.utcoffset() or timedelta(0)
+    return parsed, offset.total_seconds() / 3600
+
+
+def _claimed_offset(claimed_location: str) -> int | None:
+    lowered = claimed_location.casefold()
+    for name, offset in _OFFSETS.items():
+        if name in lowered:
+            return offset
+    return None
+
+
+def _question(indicators: list[dict[str, Any]], claimed_location: str) -> dict[str, Any]:
+    if any(item.get("category") == "message_timezone" for item in indicators):
+        return {
+            "id": "reconcile_message_hours",
+            "ko": f"메시지 시각이 주장한 곳({claimed_location or '거주지'})의 낮 시간과 맞는지 기기 시계로 보여 주세요. 점수는 판정이 아닙니다.",
+            "en": "Show the device clock next to a message whose time disagrees with the claimed city. This is a lead, not a verdict.",
+            "triggered_by": ["message_timezone"],
+        }
+    if any(item.get("category") == "payment_rail_request" for item in indicators):
+        return {
+            "id": "reconcile_pay_rail",
+            "ko": "본인 명의의 일반 급여 계좌로 받을 수 있는지 답해 주세요. 점수는 판정이 아닙니다.",
+            "en": "Say whether you can be paid by ordinary payroll in your own name. This is a lead, not a verdict.",
+            "triggered_by": ["payment_rail_request"],
+        }
+    return {
+        "id": "conversation_consistent",
+        "ko": "대화에서 급여 요구와 시각 모순이 점수에 오르지 않았습니다. 점수 0은 통과가 아닙니다.",
+        "en": "The chat did not add a pay-rail or hours lead. A score of 0 is not a clearance.",
+        "triggered_by": ["conversation"],
+    }
+
+
+def _read_chat_file(file_path: str) -> tuple[str, dict[str, Any] | None]:
+    try:
+        path = resolve_allowed(file_path)
+    except PermissionError as exc:
+        return "", finalize_report(not_scanned_result("conversation_analysis", str(exc), path=file_path))
+    if not path.is_file():
+        return "", finalize_report(not_scanned_result("conversation_analysis", "file was not opened", path=file_path))
+    if path.stat().st_size > MAX_RESUME_BYTES:
+        return "", finalize_report(not_scanned_result("conversation_analysis", "file exceeds the size cap", path=file_path))
+    return path.read_text(encoding="utf-8", errors="replace"), None
+
+
+def parse_messages_json(payload: str) -> list[dict[str, Any]]:
+    data = json.loads(payload)
+    if not isinstance(data, list):
+        raise TypeError("messages JSON must be a list")
+    return [item for item in data if isinstance(item, dict)]

@@ -1,0 +1,128 @@
+{
+  "meta": {
+    "version": "2026-12-06",
+    "principle": "Short anchors, not a word list. The host generalizes from the pair and must quote the supplied text. A hit scores only when it contradicts an explicit claim about origin, residence, nationality, or native language. Spacing alone stays a watch item.",
+    "more_material": "The more material the user supplies about the subject (a resume, chats, GitHub source, take-home outputs, documents and their metadata), the stronger the evidence and the higher the confidence.",
+    "where_to_look_en": "Hiring chats are rarely in Korean. Look for leftover traces in GitHub source (comments, identifiers, filenames, error strings, commit messages), take-home outputs, and documents (body, metadata, fonts, and encodings such as KPS 9566, or a Red Star OS string). In English, look for DPRK-style romanization (Ri, Ryu, Choe) and phrasing that calques Korean.",
+    "where_to_look_ko": "채용 대화는 보통 한국어가 아닙니다. GitHub 소스(주석, 식별자, 파일 이름, 오류 문자열, 커밋 메시지), 과제 결과물, 문서 본문과 메타데이터, 글꼴, KPS 9566 같은 인코딩, 붉은별 OS 흔적을 보세요. 영어 글에서는 Ri, Ryu, Choe 같은 로마자 표기와 한국어를 그대로 옮긴 듯한 문장을 보세요.",
+    "term_lookup": {
+      "default": false,
+      "parameter": "allow_term_lookup",
+      "max_terms": 1,
+      "rule_en": "Off unless the user turns it on. The host may then look up one suspicious term with its own sanctioned search. Never send the candidate's text, a name, an email, a handle, or any other personal data. Bring the result back as a host assessment. The same quote check and caps apply.",
+      "rule_ko": "사용자가 켜기 전에는 꺼져 있습니다. 켜면 호스트가 의심스러운 단어 하나만 자기 검색으로 찾을 수 있습니다. 지원자 글, 이름, 이메일, 계정, 그 밖의 개인 정보는 보내지 마세요. 결과는 호스트 판단으로 넣고, 같은 인용 확인과 상한을 적용합니다."
+    }
+  },
+  "sources": [
+    {
+      "name": "평양문화어보호법",
+      "date": "2023-01-18",
+      "articles": "65 articles. Arts. 2, 20, 21, 22, 44, 40-42, and 46 are the ones these anchors follow.",
+      "via": "북한법률정보센터 (nk-law.kr), research use",
+      "note": "Paraphrased. The statute is not copied here."
+    },
+    {
+      "name": "국립국어원 표준국어대사전",
+      "note": "Southern standard forms, cited by dictionary name."
+    },
+    {
+      "name": "겨레말큰사전",
+      "site": "gyeoremal.or.kr",
+      "note": "Contrastive northern and southern forms, cited by dictionary name."
+    },
+    {
+      "name": "KCNA Watch archives",
+      "outlets": ["조선중앙통신", "로동신문", "민주조선", "내나라", "DPRK MFA statements"],
+      "note": "Outlet and document names only. No article text and no links are shipped. Typography notes come from copies of those outlets."
+    },
+    {
+      "name": "FBI IC3 PSA I-101326-PSA",
+      "date": "2026-10-13",
+      "note": "No single indicator is enough. The claim check stays one moderate score."
+    }
+  ],
+  "initial_rieul_nieun": [
+    {"term": "로동", "south": "노동", "note": "Word-initial ㄹ kept."},
+    {"term": "리용", "south": "이용", "note": "Word-initial ㄹ kept."},
+    {"term": "력사", "south": "역사", "note": "Word-initial ㄹ kept."},
+    {"term": "녀성", "south": "여성", "note": "Word-initial ㄴ kept."},
+    {"term": "량심", "south": "양심", "note": "Word-initial ㄹ kept where the south uses ㅇ."},
+    {"term": "래일", "south": "내일", "note": "Word-initial ㄹ kept."},
+    {"term": "리론", "south": "이론", "note": "Word-initial ㄹ kept."},
+    {"term": "리해", "south": "이해", "note": "Word-initial ㄹ kept."},
+    {"term": "류포", "south": "유포", "note": "Word-initial ㄹ kept. A surname 류 is not this word."},
+    {"term": "락인", "south": "낙인", "note": "Word-initial ㄹ kept. A surname 라 is not this word."}
+  ],
+  "yeo_eo": [
+    {"term": "되였다", "south": "되었다", "note": "여 after ㅚ, where the south uses 어."},
+    {"term": "기였다", "south": "기었다", "note": "여 after ㅣ, where the south uses 어."},
+    {"term": "보내여왔다", "south": "보내어 왔다", "note": "여 in the connector, where the south uses 어."},
+    {"term": "보내여 왔다", "south": "보내어 왔다", "note": "Same connector with a space."}
+  ],
+  "sai_sieot_omission": [
+    {"term": "나무잎", "south": "나뭇잎", "note": "The sai-siot ㅅ is left out."},
+    {"term": "바다가", "south": "바닷가", "note": "Place sense only. The ordinary subject 바다가, as in 'the sea is', is not this anchor.", "place_only": true}
+  ],
+  "spacing": [
+    {"term": "할수 있다", "south": "할 수 있다", "note": "Bound noun written against the verb. Spacing alone is a watch item."},
+    {"term": "하는것", "south": "하는 것", "note": "Bound noun attached. Spacing alone is a watch item."},
+    {"term": "할것이다", "south": "할 것이다", "note": "Bound noun attached. Spacing alone is a watch item."},
+    {"term": "할데 대하여", "south": "할 데 대하여", "note": "Bound noun attached. Spacing alone is a watch item."},
+    {"term": "간과할수 없는", "south": "간과할 수 없는", "note": "Bound noun attached inside a longer phrase. Spacing alone is a watch item."}
+  ],
+  "loanwords": [
+    {"term": "콤퓨터", "south": "컴퓨터", "note": "Russian-style loan."},
+    {"term": "프로그람", "south": "프로그램", "note": "Russian-style loan."},
+    {"term": "쏘프트웨어", "south": "소프트웨어", "note": "Russian-style loan."},
+    {"term": "인터네트", "south": "인터넷", "note": "Russian-style loan."},
+    {"term": "쎈터", "south": "센터", "note": "Tense consonant where the south uses ㅅ."},
+    {"term": "뜨락또르", "south": "트랙터", "note": "Russian-style loan."},
+    {"term": "땅크", "south": "탱크", "note": "Russian-style loan."},
+    {"term": "깜빠니아", "south": "캠페인", "note": "Russian-style loan."},
+    {"term": "와크찐", "south": "백신", "note": "Russian-style loan for vaccine."},
+    {"term": "로씨야", "south": "러시아", "note": "Place name."},
+    {"term": "도이췰란드", "south": "독일", "note": "German-style place name."}
+  ],
+  "vocabulary": [
+    {"term": "일없다", "south": "괜찮다", "watch_only": true, "note": "Can mean 'that is fine'. The same shape is also dialect or colloquial in the south. Alone it does not score."},
+    {"term": "손전화", "south": "휴대전화", "note": "Hand phone."},
+    {"term": "일군", "south": "일꾼", "note": "A worker. Not a surname and not a historical label by itself."},
+    {"term": "동무", "south": "친구", "watch_only": true, "note": "Also an old or literary southern word. Alone it does not score."},
+    {"term": "방조", "south": "도움", "note": "Help, in this sense."},
+    {"term": "료해", "south": "파악", "note": "To grasp a situation."},
+    {"term": "원쑤", "south": "원수", "note": "The enemy, with ㅅㅅ."},
+    {"term": "돐", "south": "돌", "note": "A birthday. The ordinary verb 돌다 is a different syllable."},
+    {"term": "주문봉사", "south": "배달 서비스", "note": "Service, as in an order service. Bare 봉사 is the southern word for volunteering and is not an anchor."},
+    {"term": "기술봉사소", "south": "기술 서비스 센터", "note": "A service shop. Bare 봉사 is not an anchor."}
+  ],
+  "it_vocabulary": [
+    {"term": "자료기지", "south": "데이터베이스", "note": "Database."},
+    {"term": "봉사기", "south": "서버", "note": "Server. Not the bare noun 봉사."},
+    {"term": "조작체계", "south": "운영체제", "note": "Operating system."},
+    {"term": "열람기", "south": "브라우저", "note": "Browser."},
+    {"term": "기억기", "south": "메모리", "note": "Memory."}
+  ],
+  "address_forms": {
+    "note": "The 2023 Pyongyang cultural-language statute, article 20, tells people not to use 오빠 for someone who is not family and not to add 님 after a job title. It tells them to use 동지. A name or title plus 동지 is the anchor. A bare job title with no 님 is for the host to judge from the surrounding text. 동짓날 and 동지팥죽 are the solstice, not an address.",
+    "pattern_note": "Match a Hangul word, a space, then 동지, and skip the solstice words."
+  },
+  "typography": {
+    "note": "Seen in KCNA Watch copies of KCNA and Rodong Sinmun articles. Full-width digits inside Korean, an ideographic space between Korean words, and the brackets 《》 and ≪≫. 《》 alone scores 0. With other markers and a contradicting claim it keeps the existing +22 on that one claim check.",
+    "fullwidth_digits": "U+FF10-U+FF19",
+    "ideographic_space": "U+3000",
+    "brackets": ["《", "》", "≪", "≫"]
+  },
+  "artifacts": {
+    "note": "Leftover traces in files the user already supplied. These are watches. They do not score by themselves.",
+    "encodings": ["KPS 9566", "KPS9566"],
+    "romanization": ["Ri", "Ryu", "Choe"],
+    "romanization_note": "A capitalized surname shape such as Ri Sol or Choe Un. Ordinary English words are not this pattern. ROK passports also use some of these spellings, so this stays a watch."
+  },
+  "counterexamples": [
+    "A real southern surname 리, 류, or 라, such as a person named 류. The anchors are the full words 리용, 류포, and 락인, not the syllable.",
+    "동무 in an old or literary southern sentence, and 일없다 as dialect or colloquial for 'that is fine'.",
+    "An ordinary southern spacing slip, including 할수 있다 with nothing else.",
+    "A southern text that quotes a northern source. Quoted or attributed spans do not score.",
+    "Bare 봉사 meaning volunteer work."
+  ]
+}

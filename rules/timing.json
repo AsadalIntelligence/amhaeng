@@ -1,0 +1,5 @@
+{
+  "holidays": [[2, 16], [4, 15], [7, 27], [8, 28], [9, 9], [10, 10]],
+  "optional_holidays": [{"month": 11, "day": 16, "enabled": false}],
+  "quiet_minimum": 3
+}

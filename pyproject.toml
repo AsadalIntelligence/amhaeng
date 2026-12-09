@@ -1,0 +1,61 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "amhaeng"
+version = "0.1.0"
+description = "Open-source MCP server that lets any AI assistant detect disguised state-backed IT workers (DPRK, Iran, Russia, China) in hiring. Verify the claim, not the accent."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+authors = [{ name = "Asadal Intelligence" }]
+maintainers = [{ name = "Asadal Intelligence" }]
+keywords = ["mcp", "security", "hiring", "unicode", "dprk", "iran", "russia", "china"]
+dependencies = [
+    "mcp>=1.9,<2",
+    "httpx>=0.27",
+    "pypdf>=5",
+    "python-docx>=1.1",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.urls]
+Homepage = "https://github.com/AsadalIntelligence/amhaeng"
+Repository = "https://github.com/AsadalIntelligence/amhaeng"
+Changelog = "https://github.com/AsadalIntelligence/amhaeng/blob/main/CHANGELOG.md"
+
+[project.scripts]
+amhaeng = "server:main"
+
+[tool.setuptools]
+py-modules = ["server"]
+
+[tool.setuptools.packages.find]
+include = ["detectors*", "rules*"]
+
+[tool.setuptools.package-data]
+rules = ["*.json"]
+"detectors.data" = ["*.md"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F"]
+
+[tool.mypy]
+python_version = "3.11"
+ignore_missing_imports = true
+check_untyped_defs = false
+warn_unused_ignores = false
+files = ["server.py", "detectors", "rules"]
+disable_error_code = ["union-attr", "arg-type", "assignment", "operator", "attr-defined", "var-annotated", "no-redef"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-q"

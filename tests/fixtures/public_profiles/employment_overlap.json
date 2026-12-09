@@ -1,0 +1,22 @@
+[
+  {
+    "channel": "linkedin",
+    "handle": "two-jobs",
+    "display_name": "Casey Example",
+    "email": "two@example.com",
+    "employers": [
+      {"name": "Example Payments", "start": "2020-01-01", "end": "2023-01-01", "full_time": true}
+    ],
+    "text": "Engineer."
+  },
+  {
+    "channel": "wellfound",
+    "handle": "two-jobs",
+    "display_name": "Casey Example",
+    "email": "two@example.com",
+    "employers": [
+      {"name": "Other Staffing LLC", "start": "2021-01-01", "end": "2022-06-01", "full_time": true}
+    ],
+    "text": "Engineer."
+  }
+]

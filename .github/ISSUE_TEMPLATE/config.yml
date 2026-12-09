@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Email the maintainers
+    url: mailto:asadalintelligence@gmail.com
+    about: You send the message. The server does not.

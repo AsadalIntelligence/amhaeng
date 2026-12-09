@@ -1,0 +1,34 @@
+name: False positive or false negative
+description: A check fired when it should not have, or stayed quiet when it should have fired.
+title: "[Check] "
+labels: []
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Which one
+      options:
+        - False positive
+        - False negative
+    validations:
+      required: true
+  - type: textarea
+    id: saw
+    attributes:
+      label: What the tool did
+      description: The score, the reason it gave, or the silence.
+    validations:
+      required: true
+  - type: textarea
+    id: sample
+    attributes:
+      label: A synthetic example
+      description: A short made-up snippet that shows the problem. Say what claim the text is supposed to make.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why you think this is wrong
+    validations:
+      required: true

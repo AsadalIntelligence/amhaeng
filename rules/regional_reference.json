@@ -1,0 +1,50 @@
+{
+  "meta": {
+    "note": "Offline reference only. Not a sanctions list and not a geocoder.",
+    "source": "Bundled public facts: campus cities and dialing plans. Used only to test a claim the person made."
+  },
+  "cities": {
+    "seoul": {
+      "country": "KR",
+      "offset": 9,
+      "districts": ["gangnam", "jongno", "mapo", "songpa", "강남", "종로", "마포"],
+      "landmarks": ["han river", "namsan", "gyeongbokgung", "한강", "남산"],
+      "not_local": ["thames", "big ben", "south congress", "statue of liberty"],
+      "not_holidays": ["thanksgiving", "fourth of july", "guy fawkes"],
+      "not_currency": ["pound sterling"]
+    },
+    "austin": {
+      "country": "US",
+      "offset": -6,
+      "districts": ["south congress", "east austin"],
+      "landmarks": ["lady bird lake", "texas capitol", "south congress"],
+      "not_local": ["thames", "han river", "gyeongbokgung", "한강"],
+      "not_holidays": ["chuseok", "seollal", "추석"],
+      "not_currency": ["pound sterling", "korean won"]
+    },
+    "london": {
+      "country": "GB",
+      "offset": 0,
+      "districts": ["westminster", "camden", "islington"],
+      "landmarks": ["thames", "big ben"],
+      "not_local": ["han river", "lady bird lake", "한강"],
+      "not_holidays": ["thanksgiving", "chuseok", "추석"],
+      "not_currency": ["korean won"]
+    },
+    "daejeon": {
+      "country": "KR",
+      "offset": 9,
+      "districts": ["yuseong", "유성"],
+      "landmarks": ["yuseong"],
+      "not_local": ["thames", "south congress"],
+      "not_holidays": ["thanksgiving", "guy fawkes"],
+      "not_currency": ["pound sterling"]
+    }
+  },
+  "universities": {
+    "seoul national university": "seoul",
+    "서울대학교": "seoul",
+    "kaist": "daejeon",
+    "ut austin": "austin"
+  }
+}

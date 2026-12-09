@@ -1,0 +1,38 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install dev tools
+        run: python -m pip install --upgrade pip && python -m pip install -e ".[dev]" ruff mypy build
+      - name: Ruff
+        run: ruff check server.py detectors rules tests scripts
+      - name: Mypy
+        run: mypy server.py detectors rules
+      - name: Pytest
+        run: pytest
+      - name: Build and install the wheel
+        run: |
+          python -m build
+          python -m venv /tmp/amhaeng-wheel
+          /tmp/amhaeng-wheel/bin/pip install dist/*.whl
+          /tmp/amhaeng-wheel/bin/python scripts/smoke_linguistic.py
+          timeout 15 /tmp/amhaeng-wheel/bin/amhaeng || test $? -eq 124
+      - name: uvx smoke
+        run: |
+          python -m pip install uv
+          wheel=$(ls dist/*.whl | head -n 1)
+          uvx --from "$wheel" python scripts/smoke_linguistic.py
+          timeout 20 uvx --from "$wheel" amhaeng || test $? -eq 124
