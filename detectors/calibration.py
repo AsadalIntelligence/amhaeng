@@ -249,16 +249,16 @@ def apply_host_review(result: dict[str, Any], token: str, assessments_present: b
 def _plan(status: str, calibration: str, *, demote: bool, cap: bool, assessments_present: bool) -> dict[str, Any]:
     notes = {
         "context_reviewed": (
-            "A connected AI reviewed this case, and the calibration check passed.",
-            "연결된 AI가 이 사례를 봤고, 보정 확인을 통과했어요.",
+            "A connected AI reviewed this case. Calibration passed.",
+            "연결된 AI가 이 사례를 검토함. 보정 확인 통과함.",
         ),
         "host_review_unverified": (
-            "A connected AI sent notes, but this session was not calibrated. The notes stay in the score and are unverified.",
-            "연결된 AI가 메모를 보냈지만, 이번 세션은 보정되지 않았어요. 메모는 점수에 남아 있고 확인되지 않았어요.",
+            "A connected AI sent notes. This session is not calibrated. The notes stay in the score and are unverified.",
+            "연결된 AI 메모 있음. 이번 세션은 보정 안 됨. 메모는 점수에 남음. 확인 안 됨.",
         ),
         "rule_only_low_confidence": (
-            "Only fixed rules ran, or the calibration check did not pass. A paraphrase can be missed. A score of 0 is not a clearance.",
-            "고정 규칙만 돌았거나 보정 확인을 통과하지 못했어요. 바꿔 말한 문장은 놓칠 수 있어요. 0점은 통과가 아니에요.",
+            "Only fixed rules ran, or calibration did not pass. A paraphrase can be missed. A score of 0 is not a clearance.",
+            "고정 규칙만 적용됨. 또는 보정 확인 통과 못 함. 바꿔 말한 문장은 놓칠 수 있음. 0점은 통과가 아님.",
         ),
     }
     en, ko = notes[status]
