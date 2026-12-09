@@ -178,6 +178,33 @@ def test_zero_point_slang_has_no_source_link():
     assert "gosu" in watch["evidence"]
 
 
+def test_host_review_note_names_one_state():
+    reset_calibration()
+    rules = plan_for_call("", False)["block"]
+    assert rules["calibration"] == "not_attempted"
+    assert rules["note_ko"] == "고정 규칙만 적용됨. 표현을 바꾼 문장은 놓칠 수 있음. 0점은 통과가 아님."
+    assert rules["note_en"] == (
+        "Only fixed rules ran. A reworded sentence can be missed. A score of 0 is not a clearance."
+    )
+    assert "또는" not in rules["note_ko"]
+    drawn = draw_cases()
+    submit_answers(
+        drawn["nonce"],
+        __import__("json").dumps(
+            [{"case_id": case["id"], "indicator_id": "none", "quote": ""} for case in drawn["cases"]]
+        ),
+    )
+    failed = plan_for_call("", True)["block"]
+    assert failed["calibration"] == "failed"
+    assert failed["note_ko"] == "보정 확인 통과 못 함. 문맥 판단 결과는 참고용으로만 표시됨. 0점은 통과가 아님."
+    assert failed["note_en"] == (
+        "Calibration did not pass. Context judgments are shown as notes only. A score of 0 is not a clearance."
+    )
+    assert "또는" not in failed["note_ko"]
+    assert "고정 규칙만" not in failed["note_ko"]
+    reset_calibration()
+
+
 def test_calibration_token_and_abandoned_draw():
     reset_calibration()
     drawn = draw_cases()

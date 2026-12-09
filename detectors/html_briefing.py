@@ -726,11 +726,11 @@ def _print_button(language: str) -> str:
 def _host_banner(result: dict[str, Any], language: str) -> str:
     review = result.get("host_review") if isinstance(result.get("host_review"), dict) else {}
     if language == "ko":
-        text = str(review.get("note_ko") or "고정 규칙만 적용됨. 바꿔 말한 문장은 놓칠 수 있음. 0점은 통과가 아님.")
+        text = str(review.get("note_ko") or "고정 규칙만 적용됨. 표현을 바꾼 문장은 놓칠 수 있음. 0점은 통과가 아님.")
     else:
         text = str(
             review.get("note_en")
-            or "Only fixed rules ran. A paraphrase can be missed. A score of 0 is not a clearance."
+            or "Only fixed rules ran. A reworded sentence can be missed. A score of 0 is not a clearance."
         )
     return f'<p class="note" id="host-review">{html.escape(text)}</p>'
 

@@ -242,8 +242,36 @@ def apply_host_review(result: dict[str, Any], token: str, assessments_present: b
     plan = plan_for_call(token, assessments_present)
     result["host_review"] = plan["block"]
     if plan["cap"]:
-        _cap_coverage(result)
+        _cap_coverage(result, str(plan["block"].get("calibration") or ""))
     return plan
+
+
+_RULE_ONLY_NOTES = {
+    "not_attempted": (
+        "Only fixed rules ran. A reworded sentence can be missed. A score of 0 is not a clearance.",
+        "고정 규칙만 적용됨. 표현을 바꾼 문장은 놓칠 수 있음. 0점은 통과가 아님.",
+    ),
+    "failed": (
+        "Calibration did not pass. Context judgments are shown as notes only. A score of 0 is not a clearance.",
+        "보정 확인 통과 못 함. 문맥 판단 결과는 참고용으로만 표시됨. 0점은 통과가 아님.",
+    ),
+    "not_passed": (
+        "Calibration did not pass. Context judgments are shown as notes only. A score of 0 is not a clearance.",
+        "보정 확인 통과 못 함. 문맥 판단 결과는 참고용으로만 표시됨. 0점은 통과가 아님.",
+    ),
+    "token_missing": (
+        "Calibration passed. This call has no token. Context judgments are shown as notes only. A score of 0 is not a clearance.",
+        "보정은 통과함. 이번 호출에 토큰이 없음. 문맥 판단 결과는 참고용으로만 표시됨. 0점은 통과가 아님.",
+    ),
+    "invalid_token": (
+        "The calibration token is not valid. Context judgments are shown as notes only. A score of 0 is not a clearance.",
+        "보정 토큰이 유효하지 않음. 문맥 판단 결과는 참고용으로만 표시됨. 0점은 통과가 아님.",
+    ),
+    "passed": (
+        "Calibration passed. No host notes were sent, so only fixed rules ran. A reworded sentence can be missed. A score of 0 is not a clearance.",
+        "보정 확인은 통과함. 호스트 메모는 없음. 고정 규칙만 적용됨. 표현을 바꾼 문장은 놓칠 수 있음. 0점은 통과가 아님.",
+    ),
+}
 
 
 def _plan(status: str, calibration: str, *, demote: bool, cap: bool, assessments_present: bool) -> dict[str, Any]:
@@ -256,12 +284,11 @@ def _plan(status: str, calibration: str, *, demote: bool, cap: bool, assessments
             "A connected AI sent notes. This session is not calibrated. The notes stay in the score and are unverified.",
             "연결된 AI 메모 있음. 이번 세션은 보정 안 됨. 메모는 점수에 남음. 확인 안 됨.",
         ),
-        "rule_only_low_confidence": (
-            "Only fixed rules ran, or calibration did not pass. A paraphrase can be missed. A score of 0 is not a clearance.",
-            "고정 규칙만 적용됨. 또는 보정 확인 통과 못 함. 바꿔 말한 문장은 놓칠 수 있음. 0점은 통과가 아님.",
-        ),
     }
-    en, ko = notes[status]
+    if status == "rule_only_low_confidence":
+        en, ko = _RULE_ONLY_NOTES.get(calibration, _RULE_ONLY_NOTES["not_attempted"])
+    else:
+        en, ko = notes[status]
     return {
         "demote": demote,
         "cap": cap,
@@ -276,20 +303,38 @@ def _plan(status: str, calibration: str, *, demote: bool, cap: bool, assessments
     }
 
 
-def _cap_coverage(result: dict[str, Any]) -> None:
+def _cap_coverage(result: dict[str, Any], calibration: str = "not_attempted") -> None:
     coverage = result.get("evidence_coverage")
     if not isinstance(coverage, dict):
         return
     if coverage.get("confidence") != "low":
         coverage["source_confidence"] = coverage.get("confidence")
     coverage["confidence"] = "low"
-    extra_en = " Fixed rules only, so confidence stays low."
-    extra_ko = " 고정 규칙만이라 확신은 낮음으로 둬요."
+    if calibration in {"failed", "not_passed"}:
+        extra_en = " Calibration did not pass, so confidence stays low."
+        extra_ko = " 보정 확인 통과 못 함. 확신은 낮음."
+        marker = "보정 확인 통과 못 함"
+    elif calibration == "token_missing":
+        extra_en = " The calibration token is missing, so confidence stays low."
+        extra_ko = " 보정 토큰 없음. 확신은 낮음."
+        marker = "보정 토큰 없음"
+    elif calibration == "invalid_token":
+        extra_en = " The calibration token is not valid, so confidence stays low."
+        extra_ko = " 보정 토큰이 유효하지 않음. 확신은 낮음."
+        marker = "보정 토큰이 유효하지 않음"
+    elif calibration == "passed":
+        extra_en = " No host notes were sent, so confidence stays low."
+        extra_ko = " 호스트 메모 없음. 확신은 낮음."
+        marker = "호스트 메모 없음"
+    else:
+        extra_en = " Fixed rules only, so confidence stays low."
+        extra_ko = " 고정 규칙만 적용됨. 확신은 낮음."
+        marker = "고정 규칙만 적용됨"
     note_en = str(coverage.get("note_en") or "")
     note_ko = str(coverage.get("note_ko") or "")
     if extra_en.strip() not in note_en:
         coverage["note_en"] = (note_en + extra_en).strip()
-    if "고정 규칙만이라" not in note_ko:
+    if marker not in note_ko:
         coverage["note_ko"] = (note_ko + extra_ko).strip()
 
 
