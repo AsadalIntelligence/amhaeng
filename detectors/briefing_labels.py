@@ -23,7 +23,7 @@ _LABELS: dict[str, tuple[str, str, str]] = {
     "written_spoken_gap": ("identity", "글은 유창한데 통화 영어가 많이 다름", "Polished writing and a weak or different spoken sample"),
     "suspicious_payload": ("infra", "실행 파일, 압축, 매크로, 바로가기가 들어 있음", "The project contains an executable, archive, macro, or launcher"),
     "holiday_absence_watch": ("timing", "특정 날짜에 활동이 눈에 띄게 줄었음", "Activity dropped on dates worth a second look"),
-    "slang_term_watch": ("linguistic", "영어 문장에 속어가 하나만 있음", "One slang term appeared on its own"),
+    "slang_term_watch": ("linguistic", "속어 한 단어. 점수 아님", "One slang word. Not a score."),
     "daily_gap_watch": ("timing", "하루 중 비는 구간이 보이지만 다른 시간 단서는 없음", "Quiet hours showed up without another timing lead"),
     "blockchain_wallet_watch": ("infra", "지갑이나 체인 관련 코드가 보임", "Wallet or chain code is present"),
     "payee_change": ("payment", "도중에 받는 계좌나 회사 이름을 바꾸자고 함", "Asked to change the payee or account mid-engagement"),

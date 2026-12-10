@@ -151,13 +151,17 @@ def merge_host_assessments(
             )
             continue
         if confidence == "low" or weight <= 0:
+            shown = quote.strip()
+            if rationale and rationale not in shown:
+                shown = f"{shown} — {rationale}" if shown else rationale
             watches.append(
                 {
                     "attention": "note",
                     "marker": indicator_id,
                     "scored": False,
-                    "summary_en": rationale or quote,
-                    "summary_ko": rationale or quote,
+                    "quote": quote.strip(),
+                    "summary_en": shown,
+                    "summary_ko": shown,
                 }
             )
             continue

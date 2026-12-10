@@ -2,13 +2,20 @@
 
 ## Unreleased
 
+- Briefings and tool text come out in one language, Korean or English. Pass `language`. If it is omitted, pass the user's language as `request_language`. Any other code is answered in English, and the result says so.
+- Korean reports use noun-style bullets. English reports use short fragments.
+- When materials are thin, the briefing names each missing source and what it would check. A low score is not a clearance.
+- `subject_type` is `candidate` or `employee`. An employee review is one-time, on records the company supplies. It does not schedule scans.
+- Next actions stay specific to the findings. A source that was not supplied is described as not checked.
+- Chat is scored from the subject's own lines. Name the subject when several people speak.
+- The share block asks the reader to report a case. It opens a draft the reader reviews. It is hidden when the level is low.
+- Interview questions cover family, the town the person grew up in, concrete details of where they live now, and a device-clock check. Those questions are not scored.
 - The connected AI should be that vendor's top model, with reasoning on. Small and fast tiers are not enough. `amhaeng_calibrate` is the check that matters, because model names change.
-- A session can calibrate once, then pass the token with host notes. No try yet keeps those notes in the score and marks them unverified. A failed try turns them into notes with no points. Fixed rules still score. A score of 0 is not a clearance.
+- A session can calibrate once, then pass the token with host notes. A missing token after a pass is reported as missing, not as a failed try. A draw that is never submitted is not an attempt. A failed try turns host notes into notes with no points. Fixed rules still score. A score of 0 is not a clearance.
 - Every analysis result now says whether a host reviewed it. Rule-only results keep evidence confidence low.
 - `amhaeng_semantic_review` is a tool as well as a prompt.
 - Quotes match after width, curly-quote, and Korean punctuation folding.
 - A Slack export outside the allowlist says so. An unknown member is not a score of 0. An empty GitHub username is `not_provided`.
-- The Korean briefing uses one polite style, a neutral time label, and the words the person actually wrote.
 - Slang and chain-code notes have their own benign explanations. A few more watch items add no points. A solo claim contradicted by handing work off, and a yuan rate against a residence outside China, can score.
 - The wheel test no longer needs pip.
 

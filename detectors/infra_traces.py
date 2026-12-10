@@ -7,6 +7,8 @@ from datetime import datetime
 from email.parser import Parser
 from typing import Any
 
+from detectors.evidence_quote import sentence_for_match
+
 _IC3 = "https://www.ic3.gov/PSA/2026/PSA261013"
 _MS = (
     "https://www.microsoft.com/en-us/security/blog/2025/06/30/"
@@ -38,7 +40,7 @@ def scan_infra_mentions(text: str) -> list[dict[str, Any]]:
         found.append(
             _item(
                 "remote_access_tool",
-                f"remote access tool {remote.group(1) or remote.group(0)}",
+                sentence_for_match(text, remote) or (remote.group(1) or remote.group(0) or ""),
                 14,
                 _MS,
                 (
@@ -55,7 +57,7 @@ def scan_infra_mentions(text: str) -> list[dict[str, Any]]:
         found.append(
             _item(
                 "network_obscurity_hint",
-                f"network hint {vpn.group(1)}",
+                sentence_for_match(text, vpn) or (vpn.group(1) or ""),
                 8,
                 _IC3,
                 (

@@ -42,10 +42,15 @@ def analyze_slack_export(
     messages: list[dict[str, Any]] | None = None,
     host_assessments: list[dict[str, Any]] | None = None,
     calibration_token: str = "",
+    subject: str = "",
+    subject_type: str = "candidate",
+    language: str = "",
 ) -> dict[str, Any]:
     """Score one member's messages. ``messages`` skips the ZIP."""
     note = ""
     real_name = ""
+    if messages is None and not str(member or "").strip():
+        return _member_not_named(file_path, language)
     if messages is None:
         loaded, blocked = _read_zip(file_path, member)
         if blocked is not None:
@@ -60,6 +65,8 @@ def analyze_slack_export(
         messages=normalized,
         host_assessments=host_assessments,
         calibration_token=calibration_token,
+        subject=subject,
+        subject_type=subject_type,
     )
     _name_watch(result, real_name, claimed_name)
     result["engine"] = "slack_export"
@@ -71,6 +78,43 @@ def analyze_slack_export(
     summary["metadata_notes"] = notes
     summary["slack_activity"] = _activity(normalized)
     return result
+
+
+def _member_not_named(file_path: str, language: str) -> dict[str, Any]:
+    names = _roster_names(file_path)
+    shown = ", ".join(names) if names else ("없음" if language == "ko" else "none found")
+    if language == "ko":
+        detail = f"Slack 대상을 지정하지 않음. 메시지를 섞지 않음. 내보내기에 있는 멤버: {shown}."
+    else:
+        detail = f"No Slack member was named. Messages were not mixed. Members in the export: {shown}."
+    result = finalize_report(not_scanned_result("slack_export", detail, path=file_path))
+    result["note"] = detail
+    result["available_members"] = names
+    result["timezone_and_metadata_summary"]["metadata_notes"] = [detail]
+    return result
+
+
+def _roster_names(file_path: str) -> list[str]:
+    if not file_path:
+        return []
+    try:
+        path = resolve_allowed(file_path)
+        archive = zipfile.ZipFile(path)
+    except (OSError, zipfile.BadZipFile, PermissionError):
+        return []
+    with archive:
+        names: list[str] = []
+        for user in _users(archive):
+            profile = user.get("profile") if isinstance(user.get("profile"), dict) else {}
+            label = (
+                str(profile.get("display_name") or "")
+                or str(user.get("real_name") or "")
+                or str(user.get("name") or "")
+                or str(user.get("id") or "")
+            ).strip()
+            if label:
+                names.append(label)
+        return names
 
 
 def _read_zip(

@@ -2,7 +2,7 @@
 
 Open-source MCP server that helps any AI assistant spot disguised state-backed IT workers (DPRK, Iran, Russia, China) in hiring. It checks a candidate's claims against their resume, chats, GitHub, take-home work and payment requests, then writes a plain-language briefing. Verify the claim, not the accent.
 
-Hiring teams, recruiters, and security teams use it when a remote applicant's story needs a second look. It comes from Asadal Intelligence. It is for people who already have the materials: a résumé, a chat, a GitHub account, a take-home, or a document the person sent. A result is a lead for a person to review. It is not a verdict, and it is not a guess about where someone is from.
+Hiring teams, recruiters, and security teams use it when a remote applicant's story needs a second look. The same check supports a one-time security review of someone already hired, on records the company supplies. It does not watch anyone continuously. It comes from Asadal Intelligence. It is for people who already have the materials: a résumé, a chat, a GitHub account, a take-home, or a document the person sent. A result is a lead for a person to review. It is not a verdict, and it is not a guess about where someone is from.
 
 ## What you get
 

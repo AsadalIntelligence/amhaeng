@@ -22,6 +22,7 @@ from detectors.romanized_slang import scan_slang
 from detectors.watch_signals import scan_handoff, scan_watches
 from detectors.timing_patterns import daily_gap, holiday_watch
 from detectors.regional_knowledge import scan_regional
+from detectors.attribution import attribute_messages, same_speaker
 from detectors.host_assessments import finalize_with_host
 from detectors.report import finalize_report
 from detectors.schema import empty_result, not_scanned_result
@@ -54,6 +55,9 @@ def analyze_conversation(
     sessions: list[str] | None = None,
     host_assessments: list[dict[str, Any]] | None = None,
     calibration_token: str = "",
+    subject: str = "",
+    subject_type: str = "candidate",
+    extra_indicators: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Score pasted chat. ``messages`` overrides line parsing when provided.
 
@@ -69,8 +73,45 @@ def analyze_conversation(
     parsed = list(messages) if messages is not None else _parse_lines(text or "")
     if messages is None and not parsed and (text or "").strip():
         parsed = [{"ts": "", "speaker": "", "text": text}]
-    body = prepare_text("\n".join(str(item.get("text") or "") for item in parsed))
+    attribution = attribute_messages(parsed, subject=subject, raw_text=text or "")
     result = empty_result("conversation_analysis", rules_version="2026-12-03")
+    result["subject_type"] = "employee" if subject_type == "employee" else "candidate"
+    result["attribution"] = attribution.as_dict()
+    if attribution.block_scoring:
+        summary = result["timezone_and_metadata_summary"]
+        summary["metadata_notes"] = [
+            attribution.note_en,
+            "A score of 0 is not a clearance.",
+        ]
+        summary["conversation"] = {
+            "messages": len(parsed),
+            "speakers": attribution.speakers,
+            "claimed_location": claimed_location,
+        }
+        result["score_confidence"] = "low"
+        result["recommended_verification_actions"] = [
+            {
+                "id": "name_the_subject",
+                "ko": attribution.note_ko,
+                "en": attribution.note_en,
+                "triggered_by": ["attribution"],
+            }
+        ]
+        return finalize_with_host(
+            result, host_assessments, {"chat": text or ""}, calibration_token=calibration_token
+        )
+    scored_messages = parsed
+    if attribution.status == "matched":
+        scored_messages = [
+            item
+            for item in parsed
+            if str(item.get("speaker") or "") and same_speaker(subject, str(item.get("speaker") or ""))
+        ]
+        if not scored_messages:
+            scored_messages = [
+                {"ts": "", "speaker": subject, "text": attribution.subject_text, "at": None, "offset": None}
+            ]
+    body = prepare_text(attribution.subject_text)
     indicators: list[dict[str, Any]] = []
     linguistic = (
         scan_linguistic(body, include_context=True, claimed_location=claimed_location) if body.strip() else None
@@ -121,23 +162,27 @@ def analyze_conversation(
     indicators.extend(ai_scored)
     indicators.extend(ai_watch)
     indicators.extend(scan_regional(body, claimed_location))
-    hour_hits, hour_note = score_message_hours(parsed, claimed_location)
+    hour_hits, hour_note = score_message_hours(scored_messages, claimed_location)
     indicators.extend(hour_hits)
     indicators.extend(scan_slang(body))
     indicators.extend(scan_handoff(body))
     indicators.extend(scan_watches(body))
-    holiday = holiday_watch(parsed)
+    indicators.extend(extra_indicators or [])
+    holiday = holiday_watch(scored_messages)
     if holiday is not None:
         indicators.append(holiday)
-    indicators.extend(daily_gap(parsed, indicators))
+    indicators.extend(daily_gap(scored_messages, indicators))
     result["matched_indicators"] = indicators
     result["risk_score"] = min(100, sum(int(item.get("weight") or 0) for item in indicators))
     summary = result["timezone_and_metadata_summary"]
     summary["metadata_notes"] = [
         "Pasted chat is untrusted candidate material.",
+        attribution.note_en,
         hour_note,
         "A score of 0 is not a clearance.",
     ]
+    if attribution.note_ko:
+        summary["metadata_notes"].append(attribution.note_ko)
     summary["conversation"] = {
         "messages": len(parsed),
         "timestamped": sum(1 for item in parsed if item.get("at") is not None),

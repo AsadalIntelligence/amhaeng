@@ -1,347 +1,433 @@
-"""Generate the GitHub social preview for amhaeng.
+#!/usr/bin/env python3
+"""Render the amhaeng GitHub social preview (1280x640) in pure code.
 
-Reproducible: one seed, Pillow, and numpy. No network.
+No image-generation model. Map data is downloaded on first run and is not committed.
+Data : Natural Earth 1:50m (public domain) GeoJSON from nvkelso/natural-earth-vector,
+       stored in scripts/cache/natural-earth (see fetch_data() for the URLs).
+Fonts: Inter, IBM Plex Mono, Noto Sans CJK KR (all SIL OFL 1.1), stored in scripts/fonts.
+       Those font files stay on the machine that renders. They are not part of the git tree.
+Deps : Pillow only.   Optional: pngquant / oxipng on PATH for size.
 
-Brand
-  background  #0B0B0C
-  text        #F4F3EF
-  accent      #58111A
-
-The picture is mostly empty black, with a soft wine-colored ink wash
-and a sparse graph on the right. Run: python scripts/make_social_preview.py
+    Usage (from the repo root): python scripts/make_social_preview.py [a|b|all]
+Chosen variant a is written to .github/social-preview.png.
 """
-
-from __future__ import annotations
-
+import json
+import math
+import os
+import random
+import shutil
+import subprocess
 import sys
-from pathlib import Path
 
-import numpy as np
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
-WIDTH = 1280
-HEIGHT = 640
-SEED = 20261208
-PADDING = 72
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+DATA = os.path.join(HERE, "cache", "natural-earth")
+FONTS = os.path.join(HERE, "fonts")
+W, H, S = 1280, 640, 2          # output size, supersample factor
+CHOSEN = "a"                    # variant copied to .github/social-preview.png
+PREVIEW = os.path.join(ROOT, ".github", "social-preview.png")
 
-BG = (0x0B, 0x0B, 0x0C)
-INK = (0xF4, 0xF3, 0xEF)
-WINE = (0x58, 0x11, 0x1A)
+# palette (one accent: amber)
+BG = (10, 14, 20)
+LAND = (22, 31, 43)
+BORDER = (40, 52, 66)
+COAST = (84, 102, 122)
+GRAT = (22, 30, 40)
+TXT = (214, 221, 229)
+DIM = (112, 126, 142)
+FAINT = (70, 82, 96)
+ACC = (232, 163, 61)
 
-ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / ".github" / "social-preview.png"
+BASE = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/"
+FILES = ["ne_50m_admin_0_countries", "ne_50m_land", "ne_50m_populated_places_simple"]
 
-# Hand-placed so the graph stays sparse and clear of the type.
-# Coordinates are in the 1280x640 frame, inset past the 40px safe margin.
-NODES: list[tuple[float, float]] = [
-    (1044, 124),
-    (902, 184),
-    (1172, 196),
-    (1008, 268),
-    (824, 318),
-    (1196, 332),
-    (948, 398),
-    (1112, 374),
-    (1032, 492),
-    (868, 534),
-    (1172, 514),
-    (1224, 156),
-    (990, 572),
-]
-EDGES: list[tuple[int, int]] = [
-    (0, 1),
-    (0, 2),
-    (1, 3),
-    (2, 3),
-    (3, 6),
-    (4, 6),
-    (6, 7),
-    (7, 5),
-    (2, 5),
-    (6, 8),
-    (8, 9),
-    (8, 10),
-    (7, 8),
-]
-ACCENT_NODES = {0, 3, 8}
 
-FONT_CANDIDATES = {
-    "serif": [
-        "/usr/share/fonts/truetype/noto/NotoSerif-Regular.ttf",
-        "/usr/share/fonts/truetype/liberation/LiberationSerif-Regular.ttf",
-        "/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf",
-    ],
-    "serif-italic": [
-        "/usr/share/fonts/truetype/noto/NotoSerif-Italic.ttf",
-        "/usr/share/fonts/truetype/liberation/LiberationSerif-Italic.ttf",
-        "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Italic.ttf",
-    ],
-    "sans": [
-        "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf",
-        "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-    ],
-    "mono": [
-        "/usr/share/fonts/truetype/jetbrains-mono/JetBrainsMono-Regular.ttf",
-        "/usr/share/fonts/truetype/liberation/LiberationMono-Regular.ttf",
-        "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf",
-    ],
+def fetch_data():
+    import urllib.request
+    os.makedirs(DATA, exist_ok=True)
+    for f in FILES:
+        p = os.path.join(DATA, f + ".geojson")
+        if not os.path.exists(p):
+            urllib.request.urlretrieve(BASE + f + ".geojson", p)
+
+
+# ---------------------------------------------------------------- projection
+def make_proj(lon0, lat0, scale_deg, anchor):
+    """Lambert conformal conic (std. parallels 30/55). scale_deg = px per degree near lat0.
+    anchor = screen px (x,y) where (lon0, lat0) lands."""
+    p1, p2 = math.radians(30), math.radians(55)
+    n = math.log(math.cos(p1) / math.cos(p2)) / math.log(
+        math.tan(math.pi / 4 + p2 / 2) / math.tan(math.pi / 4 + p1 / 2))
+    F = math.cos(p1) * math.tan(math.pi / 4 + p1 / 2) ** n / n
+    def rho(lat: float) -> float:
+        return F / math.tan(math.pi / 4 + math.radians(lat) / 2) ** n
+    r0 = rho(lat0)
+    k = scale_deg * 180 / math.pi
+
+    def proj(lon, lat):
+        th = n * math.radians(lon - lon0)
+        x = rho(lat) * math.sin(th)
+        y = r0 - rho(lat) * math.cos(th)
+        return anchor[0] + k * x, anchor[1] - k * y
+    return proj
+
+
+# ---------------------------------------------------------------- helpers
+def font(name, size, wght=None):
+    path = os.path.join(FONTS, name)
+    f = ImageFont.truetype(path, int(size * S))
+    if wght:
+        f.set_variation_by_axes([14, wght])
+    return f
+
+
+def lerp(a, b, t):
+    return tuple(int(a[i] + (b[i] - a[i]) * t) for i in range(3))
+
+
+def rings(geom):
+    t = geom["type"]
+    polys = geom["coordinates"] if t == "MultiPolygon" else [geom["coordinates"]]
+    for poly in polys:
+        for i, ring in enumerate(poly):
+            yield i, ring
+
+
+def bez(p0, p1, p2, n=60):
+    return [((1 - t) ** 2 * p0[0] + 2 * (1 - t) * t * p1[0] + t * t * p2[0],
+             (1 - t) ** 2 * p0[1] + 2 * (1 - t) * t * p1[1] + t * t * p2[1])
+            for t in (i / n for i in range(n + 1))]
+
+
+def arc(a, b, bow=0.18, n=60):
+    """quadratic arc between screen points a,b, bowed to the 'north' side."""
+    mx, my = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    d = math.hypot(dx, dy)
+    nx, ny = dy / d, -dx / d
+    if ny > 0:
+        nx, ny = -nx, -ny
+    c = (mx + nx * d * bow, my + ny * d * bow)
+    return bez(a, c, b, n)
+
+
+def stroke(layer, pts, color, alpha0, alpha1, width=1.0):
+    d = ImageDraw.Draw(layer)
+    n = len(pts) - 1
+    for i in range(n):
+        a = alpha0 + (alpha1 - alpha0) * i / max(n - 1, 1)
+        d.line([(pts[i][0] * S, pts[i][1] * S), (pts[i + 1][0] * S, pts[i + 1][1] * S)],
+               fill=color + (int(a),), width=max(1, int(width * S)))
+
+
+def dot(layer, p, r, color, alpha=255, ring=False):
+    d = ImageDraw.Draw(layer)
+    x, y = p[0] * S, p[1] * S
+    if ring:
+        d.ellipse([x - r * S, y - r * S, x + r * S, y + r * S], outline=color + (alpha,), width=S)
+    else:
+        d.ellipse([x - r * S, y - r * S, x + r * S, y + r * S], fill=color + (alpha,))
+
+
+def text(layer, xy, s, f, color, alpha=255, track=0.0, anchor="la"):
+    d = ImageDraw.Draw(layer)
+    x, y = xy[0] * S, xy[1] * S
+    if not track:
+        d.text((x, y), s, font=f, fill=color + (alpha,), anchor=anchor)
+        return
+    if anchor[0] == "r":
+        x -= sum(f.getlength(c) + track * S for c in s) - track * S
+    for c in s:
+        d.text((x, y), c, font=f, fill=color + (alpha,), anchor="l" + anchor[1])
+        x += f.getlength(c) + track * S
+
+
+# ---------------------------------------------------------------- mosaic portraits
+def silhouette(seed):
+    """Generic abstract head-and-shoulders on a 64px canvas, then 8x8 block-averaged."""
+    rnd = random.Random(seed)
+    im = Image.new("L", (64, 64), 40)
+    d = ImageDraw.Draw(im)
+    for y in range(64):                                  # soft backdrop
+        d.line([(0, y), (64, y)], fill=34 + int(26 * y / 64))
+    cx = 32 + rnd.choice([-1, 0, 1])
+    d.ellipse([cx - 22, 40, cx + 22, 96], fill=118)      # shoulders
+    d.rectangle([cx - 5, 30, cx + 5, 46], fill=150)      # neck
+    hw, hh = 12 + rnd.randint(0, 2), 15 + rnd.randint(0, 2)
+    d.ellipse([cx - hw, 12, cx + hw, 12 + 2 * hh], fill=176)   # head
+    hair = rnd.choice(["cap", "side", "none", "tall"])
+    if hair == "cap":
+        d.pieslice([cx - hw - 1, 10, cx + hw + 1, 12 + 2 * hh - 6], 180, 360, fill=78)
+    elif hair == "side":
+        d.pieslice([cx - hw - 2, 9, cx + hw + 1, 12 + 2 * hh - 8], 170, 330, fill=70)
+    elif hair == "tall":
+        d.pieslice([cx - hw - 1, 6, cx + hw + 1, 12 + 2 * hh - 10], 180, 360, fill=66)
+    small = im.resize((8, 8), Image.BOX)                 # 8x8 mosaic
+    px = small.load()
+    for y in range(8):
+        for x in range(8):
+            px[x, y] = max(0, min(255, px[x, y] + rnd.randint(-9, 9)))
+    return small
+
+
+def portrait(seed, size):
+    g = silhouette(seed)
+    lo, hi = (12, 18, 26), (190, 202, 214)
+    im = Image.new("RGB", (8, 8))
+    for y in range(8):
+        for x in range(8):
+            im.putpixel((x, y), lerp(lo, hi, g.getpixel((x, y)) / 200))
+    return im.resize((int(size * S), int(size * S)), Image.NEAREST)
+
+
+# ---------------------------------------------------------------- cards
+CARDS = {
+    "dprk": dict(id="SUBJ-0417", claimed="Seoul, KR · Backend Eng.",
+                 obs=["login TZ UTC+8", "payee ≠ account holder"], seed=7),
+    "cn":   dict(id="SUBJ-0263", claimed="Austin, US · Full-stack",
+                 obs=["remote desktop on call", "resume text reused"], seed=21),
+    "ru":   dict(id="SUBJ-0391", claimed="Berlin, DE · DevOps",
+                 obs=["ID check by third party", "VPN exit ≠ claimed city"], seed=12),
 }
 
 
-def mix(a: tuple[int, int, int], b: tuple[int, int, int], t: float) -> tuple[int, int, int]:
-    return tuple(int(round(a[i] + (b[i] - a[i]) * t)) for i in range(3))
+def card(layer, x, y, c, w=226):
+    """small dossier card at top-left (x,y); returns (w,h)."""
+    f9 = font("IBMPlexMono-Regular.ttf", 9)
+    f9m = font("IBMPlexMono-Medium.ttf", 9)
+    h = 78
+    d = ImageDraw.Draw(layer)
+    d.rectangle([x * S, y * S, (x + w) * S, (y + h) * S], fill=(12, 17, 24, 232),
+                outline=FAINT + (255,), width=S)
+    d.line([(x * S, y * S), ((x + 14) * S, y * S)], fill=ACC + (255,), width=2 * S)
+    text(layer, (x + 8, y + 6), c["id"], f9, DIM, track=0.4)
+    text(layer, (x + w - 8, y + 6), "UNVERIFIED", f9m, ACC, track=0.4, anchor="ra")
+    d.line([((x + 8) * S, (y + 19) * S), ((x + w - 8) * S, (y + 19) * S)], fill=BORDER + (255,), width=S)
+    layer.paste(portrait(c["seed"], 40), (int((x + 8) * S), int((y + 27) * S)))
+    d.rectangle([(x + 8) * S, (y + 27) * S, (x + 8 + 40) * S, (y + 27 + 40) * S],
+                outline=FAINT + (255,), width=S)
+    tx = x + 58
+    rows = [("CLAIMED", c["claimed"], TXT), ("OBSERVED", c["obs"][0], TXT),
+            ("", c["obs"][1], TXT), ("STATUS", "REVIEW", ACC)]
+    ry = y + 25
+    for lab, val, col in rows:
+        if lab:
+            text(layer, (tx, ry), lab, f9, DIM, track=0.2)
+        text(layer, (tx + 52, ry), val, f9m if col == ACC else f9, col)
+        ry += 11.5
+    return w, h
 
 
-def load_font(kind: str, size: int) -> ImageFont.FreeTypeFont:
-    for path in FONT_CANDIDATES[kind]:
-        if Path(path).is_file():
-            return ImageFont.truetype(path, size=size)
-    raise SystemExit(f"no font for {kind}; looked in {FONT_CANDIDATES[kind]}")
+# ---------------------------------------------------------------- scene
+def load_geo():
+    cs = json.load(open(os.path.join(DATA, "ne_50m_admin_0_countries.geojson")))["features"]
+    land = json.load(open(os.path.join(DATA, "ne_50m_land.geojson")))["features"]
+    pp = json.load(open(os.path.join(DATA, "ne_50m_populated_places_simple.geojson")))["features"]
+    return cs, land, pp
 
 
-def _brush(mask: np.ndarray, x: np.ndarray, y: np.ndarray) -> None:
-    """One broken horizontal stroke, faint enough to read as a dry brush."""
-    steps = 64
-    ts = np.linspace(0.0, 1.0, steps)
-    xs = 780 + 430 * ts + np.sin(ts * np.pi) * 16
-    ys = 168 + 70 * ts + np.sin(ts * np.pi * 2.0) * 8
-    pressure = np.sin(ts * np.pi) ** 0.65
-    pressure[(ts > 0.38) & (ts < 0.47)] *= 0.05
-    pressure[(ts > 0.70) & (ts < 0.77)] *= 0.15
-    acc = np.zeros_like(mask)
-    for i in range(steps):
-        p = float(pressure[i])
-        if p < 0.05:
+CITIES = {  # name: (lon, lat)  -- gazetteer coordinates
+    "Pyongyang": (125.75, 39.02), "Seoul": (126.98, 37.57), "Busan": (129.07, 35.18),
+    "Shenyang": (123.43, 41.80), "Dandong": (124.39, 40.12), "Beijing": (116.41, 39.90),
+    "Vladivostok": (131.89, 43.12), "Tokyo": (139.69, 35.69), "Harbin": (126.64, 45.76),
+    "Khabarovsk": (135.08, 48.48), "Shanghai": (121.47, 31.23), "Osaka": (135.50, 34.69),
+    "Changchun": (125.32, 43.82), "Ulaanbaatar": (106.92, 47.92), "Dalian": (121.62, 38.91),
+    "Wonsan": (127.45, 39.15), "Chongjin": (129.77, 41.79), "Tianjin": (117.2, 39.12),
+    "Qingdao": (120.38, 36.07), "Sapporo": (141.35, 43.06),
+}
+
+
+def render(variant):
+    cs, land, pp = load_geo()
+    if variant == "a":      # centred peninsula, cards to the right
+        proj = make_proj(127.0, 38.0, 33.0, (600, 340))
+    else:                   # peninsula left, arcs fan to the right
+        proj = make_proj(127.0, 38.0, 37.0, (300, 370))
+
+    # --- graticule + land
+    base = Image.new("RGBA", (W * S, H * S), BG + (255,))
+    d = ImageDraw.Draw(base)
+    for lon in range(60, 200, 10):
+        pts = [proj(lon, la / 2) for la in range(20, 150)]
+        d.line([(x * S, y * S) for x, y in pts], fill=GRAT + (255,), width=S)
+    for lat in range(10, 80, 10):
+        pts = [proj(lo / 2, lat) for lo in range(120, 360)]
+        d.line([(x * S, y * S) for x, y in pts], fill=GRAT + (255,), width=S)
+
+    def inview(ring):
+        xs = [proj(p[0], p[1]) for p in ring[::max(1, len(ring) // 40)]]
+        return any(-200 < x < W + 200 and -200 < y < H + 200 for x, y in xs)
+
+    for f in land:
+        for i, r in rings(f["geometry"]):
+            if inview(r):
+                d.polygon([(proj(x, y)[0] * S, proj(x, y)[1] * S) for x, y in r], fill=LAND + (255,))
+    for f in cs:
+        for i, r in rings(f["geometry"]):
+            if inview(r):
+                d.line([(proj(x, y)[0] * S, proj(x, y)[1] * S) for x, y in r], fill=BORDER + (255,), width=S)
+    for f in land:
+        for i, r in rings(f["geometry"]):
+            if inview(r):
+                d.line([(proj(x, y)[0] * S, proj(x, y)[1] * S) for x, y in r], fill=COAST + (255,), width=S)
+
+    L = Image.new("RGBA", (W * S, H * S), (0, 0, 0, 0))
+
+    # --- country labels
+    flab = font("IBMPlexMono-Regular.ttf", 9)
+    labels = [("CHINA", (113.5, 38.0)), ("RUSSIA", (131.5, 49.5)), ("MONGOLIA", (106.5, 46.2)),
+              ("NORTH KOREA", (127.3, 40.15)), ("SOUTH KOREA", (127.9, 36.2)), ("JAPAN", (137.2, 37.6))]
+    for s, (lo, la) in labels:
+        x, y = proj(lo, la)
+        text(L, (x, y), s, flab, FAINT if s not in ("NORTH KOREA", "SOUTH KOREA") else DIM,
+             track=1.6, anchor="ma")
+
+    # --- background nodes (large cities in view, from Natural Earth places)
+    pts = []
+    for f in pp:
+        pr = f["properties"]
+        if pr["pop_max"] and pr["pop_max"] > 1_500_000:
+            lo, la = pr["longitude"], pr["latitude"]
+            x, y = proj(lo, la)
+            if 20 < x < W - 20 and 20 < y < H - 20:
+                pts.append((x, y))
+    for p in pts:
+        dot(L, p, 1.2, DIM, 120)
+
+    # --- network
+    P = {k: proj(*v) for k, v in CITIES.items()}
+    hub = P["Seoul"]
+    # faint mesh between neighbouring named cities
+    mesh = [("Pyongyang", "Dandong"), ("Dandong", "Shenyang"), ("Shenyang", "Beijing"),
+            ("Shenyang", "Changchun"), ("Changchun", "Harbin"), ("Pyongyang", "Wonsan"),
+            ("Wonsan", "Chongjin"), ("Chongjin", "Vladivostok"), ("Vladivostok", "Khabarovsk"),
+            ("Dalian", "Qingdao"), ("Qingdao", "Shanghai"), ("Busan", "Osaka"), ("Osaka", "Tokyo"),
+            ("Tokyo", "Sapporo"), ("Beijing", "Tianjin"), ("Dandong", "Dalian")]
+    for a, b in mesh:
+        stroke(L, [P[a], P[b]], FAINT, 150, 150, 1)
+    # accent arcs from the peninsula to cities
+    spokes = ["Pyongyang", "Shenyang", "Dandong", "Beijing", "Vladivostok", "Tokyo", "Harbin",
+              "Shanghai", "Khabarovsk", "Osaka", "Ulaanbaatar", "Dalian"]
+    for k in spokes:
+        a = P["Pyongyang"] if k in ("Shenyang", "Dandong", "Beijing", "Harbin", "Dalian", "Ulaanbaatar") else hub
+        if k in ("Vladivostok", "Khabarovsk"):
+            a = P["Pyongyang"]
+        stroke(L, arc(a, P[k], 0.16), ACC, 150, 70, 1)
+    # arcs leaving the frame toward remote employers
+    exits = {
+        "a": [((-10, 150), "→ EU"), ((-10, 330), "← MOSCOW"), ((1290, 230), "→ US WEST"),
+              ((1290, 470), "→ US EAST"), ((760, 650), "→ SEA"), ((1290, 90), "→ CA")],
+        "b": [((-10, 110), "← EU"), ((1290, 130), "→ US WEST"), ((1290, 300), "→ US EAST"),
+              ((1290, 470), "→ UK/EU"), ((700, 650), "→ SEA"), ((-10, 300), "← MOSCOW")],
+    }[variant]
+    src_for = {0: "Beijing", 1: "Ulaanbaatar", 2: "Tokyo", 3: "Tokyo", 4: "Shanghai", 5: "Khabarovsk"}
+    flb = font("IBMPlexMono-Regular.ttf", 8.5)
+    for i, ((ex, ey), lab) in enumerate(exits):
+        s = P[src_for[i]]
+        pts_ = arc(s, (ex, ey), 0.12, 80)
+        stroke(L, pts_, ACC, 120, 15, 1)
+        inside = [q for q in pts_ if 34 < q[0] < W - 34 and 26 < q[1] < H - 26]
+        if len(inside) < 5:
             continue
-        rx = 26.0 * (0.4 + 0.8 * p)
-        ry = max(2.5, rx * 0.38)
-        acc += np.exp(-((((x - xs[i]) / rx) ** 2) + (((y - ys[i]) / ry) ** 2))) * p
-    mask += np.clip(acc / 5.5, 0.0, 1.0) * 0.16
-
-
-def ink_alpha(rng: np.random.Generator) -> np.ndarray:
-    """Wine wash and a dry brush on the right. The type sits on flat black."""
-    y, x = np.mgrid[0:HEIGHT, 0:WIDTH]
-    x = x.astype(np.float32)
-    y = y.astype(np.float32)
-    mask = np.zeros((HEIGHT, WIDTH), dtype=np.float32)
-
-    blooms = (
-        (1020, 210, 340, 200, 0.56, 2.4),
-        (900, 470, 210, 130, 0.32, 5.1),
-        (1188, 96, 170, 120, 0.24, 1.2),
-    )
-    for cx, cy, rx, ry, amp, phase in blooms:
-        nx = (x - cx) / rx
-        ny = (y - cy) / ry
-        ang = np.arctan2(ny, nx)
-        wobble = 1.0 + 0.20 * np.sin(2.6 * ang + phase) + 0.09 * np.sin(5.2 * ang - phase)
-        r2 = (nx / wobble) ** 2 + (ny / wobble) ** 2
-        mask += np.exp(-r2 * 1.45) * amp
-
-    _brush(mask, x, y)
-
-    noise = rng.random((HEIGHT // 8, WIDTH // 8), dtype=np.float32)
-    grain = Image.fromarray((noise * 255).astype(np.uint8), mode="L")
-    grain = grain.resize((WIDTH, HEIGHT), Image.Resampling.BICUBIC)
-    grain = grain.filter(ImageFilter.GaussianBlur(radius=5))
-    n = np.asarray(grain).astype(np.float32) / 255.0
-    mask *= 0.82 + 0.18 * n
-
-    # Mottled rim, like ink bleeding into paper. The middle of the wash stays quiet.
-    rim_src = rng.random((HEIGHT // 5, WIDTH // 5), dtype=np.float32)
-    rim = Image.fromarray((rim_src * 255).astype(np.uint8), mode="L")
-    rim = rim.resize((WIDTH, HEIGHT), Image.Resampling.BICUBIC)
-    rim = rim.filter(ImageFilter.GaussianBlur(radius=1.4))
-    hn = np.asarray(rim).astype(np.float32) / 255.0
-    edge = np.clip(mask * 3.2, 0.0, 1.0) * (1.0 - np.clip((mask - 0.12) * 2.4, 0.0, 1.0))
-    mask *= np.clip(1.0 - edge * (hn - 0.5) * 0.85, 0.35, 1.25)
-
-    mist = np.exp(-((y - 300.0) / 190.0) ** 2) * np.clip((x - 720.0) / 380.0, 0.0, 1.0)
-    mask += mist * 0.045
-
-    fade = np.clip((x - 720.0) / 160.0, 0.0, 1.0)
-    return np.clip(mask * fade, 0.0, 1.0)
-
-
-def paint_ground(rng: np.random.Generator) -> Image.Image:
-    alpha = ink_alpha(rng)
-    img = np.empty((HEIGHT, WIDTH, 3), dtype=np.float32)
-    img[:] = BG
-    wine = np.array(WINE, dtype=np.float32)
-    a = (alpha * 0.88)[..., None]
-    img = img * (1.0 - a) + wine * a
-
-    # A whisper of warm gray in the wash, so the stain is not a flat fill.
-    y, x = np.mgrid[0:HEIGHT, 0:WIDTH]
-    fog = np.exp(-((y - 240.0) / 200.0) ** 2) * np.exp(-((x - 1040.0) / 280.0) ** 2)
-    fog = (fog * 0.045).astype(np.float32)
-    ink = np.array(INK, dtype=np.float32)
-    img = img * (1.0 - fog[..., None]) + ink * fog[..., None]
-
-    # Fine grain only where there is wash, so the flat black still compresses.
-    grain = rng.normal(0.0, 1.15, size=(HEIGHT, WIDTH)).astype(np.float32) * np.clip(alpha * 1.4, 0.0, 1.0)
-    img = np.clip(img + grain[..., None], 0, 255)
-    return Image.fromarray(img.astype(np.uint8), mode="RGB")
-
-
-def paint_graph(base: Image.Image) -> Image.Image:
-    """Thin topology, drawn at 2x so the lines stay smooth when scaled down."""
-    scale = 2
-    layer = Image.new("RGBA", (WIDTH * scale, HEIGHT * scale), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(layer)
-    line = mix(WINE, INK, 0.48)
-    line_dim = mix(WINE, INK, 0.30)
-    node = mix(WINE, INK, 0.62)
-    accent = mix(WINE, INK, 0.70)
-
-    def p(pt: tuple[float, float]) -> tuple[float, float]:
-        return (pt[0] * scale, pt[1] * scale)
-
-    for i, j in EDGES:
-        a = NODES[i]
-        b = NODES[j]
-        span = ((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2) ** 0.5
-        color = line if span < 230 else line_dim
-        draw.line([p(a), p(b)], fill=(*color, 150), width=2)
-
-    for idx, (x, y) in enumerate(NODES):
-        isolated = idx >= 11
-        radius = 2.2 if isolated else (4.6 if idx in ACCENT_NODES else 3.1)
-        r = radius * scale
-        cx, cy = p((x, y))
-        fill = (*accent, 210) if idx in ACCENT_NODES else (*node, 150 if isolated else 185)
-        draw.ellipse((cx - r, cy - r, cx + r, cy + r), fill=fill)
-
-    small = layer.resize((WIDTH, HEIGHT), Image.Resampling.LANCZOS)
-    return Image.alpha_composite(base.convert("RGBA"), small).convert("RGB")
-
-
-def ink_bounds(
-    text: str,
-    font: ImageFont.FreeTypeFont,
-    tracking: float,
-) -> tuple[float, float, float, float]:
-    """Bounds relative to a baseline at y=0 and a left origin at x=0."""
-    cursor = 0.0
-    left = top = right = bottom = 0.0
-    for i, ch in enumerate(text):
-        bbox = font.getbbox(ch, anchor="ls")
-        gl, gt = cursor + bbox[0], float(bbox[1])
-        gr, gb = cursor + bbox[2], float(bbox[3])
-        if i == 0:
-            left, top, right, bottom = gl, gt, gr, gb
+        q = inside[-1]
+        dot(L, q, 1.6, ACC, 200)
+        if q[0] >= W - 120:
+            text(L, (q[0] - 8, q[1] - 5), lab, flb, FAINT, track=0.8, anchor="ra")
+        elif q[0] <= 36:
+            text(L, (q[0] + 8, q[1] - 5), lab, flb, FAINT, track=0.8, anchor="la")
         else:
-            left, top = min(left, gl), min(top, gt)
-            right, bottom = max(right, gr), max(bottom, gb)
-        cursor += font.getlength(ch) + tracking
-    return left, top, right, bottom
+            text(L, (q[0], q[1] - 15), lab, flb, FAINT, track=0.8, anchor="ma")
+
+    # --- nodes
+    for k, p in P.items():
+        if k in ("Seoul", "Pyongyang"):
+            continue
+        dot(L, p, 2.0, TXT, 235)
+    for k in ("Pyongyang", "Seoul"):
+        dot(L, P[k], 5.5, ACC, 70, ring=True)
+        dot(L, P[k], 2.8, ACC, 255)
+    fcity = font("IBMPlexMono-Regular.ttf", 8.5)
+    for k, (dx, dy, anc) in {"Shenyang": (-6, -12, "ra"), "Dandong": (-6, 4, "ra"),
+                             "Vladivostok": (7, -4, "la"), "Beijing": (-6, -12, "ra"),
+                             "Tokyo": (6, 3, "la"), "Pyongyang": (-8, 3, "ra"), "Wonsan": (7, -11, "la"),
+                             "Seoul": (-8, -2, "ra")}.items():
+        text(L, (P[k][0] + dx, P[k][1] + dy), k.upper(), fcity, DIM, track=0.6, anchor=anc)
+
+    # --- cards + leader lines
+    spots = {"a": {"ru": (948, 40), "cn": (948, 148), "dprk": (948, 256)},
+             "b": {"ru": (850, 56), "cn": (930, 168), "dprk": (850, 280)}}[variant]
+    anchor_node = {"dprk": "Wonsan", "cn": "Shenyang", "ru": "Vladivostok"}
+    CW, CH = 226, 78
+    for key, (cx, cy) in spots.items():
+        n = P[anchor_node[key]]
+        # leader: from node to nearest card edge midpoint, elbow
+        ex = cx if n[0] < cx else cx + CW
+        ey = cy + CH / 2
+        dy = ey - n[1]
+        sgn = 1 if ex > n[0] else -1
+        kx = n[0] + sgn * abs(dy)                            # 45-degree elbow, then horizontal
+        if (kx - ex) * sgn < -12:
+            stroke(L, [n, (kx, ey), (ex, ey)], TXT, 95, 95, 1)
+        else:
+            stroke(L, [n, (ex, ey)], TXT, 95, 95, 1)
+        dot(L, n, 3.6, ACC, 255, ring=True)
+        dot(L, n, 1.6, ACC, 255)
+    for key, (cx, cy) in spots.items():
+        card(L, cx, cy, CARDS[key], CW)
+
+    # --- title scrim + title block
+    t_xy = (48, 470) if variant == "a" else (48, 44)
+    # soft local scrim behind the title block only
+    m = Image.new("L", (W * S, H * S), 0)
+    cy = t_xy[1] + 62
+    ImageDraw.Draw(m).ellipse([-120 * S, (cy - 120) * S, 520 * S, (cy + 120) * S], fill=170)
+    m = m.filter(ImageFilter.GaussianBlur(70 * S))
+    scrim = Image.new("RGBA", (W * S, H * S), BG + (0,))
+    scrim.putalpha(m)
+    final = Image.alpha_composite(base, L)
+    final = Image.alpha_composite(final, scrim)
+    T = Image.new("RGBA", (W * S, H * S), (0, 0, 0, 0))
+    fw = font("Inter-Variable.ttf", 46, 650)
+    fko = ImageFont.truetype(os.path.join(FONTS, "NotoSansKR-amhaeng-subset.otf"), 22 * S)
+    ftag = font("Inter-Variable.ttf", 17, 400)
+    fsm = font("IBMPlexMono-Regular.ttf", 10.5)
+    x, y = t_xy
+    text(T, (x, y), "amhaeng", fw, (238, 242, 246))
+    wd = fw.getlength("amhaeng") / S
+    ImageDraw.Draw(T).text(((x + wd + 10) * S, (y + 30) * S), "암행", font=fko, fill=DIM + (255,), anchor="ls")
+    ImageDraw.Draw(T).rectangle([x * S, (y + 66) * S, (x + 22) * S, (y + 67.5) * S], fill=ACC + (255,))
+    text(T, (x, y + 78), "Verify the claim, not the accent.", ftag, TXT)
+    text(T, (x, y + 106), "Open-source MCP server  ·  ASADAL Intelligence", fsm, DIM, track=0.3)
+    final = Image.alpha_composite(final, T).convert("RGB")
+    return final.resize((W, H), Image.LANCZOS)
 
 
-def draw_tracked(
-    draw: ImageDraw.ImageDraw,
-    x: float,
-    baseline: float,
-    text: str,
-    font: ImageFont.FreeTypeFont,
-    fill: tuple[int, int, int],
-    tracking: float,
-) -> tuple[float, float, float, float]:
-    cursor = x
-    for ch in text:
-        draw.text((cursor, baseline), ch, font=font, fill=fill, anchor="ls")
-        cursor += font.getlength(ch) + tracking
-    gl, gt, gr, gb = ink_bounds(text, font, tracking)
-    return x + gl, baseline + gt, x + gr, baseline + gb
-
-
-def paint_text(img: Image.Image) -> tuple[Image.Image, tuple[float, float, float, float]]:
-    draw = ImageDraw.Draw(img)
-    kicker_font = load_font("sans", 16)
-    title_font = load_font("serif", 108)
-    tag_font = load_font("serif-italic", 30)
-    cmd_font = load_font("mono", 16)
-
-    kicker = "ASADAL Intelligence"
-    title = "amhaeng"
-    tag = "Verify the claim, not the accent."
-    cmd = "uvx amhaeng"
-
-    k_box = ink_bounds(kicker, kicker_font, 1.8)
-    t_box = ink_bounds(title, title_font, 0.6)
-    g_box = ink_bounds(tag, tag_font, 0.15)
-    c_box = ink_bounds(cmd, cmd_font, 0.3)
-
-    gap_kicker = 20
-    gap_rule = 18
-    rule_h = 2
-    gap_tag = 18
-    gap_cmd = 30
-    block_h = (
-        (k_box[3] - k_box[1])
-        + gap_kicker
-        + (t_box[3] - t_box[1])
-        + gap_rule
-        + rule_h
-        + gap_tag
-        + (g_box[3] - g_box[1])
-        + gap_cmd
-        + (c_box[3] - c_box[1])
-    )
-    top = max(float(PADDING), (HEIGHT - block_h) / 2 - 8)
-    x = 88.0
-
-    kicker_baseline = top - k_box[1]
-    title_baseline = kicker_baseline + k_box[3] + gap_kicker - t_box[1]
-    rule_top = title_baseline + t_box[3] + gap_rule
-    tag_baseline = rule_top + rule_h + gap_tag - g_box[1]
-    cmd_baseline = tag_baseline + g_box[3] + gap_cmd - c_box[1]
-
-    quiet = mix(BG, INK, 0.74)
-    rose = mix(WINE, INK, 0.58)
-    boxes = [
-        draw_tracked(draw, x, kicker_baseline, kicker, kicker_font, quiet, 1.8),
-        draw_tracked(draw, x, title_baseline, title, title_font, INK, 0.6),
-    ]
-    draw.rectangle((x, rule_top, x + 52, rule_top + rule_h), fill=rose)
-    boxes.append((x, rule_top, x + 52, rule_top + rule_h))
-    boxes.append(draw_tracked(draw, x, tag_baseline, tag, tag_font, INK, 0.15))
-    boxes.append(draw_tracked(draw, x, cmd_baseline, cmd, cmd_font, rose, 0.3))
-
-    left = min(b[0] for b in boxes)
-    ink_top = min(b[1] for b in boxes)
-    right = max(b[2] for b in boxes)
-    bottom = max(b[3] for b in boxes)
-    return img, (left, ink_top, right, bottom)
-
-
-def assert_frame(box: tuple[float, float, float, float]) -> None:
-    left, top, right, bottom = box
-    if left < 40 or top < 40 or right > WIDTH - 40 or bottom > HEIGHT - 40:
-        raise SystemExit(f"text leaves the 40px safe area: {box}")
-    for x, y in NODES:
-        if x < 40 or y < 40 or x > WIDTH - 40 or y > HEIGHT - 40:
-            raise SystemExit(f"node leaves the 40px safe area: {(x, y)}")
-    if right > 760:
-        raise SystemExit(f"text collides with the graph: right edge {right}")
-
-
-def main() -> None:
-    rng = np.random.default_rng(SEED)
-    img = paint_ground(rng)
-    img = paint_graph(img)
-    img, box = paint_text(img)
-    assert_frame(box)
-    if img.size != (WIDTH, HEIGHT):
-        raise SystemExit(f"unexpected size {img.size}")
-    OUT.parent.mkdir(parents=True, exist_ok=True)
-    img.save(OUT, format="PNG", optimize=True)
-    size = OUT.stat().st_size
-    if size >= 1_000_000:
-        raise SystemExit(f"{OUT} is {size} bytes, over the 1 MB limit")
-    print(f"wrote {OUT} {WIDTH}x{HEIGHT} {size} bytes text_box={tuple(round(v, 1) for v in box)}")
+def optimise(src, dst, colors=48):
+    tmp = dst + ".tmp.png"
+    shutil.copy(src, tmp)
+    pq = shutil.which("pngquant") or os.path.join(HERE, ".venv/bin/pngquant")
+    if os.path.exists(pq):
+        subprocess.run([pq, "--force", "--quality=70-95", "--speed", "1", str(colors),
+                        "--output", dst, tmp], check=True)
+    else:
+        Image.open(tmp).quantize(colors, dither=Image.NONE).save(dst, optimize=True)
+    ox = shutil.which("oxipng")
+    if ox:
+        subprocess.run([ox, "-o", "4", "--strip", "all", dst], check=False)
+    os.remove(tmp)
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    fetch_data()
+    which = sys.argv[1] if len(sys.argv) > 1 else "a"
+    for v in ("a", "b"):
+        if which in (v, "all"):
+            raw = os.path.join(HERE, "cache", f"_raw_v2{v}.png")
+            os.makedirs(os.path.dirname(raw), exist_ok=True)
+            render(v).save(raw)
+            out = PREVIEW if v == CHOSEN else os.path.join(HERE, "cache", f"social-preview-v2{v}.png")
+            optimise(raw, out)
+            os.remove(raw)
+            print(out, os.path.getsize(out))

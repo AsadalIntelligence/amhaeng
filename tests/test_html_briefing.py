@@ -8,7 +8,7 @@ from pathlib import Path
 
 from mcp.server.elicitation import AcceptedElicitation, DeclinedElicitation
 
-from detectors.html_briefing import SHARE_EN, SHARE_KO, BriefingLanguageChoice, generate_briefing
+from detectors.html_briefing import SHARE_KO, BriefingLanguageChoice, generate_briefing
 from detectors.victim_circumstance import NOTICE_EN, NOTICE_KO
 from server import amhaeng_generate_briefing
 
@@ -98,10 +98,10 @@ def test_high_score_briefing_is_local_and_unredacted(tmp_path: Path):
     assert "Initech Global" in page
     assert "riley@example.com" in page
     assert "s***@" not in page
-    assert SHARE_EN in page
+    assert "Reported cases help improve detection" in page
     assert SHARE_KO not in page
     assert "mailto:asadalintelligence@gmail.com?subject=" in page
-    assert page.count("asadalintelligence@gmail.com") >= 2
+    assert page.count("asadalintelligence@gmail.com") >= 1
     assert "1 inconsistency · P1 verification required" in page
     assert "불일치 1건" not in page
     assert "state-linked IT worker" not in page
@@ -109,10 +109,16 @@ def test_high_score_briefing_is_local_and_unredacted(tmp_path: Path):
     assert "Asked for a pay method other than ordinary payroll" in page
     assert "payment_rail_request" not in page
     assert "https://" not in page
-    assert "Why the score changed" in page
+    assert "Why the score changed" not in page
+    assert "Points" not in page
+    assert "Added points" not in page
     assert "payment request (account)" in page
-    assert "18" in page
-    assert "Ask whether ordinary payroll is acceptable." in page
+    assert "Ask whether ordinary payroll is acceptable" in page
+    assert "Report a case" in page
+    assert "Stand with Asadal" not in page
+    assert "권위주의" not in page
+    assert "mailto:asadalintelligence@gmail.com?subject=" in page
+    assert "CASE-82" not in page.split("mailto:", 1)[1].split('"', 1)[0]
     assert 'fill="#58111A"' in page
     assert "<svg" in page
     marker_angle = page.index("《》")
@@ -165,7 +171,8 @@ def test_low_score_has_watch_items_and_no_appeal(tmp_path: Path):
     assert "None observed." in page
     assert "0 inconsistencies · P3 verification required" in page
     assert "확인된 불일치 없음" not in page
-    assert json.loads(json.dumps(written["watch_items"]))["title_ko"] == "눈여겨볼 사항"
+    assert written["watch_items"]["title"] == "Items of note"
+    assert "title_ko" not in written["watch_items"]
 
 
 def test_missing_language_asks_and_writes_nothing(tmp_path: Path):
@@ -251,5 +258,5 @@ def test_elicit_accept_writes_and_decline_does_not(tmp_path: Path):
 def test_outside_allowlist_does_not_write(tmp_path: Path):
     denied = generate_briefing("/etc/amhaeng-briefing.html", result=_result(10), language="en")
     assert denied["status"] == "error"
-    assert denied["watch_items"]["title_ko"] == "눈여겨볼 사항"
+    assert denied["watch_items"]["title"] == "Items of note"
     assert not Path("/etc/amhaeng-briefing.html").exists()

@@ -1,0 +1,190 @@
+"""Attribute chat lines to the subject. Other speakers are not scored.
+
+Supported shapes: ``Name: text``, ``[time] Name: text``, Slack and Teams
+exports, KakaoTalk exports, and email ``From:`` blocks with ``>`` quotes.
+When several people speak and the subject cannot be named, nothing is scored.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+from typing import Any
+
+_BRACKET = re.compile(
+    r"^\[(?P<ts>[^\]]+)\]\s*(?P<speaker>[^:]{1,80}?)\s*[:：]\s*(?P<body>.*)$"
+)
+_KAKAO = re.compile(
+    r"^\[(?P<speaker>[^\]]{1,80})\]\s*\[(?P<ts>[^\]]+)\]\s*(?P<body>.*)$"
+)
+_NAMED = re.compile(r"^(?P<speaker>[^:\[\]\n]{1,60}?)\s*[:：]\s*(?P<body>.*)$")
+_FROM = re.compile(r"(?i)^from:\s*(?P<speaker>.+?)\s*$")
+_QUOTE = re.compile(r"^>\s?(?P<body>.*)$")
+_SKIP_SPEAKER = re.compile(
+    r"(?i)^(http|https|re|fw|fwd|sent|to|cc|subject|date|on .+ wrote)$"
+)
+
+
+@dataclass
+class Attribution:
+    status: str
+    subject_text: str
+    speakers: list[str] = field(default_factory=list)
+    note_en: str = ""
+    note_ko: str = ""
+    block_scoring: bool = False
+
+    def as_dict(self) -> dict[str, Any]:
+        return {
+            "status": self.status,
+            "speakers": list(self.speakers),
+            "subject_named": self.status == "matched",
+            "scoring_blocked": self.block_scoring,
+            "note_en": self.note_en,
+            "note_ko": self.note_ko,
+        }
+
+
+def attribute_messages(
+    messages: list[dict[str, Any]],
+    *,
+    subject: str = "",
+    raw_text: str = "",
+) -> Attribution:
+    """Keep only the subject's lines.
+
+    A transcript with no speaker labels is read as the subject's own text.
+    Two or more speakers and no usable subject name blocks scoring.
+    """
+    rows = [dict(item) for item in messages if str(item.get("text") or "").strip() or str(item.get("speaker") or "").strip()]
+    if not rows and raw_text.strip():
+        rows = _parse_transcript(raw_text)
+    elif rows and not any(str(item.get("speaker") or "").strip() for item in rows) and raw_text.strip():
+        parsed = _parse_transcript(raw_text)
+        if any(str(item.get("speaker") or "").strip() for item in parsed):
+            rows = parsed
+    speakers = _distinct(str(item.get("speaker") or "") for item in rows)
+    if not speakers:
+        return Attribution(
+            status="unsegmented",
+            subject_text="\n".join(str(item.get("text") or "") for item in rows).strip() or raw_text.strip(),
+            note_en="No speaker labels. The whole text was read as the subject.",
+            note_ko="화자 표기 없음. 전체 글을 대상자 발화로 읽음.",
+        )
+    wanted = subject.strip()
+    if wanted:
+        kept = [item for item in rows if same_speaker(wanted, str(item.get("speaker") or ""))]
+        if not kept:
+            return Attribution(
+                status="subject_absent",
+                subject_text="",
+                speakers=speakers,
+                block_scoring=True,
+                note_en=f"Subject {wanted} was not among the speakers. Nothing was scored.",
+                note_ko=f"대상자 {wanted}가 화자 목록에 없음. 점수 산출 안 함.",
+            )
+        return Attribution(
+            status="matched",
+            subject_text="\n".join(str(item.get("text") or "") for item in kept).strip(),
+            speakers=speakers,
+            note_en=f"Scored only lines from {wanted}.",
+            note_ko=f"{wanted}의 발화만 점수에 반영함.",
+        )
+    if len(speakers) == 1:
+        only = speakers[0]
+        kept = [item for item in rows if str(item.get("speaker") or "") == only]
+        return Attribution(
+            status="single_speaker",
+            subject_text="\n".join(str(item.get("text") or "") for item in kept).strip(),
+            speakers=speakers,
+            note_en=f"One speaker ({only}). Those lines were scored.",
+            note_ko=f"화자 1명({only}). 해당 발화만 점수에 반영함.",
+        )
+    shown = ", ".join(speakers[:8])
+    return Attribution(
+        status="ambiguous",
+        subject_text="",
+        speakers=speakers,
+        block_scoring=True,
+        note_en=(
+            f"Speakers could not be tied to the subject ({shown}). "
+            "Nothing was scored. Name the subject and run the check again."
+        ),
+        note_ko=(
+            f"화자 구분 불가({shown}). 점수 산출 안 함. 대상자 이름을 지정한 뒤 다시 확인 필요."
+        ),
+    )
+
+
+def _parse_transcript(text: str) -> list[dict[str, Any]]:
+    found: list[dict[str, Any]] = []
+    current: dict[str, Any] | None = None
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not line:
+            continue
+        quote = _QUOTE.match(line)
+        if quote and current is not None and str(current.get("speaker") or "") not in {"quoted", ""}:
+            found.append({"ts": "", "speaker": "quoted", "text": quote.group("body"), "at": None, "offset": None})
+            current = found[-1]
+            continue
+        parsed = _labeled(line)
+        if parsed is None:
+            if current is None:
+                current = {"ts": "", "speaker": "", "text": line, "at": None, "offset": None}
+                found.append(current)
+            else:
+                current["text"] = f"{current.get('text') or ''} {line}".strip()
+            continue
+        current = parsed
+        found.append(current)
+    return found
+
+
+def _labeled(line: str) -> dict[str, Any] | None:
+    for pattern in (_KAKAO, _BRACKET, _FROM, _NAMED):
+        match = pattern.match(line)
+        if match is None:
+            continue
+        speaker = " ".join(match.group("speaker").split())
+        if not speaker or _SKIP_SPEAKER.match(speaker):
+            return None
+        if "@" in speaker and " " not in speaker and pattern is not _FROM:
+            return None
+        body = match.groupdict().get("body") or ""
+        return {
+            "ts": match.groupdict().get("ts") or "",
+            "speaker": speaker.strip(" <>"),
+            "text": body.strip(),
+            "at": None,
+            "offset": None,
+        }
+    return None
+
+
+def _distinct(names: Any) -> list[str]:
+    found: list[str] = []
+    seen: set[str] = set()
+    for name in names:
+        token = " ".join(str(name).split())
+        key = token.casefold()
+        if not token or key in seen or key == "quoted":
+            continue
+        seen.add(key)
+        found.append(token)
+    return found
+
+
+def same_speaker(subject: str, speaker: str) -> bool:
+    left = _tokens(subject)
+    right = _tokens(speaker)
+    if not left or not right:
+        return False
+    if left == right or left <= right or right <= left:
+        return True
+    return bool(left & right)
+
+
+def _tokens(value: str) -> set[str]:
+    cleaned = re.sub(r"[<>\"']", " ", value).casefold()
+    return {part for part in re.split(r"[\s,;]+", cleaned) if part and part not in {"the", "a"}}

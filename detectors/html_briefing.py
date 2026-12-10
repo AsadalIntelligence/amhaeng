@@ -13,8 +13,11 @@ from zoneinfo import ZoneInfo
 
 from pydantic import BaseModel, Field
 
+from detectors.actions_view import shape_actions
 from detectors.briefing import _opened_text, full_vetting_report
 from detectors.briefing_labels import domain_for, label_for
+from detectors.missing_sources import missing_sources_block
+from detectors.present import present_result, present_text, resolve_output_language, to_fragment, to_gaejo
 from detectors.path_guard import resolve_allowed
 from detectors.rules_loader import load_rules
 from detectors.defector_possibility import NOTICE_EN as DEFECTOR_EN
@@ -23,20 +26,21 @@ from detectors.victim_circumstance import NOTICE_EN, NOTICE_KO
 
 CONTACT = "asadalintelligence@gmail.com"
 SHARE_KO = (
-    "자유는 지켜보는 자들의 몫입니다.\n"
-    "이 사례에서 확인된 위장과 은닉의 흔적은, 권위주의 정권의 불법 외화벌이와 억압의 그물을 한 칸 더 드러냅니다. "
-    "당신이 공유하는 한 건의 사례가, 다음 피해를 막는 벽이 됩니다.\n"
-    "아사달의 여정에 힘을 보태주세요. [이 사례 공유하기]\n"
-    "(공유 여부는 전적으로 당신의 선택입니다. 전송 전 내용을 확인하고, 당사자 보호를 위해 민감 정보는 가려 주세요.)"
+    "사례 제보\n"
+    "의심 사례 제보는 탐지 정확도 개선에 쓰임\n"
+    "비슷한 정황을 본 경우 제보 부탁함\n"
+    "전송 여부는 사용자 선택임. 보내기 전 내용 확인 필요\n"
+    "이름·연락처 등 민감 정보는 가리고 전송"
 )
 SHARE_EN = (
-    "Freedom belongs to those who keep watch.\n"
-    "The traces of disguise uncovered here expose one more thread in the web of state-backed illicit revenue "
-    "and repression. A single case you share becomes a wall against the next victim.\n"
-    "Stand with Asadal. [Share this case]\n"
-    "(Sharing is entirely your choice. Review the contents before sending, and redact sensitive details "
-    "to protect the individual.)"
+    "Report a case\n"
+    "Reported cases help improve detection\n"
+    "Seen something similar? Let us know\n"
+    "Sending is your choice. Review before you send\n"
+    "Redact names, contact details and other personal data"
 )
+SHARE_BUTTON_KO = "사례 제보하기"
+SHARE_BUTTON_EN = "Report this case"
 _SEOUL = ZoneInfo("Asia/Seoul")
 _STAMP_HOUR = re.compile(r"\[(?:\d{4}-\d{2}-\d{2}T)(\d{2})")
 _DECLARED = re.compile(
@@ -69,13 +73,19 @@ def generate_briefing(
     declared_hours: str = "",
     language: str = "auto",
     request_language: str = "",
+    subject_type: str = "",
 ) -> dict[str, Any]:
     """Write a self-contained HTML file. The caller sends any mail. This function does not.
 
     ``language`` must be ``ko`` or ``en``. ``auto`` or an empty value does not write a file.
     The caller asks the user first. See ``language_confirmation``.
     """
-    if (language or "").strip().casefold() not in {"ko", "en"}:
+    fallback_note = ""
+    raw_language = (language or "").strip()
+    if raw_language and raw_language.casefold() not in {"ko", "en", "auto"}:
+        chosen_early, fallback_note = resolve_output_language(raw_language, request_language, [])
+        language = chosen_early
+    elif raw_language.casefold() not in {"ko", "en"}:
         detected = choose_language("auto", request_language, _detection_texts(
             conversation_text, claimed_location, file_path, linkedin_pdf
         ))
@@ -85,7 +95,7 @@ def generate_briefing(
     try:
         path = resolve_allowed(output_path)
     except PermissionError as exc:
-        return _error(str(exc))
+        return _error(str(exc), language if language in {"ko", "en"} else "en")
     loaded, error = _load_result(
         result,
         result_json,
@@ -97,7 +107,7 @@ def generate_briefing(
         conversation_text=conversation_text,
     )
     if error is not None:
-        return error
+        return _error(str(error.get("detail") or ""), language if language in {"ko", "en"} else "en")
     assert loaded is not None
     inputs = {
         "resume_text": _opened_text(file_path),
@@ -117,6 +127,7 @@ def generate_briefing(
         request_language,
         [conversation_text, inputs["resume_text"], inputs["linkedin_text"], claimed_location],
     )
+    mode = subject_type or str(loaded.get("subject_type") or "candidate")
     page = render_html(
         loaded,
         inputs,
@@ -126,12 +137,15 @@ def generate_briefing(
         rules_hash=rules_hash,
         generated_at=generated,
         language=chosen,
+        subject_type=mode,
+        language_note=fallback_note,
     )
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(page, encoding="utf-8")
     victim = bool((loaded.get("victim_circumstance") or {}).get("present"))
-    share = _high(loaded) and not victim
-    watch = loaded.get("watch_items") or _empty_watch()
+    share = _reportable(loaded) and not victim
+    shown = present_result(loaded, chosen, fallback_note)
+    watch = shown.get("watch_items") or _empty_watch()
     return {
         "engine": "html_briefing",
         "status": "ok",
@@ -146,9 +160,12 @@ def generate_briefing(
         "verification_priority": loaded.get("verification_priority"),
         "victim_circumstance": loaded.get("victim_circumstance") or {"present": False, "scored": False, "weight": 0},
         "language": chosen,
+        "language_note": fallback_note,
         "share_appeal": share,
         "watch_items": watch,
-        "disclaimer": "Lead for human review, not a verdict.",
+        "missing_sources": shown.get("missing_sources") or loaded.get("missing_sources") or {},
+        "recommended_verification_actions": shown.get("recommended_verification_actions") or [],
+        "disclaimer": shown.get("disclaimer") or "A lead for a person to review. Not a verdict.",
         "content_trust": "untrusted_candidate_material",
         "protected_attribute_guard": {
             "nationality_inferred": False,
@@ -170,9 +187,9 @@ def language_confirmation(detected: str) -> dict[str, Any]:
     """Ask which language to use. No file is written."""
     if detected == "ko":
         question_ko = _QUESTION_KO_DETECTED
-        question_en = "This looks like Korean. Generate the briefing in Korean, or another language?"
+        question_en = ""
     else:
-        question_ko = "영어로 보이는데 영어로 브리핑을 만들까요? 다른 언어를 원하시면 알려주세요."
+        question_ko = ""
         question_en = _QUESTION_EN_DETECTED
     return {
         "engine": "html_briefing",
@@ -240,6 +257,8 @@ def render_html(
     rules_hash: str,
     generated_at: str,
     language: str = "en",
+    subject_type: str = "candidate",
+    language_note: str = "",
 ) -> str:
     """Return one-language HTML. Source URLs stay in the JSON, not here."""
     lang = "ko" if language == "ko" else "en"
@@ -249,6 +268,7 @@ def render_html(
     priority = str(result.get("verification_priority") or "P3")
     indicators = list(result.get("matched_indicators") or [])
     count = len(indicators)
+    employee = (subject_type or result.get("subject_type") or "candidate") == "employee"
     if lang == "ko":
         if count == 0:
             classification = f"확인된 불일치 없음 · {priority} 확인 필요"
@@ -256,7 +276,7 @@ def render_html(
             classification = f"불일치 1건 · {priority} 확인 필요"
         else:
             classification = f"불일치 {count}건 · {priority} 확인 필요"
-        title = "검증 브리핑"
+        title = "보안 조사" if employee else "채용 검증"
         mark = "아사달 · 말투가 아니라 주장을 검증함"
         badge = f"확인 우선순위 {priority}"
         case_line = f"사례 {case_id}"
@@ -264,13 +284,14 @@ def render_html(
     else:
         noun = "inconsistency" if count == 1 else "inconsistencies"
         classification = f"{count} {noun} · {priority} verification required"
-        title = "Verification briefing"
+        title = "Security investigation" if employee else "Hiring check"
         mark = "ASADAL · Verify the claim, not the accent"
         badge = f"Verification priority {priority}"
         case_line = f"Case {case_id}"
         low, high = "Low", "High"
     victim = bool((result.get("victim_circumstance") or {}).get("present"))
-    appeal = _appeal_html(result, case_id, classification, lang) if _high(result) and not victim else ""
+    appeal = _appeal_html(result, case_id, classification, lang) if _reportable(result) and not victim else ""
+    note_html = f"<p class=\"note\">{html.escape(language_note)}</p>" if language_note else ""
     protective = _protective_html(lang) if victim else ""
     parts = [
         "<!DOCTYPE html>",
@@ -290,11 +311,12 @@ def render_html(
         "</header>",
         "<main>",
         f'<p class="score">{html.escape(score_text)}<span>/100</span></p>',
-        _score_math_html(result, lang),
         f'<div class="bar" aria-label="{html.escape(low)} {html.escape(high)}">'
         f'<i style="width:{width}%"></i></div>',
         f'<p class="scale"><span>{html.escape(low)}</span><span>{html.escape(high)}</span></p>',
         f'<p class="classification">{html.escape(classification)}</p>',
+        note_html,
+        _missing_html(result, inputs, lang),
         _host_banner(result, lang),
         _defector_html(result, lang),
         _reference_html(result.get("reference_context"), lang),
@@ -303,11 +325,18 @@ def render_html(
         f"<h2>{html.escape('말한 근무 시간과 실제 활동' if lang == 'ko' else 'Declared hours and activity')}</h2>",
         _chart(result, inputs, lang),
         f"<h2>{html.escape('넣은 자료' if lang == 'ko' else 'How much was supplied')}</h2>",
-        _coverage_html(result.get("evidence_coverage"), lang),
+        _coverage_html(result.get("evidence_coverage"), lang, inputs),
         f"<h2>{html.escape('눈여겨볼 사항' if lang == 'ko' else 'Items of note')}</h2>",
         _watch_html(result.get("watch_items"), lang),
         f"<h2>{html.escape('다음에 할 일' if lang == 'ko' else 'Next actions')}</h2>",
-        _actions_html(result.get("recommended_verification_actions") or [], lang),
+        _actions_html(
+            shape_actions(
+                list(result.get("recommended_verification_actions") or []),
+                list(result.get("matched_indicators") or []),
+                subject_type="employee" if employee else "candidate",
+            ),
+            lang,
+        ),
         f"<h2>{html.escape('원문' if lang == 'ko' else 'Supplied text')}</h2>",
         f"<p class=\"note\">{html.escape('넣은 이름과 회사는 그대로 보임.' if lang == 'ko' else 'Names and employers are shown as supplied.')}</p>",
         _inputs_html(inputs, lang),
@@ -362,35 +391,33 @@ def _load_result(
     return None, _error("pass result_json or file_path")
 
 
-def _high(result: dict[str, Any]) -> bool:
-    score = result.get("risk_score")
-    if isinstance(score, int) and score >= 50:
+def _reportable(result: dict[str, Any]) -> bool:
+    if result.get("severity") in {"MEDIUM", "HIGH", "CRITICAL"}:
         return True
-    return result.get("severity") in {"HIGH", "CRITICAL"}
+    score = result.get("risk_score")
+    return isinstance(score, int) and score >= 25
 
 
 def _appeal_html(result: dict[str, Any], case_id: str, classification: str, language: str) -> str:
     from urllib.parse import quote
 
-    lines = [
-        f"Case {case_id}",
-        f"Score {result.get('risk_score')}/100",
-        classification,
-        f"Priority {result.get('verification_priority')}",
-    ]
-    for item in (result.get("matched_indicators") or [])[:8]:
-        lines.append(f"{label_for(str(item.get('category') or ''), language)}: {item.get('evidence')}")
-    lines.append("Review and redact before sending.")
-    href = (
-        f"mailto:{CONTACT}?subject={quote(f'Asadal case {case_id}')}"
-        f"&body={quote(chr(10).join(lines))}"
-    )
+    if language == "ko":
+        subject = "사례 제보"
+        body = "상황만 적을 것.\n이름, 연락처, 회사명은 가릴 것.\n\n"
+        link = SHARE_BUTTON_KO
+    else:
+        subject = "Report a case"
+        body = "Describe the situation.\nRedact names, contact details, and employer names.\n\n"
+        link = SHARE_BUTTON_EN
+    href = f"mailto:{CONTACT}?subject={quote(subject)}&body={quote(body)}"
     copy = SHARE_KO if language == "ko" else SHARE_EN
-    link = "이 사례 공유하기" if language == "ko" else "Share this case"
     return "\n".join(
         [
             '<section class="appeal" id="share-appeal">',
-            f"<p>{html.escape(copy)}</p>",
+            f"<h2>{html.escape('사례 제보' if language == 'ko' else 'Report a case')}</h2>",
+            "<ul>"
+            + "".join(f"<li>{html.escape(line)}</li>" for line in copy.splitlines()[1:] if line.strip())
+            + "</ul>",
             f'<p><a href="{html.escape(href, quote=True)}">{html.escape(link)}</a></p>',
             f'<p class="email">{html.escape(CONTACT)}</p>',
             _print_button(language),
@@ -426,6 +453,42 @@ def _protective_html(language: str) -> str:
     )
 
 
+def _missing_html(result: dict[str, Any], inputs: dict[str, str], language: str) -> str:
+    block = result.get("missing_sources")
+    if not isinstance(block, dict) or not block.get("items"):
+        sections: dict[str, Any] = {}
+        existing = result.get("sections")
+        if isinstance(existing, dict):
+            sections.update(existing)
+        for key, name in (
+            ("resume_text", "resume"),
+            ("github_username", "github"),
+            ("conversation_text", "conversation"),
+            ("linkedin_text", "linkedin"),
+            ("project_dir", "dependencies"),
+        ):
+            if str(inputs.get(key) or "").strip() and not isinstance(sections.get(name), dict):
+                sections[name] = {"status": "ok"}
+        block = missing_sources_block(sections)
+    items = [item for item in (block.get("items") or []) if isinstance(item, dict)]
+    if not items:
+        return ""
+    if language == "ko":
+        heading = "더 넣을 자료" if block.get("thin") else "아직 없는 자료"
+        prompt = str(block.get("prompt_ko") or "낮은 점수는 통과가 아님. 빠진 자료 추가 필요.")
+    else:
+        heading = "Add more material" if block.get("thin") else "Still missing"
+        prompt = str(block.get("prompt_en") or "A low score is not a clearance. Add the missing materials.")
+    rows = [f"<h2>{html.escape(heading)}</h2>", f"<p>{html.escape(present_text(prompt, language))}</p>", "<ul>"]
+    for item in items:
+        reason = item.get("reason_ko") if language == "ko" else item.get("reason_en")
+        if not reason:
+            reason = item.get("reason") or ""
+        rows.append(f"<li>{html.escape(present_text(str(reason), language))}</li>")
+    rows.append("</ul>")
+    return "\n".join(rows)
+
+
 def _score_math_html(result: dict[str, Any], language: str) -> str:
     raw = result.get("raw_sum")
     adjusted = result.get("adjusted_score")
@@ -458,10 +521,10 @@ def _score_math_html(result: dict[str, Any], language: str) -> str:
 
 def _table(indicators: list[dict[str, Any]], language: str) -> str:
     if language == "ko":
-        heads = ("영역", "무슨 일", "적힌 말", "점수")
+        heads = ("영역", "무슨 일", "적힌 말")
         empty = "확인된 불일치 없음."
     else:
-        heads = ("Area", "What we saw", "Their words", "Points")
+        heads = ("Area", "What we saw", "Their words")
         empty = "No inconsistencies."
     rows = [
         "<table>",
@@ -469,7 +532,7 @@ def _table(indicators: list[dict[str, Any]], language: str) -> str:
         "<tbody>",
     ]
     if not indicators:
-        rows.append(f'<tr><td colspan="4">{html.escape(empty)}</td></tr>')
+        rows.append(f'<tr><td colspan="3">{html.escape(empty)}</td></tr>')
     for item in indicators:
         category = str(item.get("category") or "")
         seen = label_for(category, language)
@@ -484,7 +547,6 @@ def _table(indicators: list[dict[str, Any]], language: str) -> str:
             f"<td>{html.escape(domain_for(category, language))}</td>"
             f"<td>{html.escape(seen)}</td>"
             f"<td>“{html.escape(str(item.get('evidence') or ''))}”</td>"
-            f"<td>{html.escape(str(item.get('weight') if item.get('weight') is not None else ''))}</td>"
             "</tr>"
         )
     rows.append("</tbody></table>")
@@ -518,7 +580,7 @@ def _chart(result: dict[str, Any], inputs: dict[str, str], language: str = "en")
             shapes.append(f'<text x="{x}" y="158" font-size="10" fill="#0B0B0C">{hour}</text>')
     svg = (
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 170" role="img" '
-        'aria-label="Activity by hour">'
+        f'aria-label="{html.escape("시간대별 활동" if language == "ko" else "Activity by hour")}">'
         + "".join(shapes)
         + "</svg>"
     )
@@ -575,9 +637,25 @@ def _declared_set(*blobs: str) -> set[int]:
     return hours
 
 
-def _coverage_html(coverage: Any, language: str) -> str:
+def _coverage_html(coverage: Any, language: str, inputs: dict[str, str] | None = None) -> str:
     if not isinstance(coverage, dict):
-        return "<p>" + html.escape("넣은 자료 정보가 없음." if language == "ko" else "No coverage was recorded.") + "</p>"
+        supplied = []
+        for key, name in (
+            ("resume_text", "resume"),
+            ("github_username", "github"),
+            ("conversation_text", "conversation"),
+            ("linkedin_text", "linkedin"),
+            ("project_dir", "dependencies"),
+        ):
+            if inputs and str(inputs.get(key) or "").strip():
+                supplied.append(name)
+        if not supplied:
+            return "<p>" + html.escape("넣은 자료 정보가 없음." if language == "ko" else "No coverage was recorded.") + "</p>"
+        coverage = {
+            "sources_supplied": supplied,
+            "source_count": len(supplied),
+            "confidence": "low" if len(supplied) <= 1 else "moderate",
+        }
     names = {
         "resume": ("이력서", "résumé"),
         "github": ("깃허브", "GitHub"),
@@ -596,7 +674,8 @@ def _coverage_html(coverage: Any, language: str) -> str:
     count = coverage.get("source_count")
     confidence = str(coverage.get("confidence") or "")
     if language == "ko":
-        line = f"연 자료 {sources}. {count}개. 확신 {confidence}."
+        conf = {"low": "낮음", "moderate": "보통", "higher": "높음"}.get(confidence, confidence)
+        line = f"연 자료 {sources}. {count}개. 확신 {conf}."
         extra = "자료가 많을수록 단서가 두터워짐."
     else:
         line = f"Opened {sources}. Count {count}. Confidence {confidence}."
@@ -647,11 +726,11 @@ def _print_button(language: str) -> str:
 def _host_banner(result: dict[str, Any], language: str) -> str:
     review = result.get("host_review") if isinstance(result.get("host_review"), dict) else {}
     if language == "ko":
-        text = str(review.get("note_ko") or "고정 규칙만 돌았어요. 바꿔 말한 문장은 놓칠 수 있어요. 0점은 통과가 아니에요.")
+        text = str(review.get("note_ko") or "고정 규칙만 적용됨. 표현을 바꾼 문장은 놓칠 수 있음. 0점은 통과가 아님.")
     else:
         text = str(
             review.get("note_en")
-            or "Only fixed rules ran. A paraphrase can be missed. A score of 0 is not a clearance."
+            or "Only fixed rules ran. A reworded sentence can be missed. A score of 0 is not a clearance."
         )
     return f'<p class="note" id="host-review">{html.escape(text)}</p>'
 
@@ -675,26 +754,16 @@ def _to_haeyo(text: str) -> str:
 
 def _actions_html(actions: list[dict[str, Any]], language: str) -> str:
     rows = ["<ul>"]
-    for action in actions[:4]:
-        text = str(action.get(language) or action.get("en") or action.get("ko") or "")
-        text = text.split(".")[0].strip()
+    for action in actions:
         if language == "ko":
-            text = _to_haeyo(text)
+            text = to_gaejo(str(action.get("ko") or action.get("text") or ""))
+        else:
+            text = to_fragment(str(action.get("en") or action.get("text") or ""))
         if text:
-            rows.append(f"<li>{html.escape(text)}.</li>")
-    if language == "ko":
-        extras = [
-            "신분증을 화상으로 보여 주세요.",
-            "본인 명의 급여 기록을 보여 주세요.",
-            "메시지 옆에 기기 시계를 보여 주세요.",
-        ]
-    else:
-        extras = [
-            "Show an identity document on camera.",
-            "Show a payroll record in their own name.",
-            "Show the device clock beside one message.",
-        ]
-    rows.extend(f"<li>{html.escape(line)}</li>" for line in extras)
+            rows.append(f"<li>{html.escape(text)}</li>")
+    if len(rows) == 1:
+        empty = "추가 확인 항목 없음." if language == "ko" else "No further check listed."
+        rows.append(f"<li>{html.escape(empty)}</li>")
     rows.append("</ul>")
     return "\n".join(rows)
 
@@ -772,13 +841,19 @@ def _empty_watch() -> dict[str, Any]:
     }
 
 
-def _error(detail: str) -> dict[str, Any]:
+def _error(detail: str, language: str = "en") -> dict[str, Any]:
+    if language == "ko":
+        watch = {"title": "눈여겨볼 사항", "summary": "관찰된 사항 없음.", "items": []}
+        disclaimer = "사람이 검토할 단서임. 판정 아님."
+    else:
+        watch = {"title": "Items of note", "summary": "None observed.", "items": []}
+        disclaimer = "A lead for a person to review. Not a verdict."
     return {
         "engine": "html_briefing",
         "status": "error",
-        "disclaimer": "Lead for human review, not a verdict.",
+        "disclaimer": disclaimer,
         "detail": detail,
-        "watch_items": _empty_watch(),
+        "watch_items": watch,
         "share_appeal": False,
         "victim_circumstance": {"present": False, "scored": False, "weight": 0, "reasons": []},
     }

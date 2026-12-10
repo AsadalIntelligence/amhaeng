@@ -465,6 +465,9 @@ _BENIGN = [
     ("Ivan Petrov", "London", "backend engineer", 10, "Java", "저희 회사 명의로 계약서를 작성했습니다. 입사는 다음 달이에요."),
     ("Ruth Allen", "Chicago", "analyst", 5, "spreadsheets", "I used PayPal to buy a book. The work laptop is at my desk."),
     ("Tom Nguyen", "Austin, United States", "devops", 6, "Linux", "Let's use Zoom for the standup. The runbook is in the repo."),
+    ("Hana Kim", "Seoul", "백엔드", 4, "Python", "부모님 명의 휴대폰은 집에 두었어요. 업무 폰은 따로 써요."),
+    ("Joon Park", "Seoul", "프론트엔드", 3, "TypeScript", "지인 추천으로 지원했습니다. 이력서는 제가 직접 썼어요."),
+    ("Sora Lee", "Busan", "데이터", 2, "SQL", "밖에서는 테더링으로 노트북을 씁니다. 급여는 본인 계좌로 받아요."),
 ]
 
 

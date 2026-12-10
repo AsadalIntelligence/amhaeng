@@ -6,6 +6,17 @@ amhaeng helps a reviewer check a hiring claim. The scope is disguised state-back
 
 More opened files make stronger evidence. One résumé is low confidence on purpose. The number is not wiped out for that reason, and it is still not a verdict.
 
+Use it two ways. A hiring check reviews an applicant. A security review looks once at someone already hired, on records the company supplies: GitHub history, a Slack or Teams export, payee-change mail, device shipping, and access logs the company exported. It does not run on a schedule, and it does not read a device on its own.
+
+Pass `language` as `ko` or `en` on each tool. If you omit it, pass `request_language` with the user's language, such as `ko-KR`. Any other code is answered in English, and the result says so. The briefing asks before it writes a file when `language` is empty.
+
+These questions are for the interviewer. They are not scored.
+
+- Who is in your family, and where do they live?
+- What town did you grow up in?
+- Where do you live now? Name a nearby station, a shop you use, and how you get there.
+- On the call, show the system clock and the time zone on your screen.
+
 ## Install
 
 Python 3.11 or newer.
@@ -81,7 +92,7 @@ These questions are for the interviewer. They do not change the score.
 
 Example after a résumé and a chat both open: `{"sources_supplied": ["resume", "github", "conversation"], "source_count": 3, "confidence": "higher"}`. GitHub counts when the lookup succeeds.
 
-The combined score is not a raw sum. The HTML shows the raw sum, the adjusted total, and why a cap applied. One source type cannot be CRITICAL.
+The page shows the score, the level, and the evidence. It does not list point weights. One source type cannot be CRITICAL. A low score is not a clearance. If materials are thin, the page names what is missing and what each source would check.
 
 `allow_term_lookup` is off. Turn it on only when the user wants the host to look up one suspicious term with the host's own search. Do not send the candidate's text or personal data. Any result still goes through the quote check and the caps. The server itself does not run that search.
 

@@ -359,7 +359,9 @@ def _complete_indicator(item: dict[str, Any]) -> None:
     item["confidence"] = confidence
     item["evasion_resistance"] = evasion
     existing_source = item.get("source")
-    if not (isinstance(existing_source, str) and existing_source.startswith("http")):
+    if category == "slang_term_watch" and weight == 0:
+        item["source"] = ""
+    elif not (isinstance(existing_source, str) and existing_source.startswith("http")):
         item["source"] = _SOURCE_BY_CATEGORY.get(category, "https://www.ic3.gov/")
     item["benign_explanations"] = _benign(category)
     item["counter_evidence"] = _counter(category)

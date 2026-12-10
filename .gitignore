@@ -9,3 +9,7 @@ build/
 *.egg-info/
 .coverage
 htmlcov/
+
+scripts/cache/
+scripts/fonts/
+scripts/data/

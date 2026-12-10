@@ -17,6 +17,7 @@ from mcp.types import ToolAnnotations
 
 from detectors.briefing import full_vetting_report, verification_playbook
 from detectors.html_briefing import _detection_texts, generate_briefing, resolve_briefing_language
+from detectors.present import present_result, resolve_output_language
 from detectors.conversation_analysis import analyze_conversation
 from detectors.employer_records import verify_employers
 from detectors.public_profile_crosscheck import cross_check_profiles_json
@@ -172,12 +173,31 @@ def amhaeng_scan_dependencies(
     return result
 
 
+def _shown(result: dict[str, Any], language: str, request_language: str, texts: list[str]) -> dict[str, Any]:
+    """One language for strings a person reads. Pass language='ko' or 'en'.
+
+    If language is omitted, the host should pass request_language (the user's
+    language, such as ko-KR). Otherwise the script of the supplied text is used.
+    Any other explicit code falls back to English, and the result says so.
+    """
+    if not isinstance(result, dict) or result.get("status") == "error":
+        return result
+    lang, note = resolve_output_language(language, request_language, texts)
+    if not (language or request_language or any(texts)):
+        lang = "en"
+    return present_result(result, lang, note)
+
+
 def amhaeng_analyze_conversation(
     text: str = "",
     claimed_location: str = "",
     file_path: str = "",
     host_assessments_json: str = "",
     calibration_token: str = "",
+    subject: str = "",
+    subject_type: str = "candidate",
+    language: str = "",
+    request_language: str = "",
 ) -> dict[str, Any]:
     """Score pasted Slack, email, Telegram, Upwork, or LinkedIn chat.
 
@@ -192,13 +212,16 @@ def amhaeng_analyze_conversation(
         assessments = _host_assessments(host_assessments_json)
     except (json.JSONDecodeError, ValueError):
         return {"engine": "conversation_analysis", "status": "error", "detail": "host_assessments_json"}
-    return analyze_conversation(
+    result = analyze_conversation(
         text,
         claimed_location=claimed_location,
         file_path=file_path,
         host_assessments=assessments,
         calibration_token=calibration_token,
+        subject=subject,
+        subject_type=subject_type,
     )
+    return _shown(result, language, request_language, [text, claimed_location])
 
 
 def amhaeng_analyze_linkedin_pdf(
@@ -239,6 +262,10 @@ def amhaeng_full_vetting_report(
     conversation_text: str = "",
     host_assessments_json: str = "",
     calibration_token: str = "",
+    subject: str = "",
+    subject_type: str = "candidate",
+    language: str = "",
+    request_language: str = "",
 ) -> dict[str, Any]:
     """Combine résumé, GitHub, chat, LinkedIn, and an optional take-home.
 
@@ -263,7 +290,7 @@ def amhaeng_full_vetting_report(
             "detail": "host_assessments_json",
         }
     try:
-        return full_vetting_report(
+        result = full_vetting_report(
             file_path,
             github_username,
             claimed_location,
@@ -272,7 +299,10 @@ def amhaeng_full_vetting_report(
             conversation_text=conversation_text,
             host_assessments=assessments,
             calibration_token=calibration_token,
+            subject=subject,
+            subject_type=subject_type,
         )
+        return _shown(result, language, request_language, [conversation_text, claimed_location])
     except Exception as exc:
         return {
             "engine": "full_vetting_report",
@@ -400,6 +430,7 @@ async def amhaeng_generate_briefing(
     declared_hours: str = "",
     language: str = "",
     request_language: str = "",
+    subject_type: str = "candidate",
     ctx: Context | None = None,
 ) -> dict[str, Any]:
     """Write one offline HTML briefing in a single language.
@@ -409,10 +440,28 @@ async def amhaeng_generate_briefing(
     supports elicitation, it asks with a ko/en choice. If elicitation is unavailable,
     declined, or errors, the tool returns status language_confirmation_needed and
     writes nothing. The host AI must ask the user that question and call again with
-    language set to ko or en. Source links stay in the JSON and are not written
-    into the HTML.
+    language set to ko or en. Any other explicit language code is written in English,
+    and the page says so. Source links stay in the JSON and are not written
+    into the HTML. subject_type is candidate or employee.
     """
     try:
+        raw_language = (language or "").strip()
+        if raw_language and raw_language.casefold() not in {"ko", "en", "auto"}:
+            return generate_briefing(
+                output_path,
+                result_json=result_json,
+                case_id=case_id,
+                file_path=file_path,
+                github_username=github_username,
+                claimed_location=claimed_location,
+                project_dir=project_dir,
+                linkedin_pdf=linkedin_pdf,
+                conversation_text=conversation_text,
+                declared_hours=declared_hours,
+                language=raw_language,
+                request_language=request_language,
+                subject_type=subject_type,
+            )
         chosen = await resolve_briefing_language(
             language=language,
             request_language=request_language,
@@ -434,6 +483,7 @@ async def amhaeng_generate_briefing(
             declared_hours=declared_hours,
             language=chosen,
             request_language=request_language,
+            subject_type=subject_type,
         )
     except Exception as exc:
         return {
@@ -465,6 +515,10 @@ def amhaeng_analyze_slack_export(
     host_assessments_json: str = "",
     claimed_name: str = "",
     calibration_token: str = "",
+    subject: str = "",
+    subject_type: str = "candidate",
+    language: str = "",
+    request_language: str = "",
 ) -> dict[str, Any]:
     """Read one person's messages from a local Slack export ZIP or a message list.
 
@@ -489,7 +543,8 @@ def amhaeng_analyze_slack_export(
         assessments = _host_assessments(host_assessments_json)
     except (json.JSONDecodeError, ValueError):
         return {"engine": "slack_export", "status": "error", "detail": "host_assessments_json"}
-    return analyze_slack_export(
+    lang, _note = resolve_output_language(language, request_language, [claimed_location, member])
+    result = analyze_slack_export(
         file_path=file_path,
         member=member,
         claimed_location=claimed_location,
@@ -497,7 +552,11 @@ def amhaeng_analyze_slack_export(
         messages=parsed,
         host_assessments=assessments,
         calibration_token=calibration_token,
+        subject=subject or claimed_name,
+        subject_type=subject_type,
+        language=lang,
     )
+    return _shown(result, language, request_language, [claimed_location, member])
 
 
 mcp.tool(annotations=_LOCAL)(amhaeng_analyze_slack_export)
