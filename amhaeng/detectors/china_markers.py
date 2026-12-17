@@ -285,7 +285,7 @@ def _watch(category: str, evidence: str) -> dict[str, Any]:
         "weight": 0,
         "source": _IC3,
         "description": (
-            "A China-related trace was observed. Weight 0 unless it contradicts an explicit claim "
+            "A China-related trace was observed. It is not scored unless it contradicts an explicit claim "
             "about residence, origin, or native place. It is not an origin finding."
         ),
     }

@@ -134,6 +134,23 @@ _PAY_INTENT = re.compile(
     r"(?i)\b(?:salary|payroll|paycheck|compensation|wages?|settle|paid|pay(?:\s+me)?)\b|"
     r"정산|급여|월급|보수|대금|지불"
 )
+_PAYROLL_CTX = re.compile(
+    r"(?i)\b(?:salary|payroll|wages?|my pay|invoice|paycheck|compensation)\b|"
+    r"급여|월급|임금|보수|계약금"
+)
+_PERSONAL_TRANSFER = re.compile(
+    r"(?i)\b(?:wedding gift|birthday gift|a gift|the gift|loan|tuition)\b|"
+    r"축의금|용돈|선물|빌린\s*돈|학비|등록금|빌려\s*준"
+)
+_EMPLOYER_CRYPTO = re.compile(
+    r"(?i)\b(?:our|the)\s+(?:company|employer|offer|policy)|offer letter|company policy|"
+    r"we (?:pay|will pay)|compensation (?:includes|package)|part of (?:the )?(?:compensation|pay|salary)|"
+    r"회사\s*(?:정책|규정|오퍼)|오퍼\s*레터|급여의\s*일부|회사가\s*(?:지급|부담)"
+)
+_SUBJECT_PAY_ASK = re.compile(
+    r"(?i)\b(?:please|i(?:'d| would)?\s+(?:like|prefer)|pay me|send (?:me|my)|i want|can you pay)\b|"
+    r"받(?:고\s*싶|겠)|보내\s*주|해\s*주|주세요|부탁"
+)
 _CRYPTO_BENIGN = re.compile(
     r"(?i)\bhobby\b|for fun|side project|class project|coursework|"
     r"취미|학습용|공부|과제|위젯|이전\s*회사|업무(?:로|상)|별개|원화로만|not (?:for|my) salary"
@@ -160,8 +177,9 @@ _WISE = re.compile(
 def _coin_match(text: str) -> re.Match[str] | None:
     for pattern in (_MAJOR, _COIN_ASK):
         for major in pattern.finditer(text):
-            if not _pay_suppressed(text, major):
-                return major
+            if _pay_suppressed(text, major) or _employer_crypto_policy(text, major):
+                continue
+            return major
     for coin in _KO_COIN.finditer(text):
         window_start = max(0, coin.start() - 48)
         window = text[window_start : coin.end() + 48]
@@ -169,33 +187,70 @@ def _coin_match(text: str) -> re.Match[str] | None:
             continue
         if _BENIGN_LIFE.search(window) or _JOB_OR_NEGATION.search(_sentence_slice(text, coin.start())):
             continue
+        if _employer_crypto_policy(text, coin):
+            continue
         return coin
     return _crypto_pay(text)
 
 
+_OWN_DENIED = re.compile(
+    r"(?i)\bnot in my name\b|\bis not in my name\b|\bisn't in my name\b|"
+    r"제\s*명의(?:가|는)?\s*아니|내\s*명의(?:가|는)?\s*아니|본인\s*명의(?:가|는)?\s*아니"
+)
+
+
+def _own_payroll_destination(text: str) -> bool:
+    """The subject's own account stays clean even when a relative's bank is named."""
+    if _OWN_DENIED.search(text):
+        return False
+    own = _OWN_NAME.search(text) is not None or re.search(r"(?i)\bmy own account\b|\bin my name\b", text)
+    return bool(own) and _REL_PAYEE.search(text) is None
+
+
+def _employer_crypto_policy(text: str, match: re.Match[str]) -> bool:
+    """An employer offer that includes tokens is not the subject asking for a wallet."""
+    sentence = _sentence_slice(text, match.start())
+    return _EMPLOYER_CRYPTO.search(sentence) is not None and _SUBJECT_PAY_ASK.search(sentence) is None
+
+
 def _crypto_pay(text: str) -> re.Match[str] | None:
-    """A pay intent next to a crypto concept. A hobby or job mention is not pay."""
+    """The subject asks to be paid in crypto. An employer policy is not this."""
     for thing in _CRYPTO_THING.finditer(text):
         sentence = _sentence_slice(text, thing.start())
         if _CRYPTO_BENIGN.search(sentence) or _JOB_OR_NEGATION.search(sentence):
             continue
-        if _PAY_INTENT.search(sentence):
-            return thing
+        if _PAY_INTENT.search(sentence) is None:
+            continue
+        if _EMPLOYER_CRYPTO.search(sentence) and _SUBJECT_PAY_ASK.search(sentence) is None:
+            continue
+        if _SUBJECT_PAY_ASK.search(sentence) is None and not re.search(
+            r"(?i)wallet|지갑\s*주소|instead of (?:a |the )?(?:bank|account)|계좌\s*대신",
+            sentence,
+        ):
+            continue
+        return thing
     return None
 
 
+_REL_PAYEE = re.compile(
+    r"(?i)(?:friend|brother|sister|cousin|uncle|aunt|nephew|niece|wife|husband)(?:'s)?\s+(?:account|name)|"
+    r"(?:형님|누님|삼촌|이모|고모|처남|매형|사촌형|지인분|동무|친구|동생|사촌|지인|아내|남편)"
+    r".{0,6}(?:명의|계좌|통장|앞으로)"
+)
+
+
 def _relation_transfer(text: str) -> re.Match[str] | None:
-    """A relation plus a transfer verb. Own-name payroll is not this."""
+    """Payroll sent to a relative. A gift, a loan, or the subject's own account is not this."""
     for relation in _RELATION.finditer(text):
         sentence = _sentence_slice(text, relation.start())
-        if _TRANSFER.search(sentence) is None:
+        if _TRANSFER.search(sentence) is None or _PAYROLL_CTX.search(sentence) is None:
             continue
-        third_party = re.search(
-            r"(?i)\b(?:friend|brother|sister|cousin|uncle|aunt|relative|wife|husband)\b|"
-            r"친구|동생|형|누나|오빠|언니|사촌|지인|동무|삼촌|고모|이모|아내|남편|친척",
-            sentence,
+        if _PERSONAL_TRANSFER.search(sentence):
+            continue
+        own = _OWN_NAME.search(sentence) is not None or re.search(
+            r"(?i)\bmy own account\b|\bin my name\b", sentence
         )
-        if _OWN_NAME.search(sentence) and third_party is None:
+        if own and _REL_PAYEE.search(sentence) is None:
             continue
         if _device_not_pay(text, relation):
             continue
@@ -349,6 +404,9 @@ def scan_payment(text: str, *, include_crypto: bool = True) -> tuple[list[dict[s
     third = _third_party_account(spoken)
     third_match = _EN_PAY_OTHER.search(spoken)
     if third and third_match is not None and _device_not_pay(spoken, third_match):
+        third = False
+    if _own_payroll_destination(spoken):
+        payee = None
         third = False
     if payee or third:
         if not isinstance(payee, re.Match):

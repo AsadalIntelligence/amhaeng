@@ -44,6 +44,9 @@ _TEAMS = re.compile(
 _TG_HEADER = re.compile(
     r"^\[(?P<ts>[^\[\]]{4,60})\]\s*(?P<speaker>[^:\[\]\n]{1,80}?)\s*$"
 )
+_TG_NAME_DATE = re.compile(
+    r"^(?P<speaker>[^\[\],\n]{1,60}?)\s*,\s*\[(?P<ts>[^\[\]]{3,48})\]\s*(?P<body>.*)$"
+)
 _LINE_DATE = re.compile(
     r"^\d{4}[./]\d{1,2}[./]\d{1,2}(?:\s+[A-Za-z]+|\s*\([월화수목금토일]\))?$"
 )
@@ -152,6 +155,28 @@ def _telegram_json(text: str) -> list[dict[str, Any]] | None:
     return rows or None
 
 
+def _telegram_name_date(lines: list[str]) -> list[dict[str, Any]] | None:
+    """Telegram copy: ``Name, [DD.MM.YY HH:MM]`` then the message."""
+    headers: list[int] = []
+    for index, line in enumerate(lines):
+        match = _TG_NAME_DATE.match(line.strip())
+        if match is not None and _person_name(match.group("speaker").strip()):
+            headers.append(index)
+    if len(headers) < 2:
+        return None
+    rows: list[dict[str, Any]] = []
+    for position, start in enumerate(headers):
+        match = _TG_NAME_DATE.match(lines[start].strip())
+        if match is None:
+            continue
+        end = headers[position + 1] if position + 1 < len(headers) else len(lines)
+        inline = match.group("body").strip()
+        rest = " ".join(part.strip() for part in lines[start + 1 : end] if part.strip())
+        body = " ".join(part for part in (inline, rest) if part)
+        rows.append(_row(match.group("speaker").strip(), body, match.group("ts").strip()))
+    return rows or None
+
+
 def _telegram_plain(lines: list[str]) -> list[dict[str, Any]] | None:
     """Telegram Desktop text: ``[date] Name`` then the message on following lines."""
     headers = [index for index, line in enumerate(lines) if _TG_HEADER.match(line.strip())]
@@ -194,6 +219,9 @@ def parse_transcript(text: str) -> list[dict[str, Any]]:
     plain = _telegram_plain(lines)
     if plain is not None:
         return plain
+    named = _telegram_name_date(lines)
+    if named is not None:
+        return named
     found: list[dict[str, Any]] = []
     current: dict[str, Any] | None = None
     index = 0

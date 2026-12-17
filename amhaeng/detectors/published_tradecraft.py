@@ -99,7 +99,7 @@ RULES: list[dict[str, Any]] = [
             "The text names Red Star OS or Kwangmyong. LiNK's 22 April 2022 article describes that "
             "OS and intranet in a media-control piece. It does not say remote IT workers leave the "
             "string in hiring material. No stronger primary page read for this register ties the "
-            "string to a hiring artifact. Weight 0. A quotation or a researcher is a benign explanation."
+            "string to a hiring artifact. It is not scored by itself. A quotation or a researcher is a benign explanation."
         ),
     },
     {

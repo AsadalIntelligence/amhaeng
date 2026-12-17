@@ -220,11 +220,11 @@ def _term_lookup(enabled: bool) -> dict[str, Any]:
 def _note_domestic_network(reference: dict[str, Any]) -> None:
     """The OS name is an observation. The pages read do not make it a hiring score."""
     en = (
-        "A domestic OS or intranet name was observed. Weight 0. "
+        "A domestic OS or intranet name was observed. It is not scored by itself. "
         "The pages read do not tie that name to a hiring artifact."
     )
     ko = (
-        "붉은별 또는 광명망이라는 이름이 보임. 가중치 0. "
+        "붉은별 또는 광명망이라는 이름이 보임. 이것만으로는 점수를 주지 않음. "
         "읽은 페이지는 이 이름을 채용 자료의 흔적으로 뒷받침하지 않음."
     )
     reference["summary_en"] = (str(reference.get("summary_en") or "").rstrip() + " " + en).strip()
@@ -399,7 +399,11 @@ def _boundary_spans(
         nxt = text[match.end() : match.end() + 1]
         if suffix or not nxt or not re.match(rf"[{_HANGUL_SYLLABLE}]", nxt):
             accepted.append((match.start(), match.end(), match.group(0)))
-    return accepted
+    if accepted or _hangul_count(term) < 4 or " " in term:
+        return accepted
+    # Distinctive tokens still count when a PDF glues the next word on with no particle.
+    bare = re.compile(re.escape(term))
+    return [(match.start(), match.end(), match.group(0)) for match in bare.finditer(text)]
 
 
 def _match_chinese_punctuation(text: str, entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -423,7 +427,7 @@ def _match_chinese_punctuation(text: str, entries: list[dict[str, Any]]) -> list
                 "chinese_punctuation",
                 f"fullwidth Latin {sample}",
                 6,
-                "전각 라틴 문자는 중국어 입력기에서 자주 나옵니다. 그 자체로는 낮은 가중치입니다.",
+                "전각 라틴 문자는 중국어 입력기에서 자주 나옵니다. 이것만으로는 점수를 주지 않습니다.",
             )
         )
     return indicators

@@ -497,18 +497,65 @@ def _extract_pdf(path: Path) -> dict[str, Any]:
 
 
 def _pdf_page_text(page: Any) -> str:
-    """Prefer a layout extract when it keeps spaces between Hangul syllables."""
+    """Prefer the extract that keeps spaces between Hangul words."""
     plain = page.extract_text() or ""
-    layout = ""
+    candidates = [plain, _pdf_text_from_gaps(page)]
     try:
         layout = page.extract_text(extraction_mode="layout") or ""
     except Exception:
         layout = ""
-    if not layout or len(layout) > max(len(plain) * 3, len(plain) + 4000):
-        return plain
-    if _hangul_gaps(layout) > _hangul_gaps(plain):
-        return layout
-    return plain
+    if layout and len(layout) <= max(len(plain) * 3, len(plain) + 4000):
+        candidates.append(layout)
+    best = max(candidates, key=lambda item: (_hangul_gaps(item), len(item)))
+    return best or plain
+
+
+def _pdf_text_from_gaps(page: Any) -> str:
+    """Insert a space where glyph positions leave a gap. LibreOffice often omits the space character."""
+    fragments: list[tuple[float, float, str, float]] = []
+
+    def visitor(text: Any, cm: Any, tm: Any, font_dict: Any, font_size: Any) -> None:
+        del cm, font_dict
+        piece = str(text or "")
+        if piece == "":
+            return
+        try:
+            x = float(tm[4])
+            y = float(tm[5])
+            size = float(font_size or 0) or 10.0
+        except (TypeError, ValueError, IndexError):
+            return
+        fragments.append((y, x, piece, size))
+
+    try:
+        page.extract_text(visitor_text=visitor)
+    except Exception:
+        return ""
+    if not fragments:
+        return ""
+    lines: dict[float, list[tuple[float, str, float]]] = {}
+    for y, x, piece, size in fragments:
+        key = round(y / 2.0) * 2.0
+        lines.setdefault(key, []).append((x, piece, size))
+    rendered: list[str] = []
+    for key in sorted(lines, reverse=True):
+        parts = sorted(lines[key], key=lambda item: item[0])
+        built: list[str] = []
+        prev_x: float | None = None
+        prev_end = 0.0
+        prev_size = 10.0
+        for x, piece, size in parts:
+            if prev_x is not None and x - prev_end > max(prev_size * 0.18, 1.2):
+                if built and not built[-1].endswith(" ") and not piece.startswith(" "):
+                    built.append(" ")
+            built.append(piece)
+            hangul = len(re.findall(r"[가-힣]", piece))
+            other = max(0, len(piece) - hangul)
+            prev_end = x + hangul * size * 0.95 + other * size * 0.45
+            prev_x = x
+            prev_size = size
+        rendered.append("".join(built))
+    return "\n".join(rendered)
 
 
 def _hangul_gaps(text: str) -> int:

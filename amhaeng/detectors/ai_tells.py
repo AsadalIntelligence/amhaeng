@@ -106,7 +106,7 @@ def _watch(category: str, evidence: str) -> dict[str, Any]:
         "weight": 0,
         "source": _CNN,
         "description": (
-            "The wording matches a common language-model pattern. Weight 0. "
+            "The wording matches a common language-model pattern. It is not scored by itself. "
             "A non-native speaker, a résumé template, or an edited draft is a benign explanation. "
             "CNN (5 August 2025) described generated application text. This is not an origin finding. "
             "Ask whether the person can expand one line from memory."

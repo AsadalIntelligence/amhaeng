@@ -367,7 +367,7 @@ def _contradiction(text: str, claims: dict[str, bool], families: dict[str, dict[
         "description": (
             "Repeated script or orthography markers disagree with an explicit claim "
             "about birthplace, education, or native language. A street address is not that claim. "
-            "This is a claim check, not an origin finding. Weight is moderate and is not stacked per marker."
+            "This is a claim check, not an origin finding. It is not stacked per marker."
         ),
     }
 

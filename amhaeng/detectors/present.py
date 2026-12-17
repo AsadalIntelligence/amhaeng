@@ -353,17 +353,29 @@ def _drop_other_language(node: Any, language: str) -> None:
                 node[key] = kept
                 continue
             if isinstance(value, str):
+                if key not in {"evidence", "quote", "untrusted_excerpt"}:
+                    value = _silence_weights(value)
                 if key in _PROSE_FIELDS or key == "description":
                     node[key] = _fit_language(value, language, str(node.get("category") or ""))
                 elif language == "ko" and _HANGUL.search(value):
                     node[key] = to_gaejo(value)
                 elif language != "ko" and len(_HANGUL.findall(value)) >= 4:
                     node[key] = ""
+                else:
+                    node[key] = value
             else:
                 _drop_other_language(value, language)
     elif isinstance(node, list):
         for item in node:
             _drop_other_language(item, language)
+
+
+_WEIGHT_TALK = re.compile(r"(?i)\s*\bweights?\b[^.!?\n]*|[^.!?\n]*\b가중치\b[^.!?\n]*")
+
+
+def _silence_weights(text: str) -> str:
+    cleaned = _WEIGHT_TALK.sub(" ", text)
+    return re.sub(r"\s{2,}", " ", cleaned).strip()
 
 
 def _fit_language(text: str, language: str, category: str) -> str:
