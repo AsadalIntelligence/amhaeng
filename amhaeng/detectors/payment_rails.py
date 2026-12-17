@@ -23,7 +23,10 @@ _VICTIM = re.compile(
 _SELF_REQUEST = re.compile(r"(?i)please pay me|prefer to be paid|pay me in")
 _EMPLOYMENT = re.compile(r"(?i)\b(?:full[\s-]?time|w-?2|salaried employee|정규직)\b")
 _PAY_VERB = r"(?:paid in|pay me|prefer to be paid|salary|paycheck|compensation|invoices?)"
-_COIN = r"(?:usdt|tether|usdc|테더|트론|tron(?:\s*2(?:\.0)?)?|trc-?20|erc-?20|btc|bitcoin|eth|ethereum)"
+_COIN = (
+    r"(?:usdt|tether|usdc|테더|트론|tron(?:\s*2(?:\.0)?)?|trc-?20|erc-?20|btc|bitcoin|eth|ethereum|"
+    r"stable-?value token|stablecoin|디지털\s*자산)"
+)
 _PAY_KO = r"(?:급여|월급|(?<![가-힣])페이(?!팔|지|퍼)(?:를|을|로|으로|는|은|가|이|도|만)?(?![가-힣]))"
 _PAYPAL_SALARY = re.compile(
     rf"(?is)(?:{_PAY_VERB}).{{0,40}}(?:paypal|페이팔)"
@@ -80,8 +83,8 @@ _DEVICE_SHIP = re.compile(r"(?i)\b(?:laptop|notebook|macbook|computer|device)\b|
 _PAY_SUBJECT = re.compile(r"(?i)\b(?:salary|paycheck|payee|wages?|payroll)\b|급여|월급|임금|계좌|수취")
 _KO_PARTICLE = r"(?:으로|은|는|이|가|을|를|의|님|께|와|과|로)?"
 _FAMILY = re.compile(
-    rf"(?<![가-힣])(?:동생|누나|언니|오빠|아내|남편|부모님|가족|지인|친구|매니저|동료|형|사촌){_KO_PARTICLE}(?![가-힣])"
-    r"|(?i:\b(?:manager|coworker|colleague|friend|wife|husband|parents|cousin|brother|sister|sibling|uncle|aunt)\b)"
+    rf"(?<![가-힣])(?:동생|누나|언니|오빠|아내|남편|부모님|가족|지인|친구|매니저|동료|형|사촌|동무){_KO_PARTICLE}(?![가-힣])"
+    r"|(?i:\b(?:manager|coworker|colleague|friend|wife|husband|parents|cousin|brother|sister|sibling|uncle|aunt|partner)\b)"
 )
 _ACCOUNT_WORD = re.compile(r"(?i)(?:계좌|명의|통장|수취인|\baccount\b)")
 _REQUEST_VERB = re.compile(
@@ -90,8 +93,12 @@ _REQUEST_VERB = re.compile(
 )
 _EN_PAY_OTHER = re.compile(
     r"(?i)\b(?:please\s+)?(?:pay|send|transfer|deposit)\b.{0,48}"
-    r"\bmy\s+(?:manager|coworker|colleague|parents|cousin|brother|sister|sibling|uncle|aunt)\b"
-    r"|\bmy\s+(?:manager|coworker|colleague|parents|cousin|brother|sister|sibling|uncle|aunt)(?:'s)?\s+account\b"
+    r"\bmy\s+(?:manager|coworker|colleague|parents|cousin|brother|sister|sibling|uncle|aunt|partner)\b"
+    r"|\bmy\s+(?:manager|coworker|colleague|parents|cousin|brother|sister|sibling|uncle|aunt|partner|"
+    r"business partner)(?:'s)?\s+account\b"
+    r"|(?:friend|cousin|brother|partner|business partner)(?:'s)?\s+account"
+    r"|company account"
+    r"|will forward the money|he will forward"
 )
 _SHELL = re.compile(
     r"(?i)newly formed (?:company|entity)|just incorporated.{0,40}(?:contract|invoice)|"
@@ -101,13 +108,22 @@ _BENIGN_LIFE = re.compile(
     r"학비|용돈|휴대폰|핸드폰|추천으로|테더링|(?i:tether(?:ing)?|buy a book|bought a book)"
 )
 _KO_OTHER_PAYEE = re.compile(
-    r"(?:제\s*)?(?:친구|아내|지인|동생|사촌|남편)\s*(?:의\s*)?(?:명의|통장|계좌)"
-    r"|(?:명의|통장|계좌).{0,12}(?:친구|아내|지인|동생|사촌)"
+    r"(?:친구|아내|지인|동생|사촌|남편|동무|형|누나|오빠)\s*(?:의\s*)?(?:명의|통장|계좌)"
+    r"|(?:명의).{0,8}(?:친구|아내|지인|동생|사촌|남편|동무|형)"
 )
-_KO_COIN = re.compile(r"테더(?!링)|(?<![A-Za-z])(?:USDT|USDC)(?![A-Za-z])")
-_KO_RECV = re.compile(r"받(?:고\s*싶|겠|아|을)|급여|월급")
+_KO_COIN = re.compile(r"테더(?!링)|(?<![A-Za-z])(?:USDT|USDC)(?![A-Za-z])|디지털\s*자산|스테이블\s*코인")
+_KO_RECV = re.compile(r"받(?:고\s*싶|겠|아|을)|급여|월급|지불")
+_OWN_NAME = re.compile(r"(?:제|본인|내)\s*명의|(?i:\bmy own\b|\bin my name\b|\bunder my name\b|\bown name\b)")
+_JOB_OR_NEGATION = re.compile(
+    r"위젯|이전\s*회사|업무(?:로|상)|별개|원화로만|급여는\s*(?:별개|원화)"
+    r"|(?i:not (?:for|my) salary|payment widget|previous (?:company|employer)|job duty)"
+)
 _ONLY_RAIL = re.compile(
-    r"(?i)payoneer\s+or\s+crypto\s+only|(?:payoneer|crypto)\s+only|해외\s*송금.{0,12}(?:앱으로만|으로만)"
+    r"(?i)payoneer\s+or\s+crypto\s+only|(?:payoneer|crypto)\s+only|해외\s*송금.{0,12}(?:앱으로만|으로만)|"
+    r"crypto is the only option|only option.{0,24}(?:crypto|usdt|stable)"
+)
+_COIN_ASK = re.compile(
+    rf"(?i)\bpay(?:\s+me)?\s+in\s+{_COIN}|{_COIN}\s+or\b|{_COIN}.{{0,24}}(?:wallet|trc-?20)|(?:wallet|trc-?20).{{0,24}}{_COIN}"
 )
 _WISE = re.compile(
     r"(?i)(?:please pay|pay me|prefer to be paid|salary|invoices?).{0,40}(?:payoneer|\bwise\b)|"
@@ -120,16 +136,38 @@ _WISE = re.compile(
 
 
 def _coin_match(text: str) -> re.Match[str] | None:
-    major = _MAJOR.search(text)
-    if major:
-        return major
-    coin = _KO_COIN.search(text)
-    recv = _KO_RECV.search(text)
-    if coin and recv and abs(coin.start() - recv.start()) <= 48:
-        if _BENIGN_LIFE.search(text[min(coin.start(), recv.start()) : max(coin.end(), recv.end()) + 12]):
-            return None
+    for pattern in (_MAJOR, _COIN_ASK):
+        for major in pattern.finditer(text):
+            if not _pay_suppressed(text, major):
+                return major
+    for coin in _KO_COIN.finditer(text):
+        window_start = max(0, coin.start() - 48)
+        window = text[window_start : coin.end() + 48]
+        if _KO_RECV.search(window) is None:
+            continue
+        if _BENIGN_LIFE.search(window) or _JOB_OR_NEGATION.search(_sentence_slice(text, coin.start())):
+            continue
         return coin
     return None
+
+
+def _sentence_slice(text: str, pos: int) -> str:
+    start = max(text.rfind(".", 0, pos), text.rfind("\n", 0, pos), text.rfind("!", 0, pos)) + 1
+    end = len(text)
+    for mark in (".", "\n", "!", "?"):
+        found = text.find(mark, pos)
+        if found != -1:
+            end = min(end, found)
+    return text[start:end]
+
+
+def _pay_suppressed(text: str, match: re.Match[str]) -> bool:
+    sentence = _sentence_slice(text, match.start())
+    if _JOB_OR_NEGATION.search(sentence):
+        return True
+    if _OWN_NAME.search(sentence) and _EN_PAY_OTHER.search(sentence) is None and _KO_OTHER_PAYEE.search(sentence) is None:
+        return True
+    return False
 
 
 def _other_payee(text: str) -> re.Match[str] | None:
@@ -141,6 +179,12 @@ def _other_payee(text: str) -> re.Match[str] | None:
     sentence_end = len(text) if sentence_end < 0 else sentence_end
     sentence_start = text.rfind(".", 0, match.start()) + 1
     sentence = text[sentence_start:sentence_end]
+    if _OWN_NAME.search(sentence) and _KO_OTHER_PAYEE.search(sentence) is None:
+        return None
+    if re.search(r"(?:제|본인|내)\s*명의", sentence) and not re.search(
+        r"(?:친구|지인|동생|사촌|동무|형)\s*(?:의\s*)?명의", sentence
+    ):
+        return None
     if _BENIGN_LIFE.search(sentence):
         return None
     request = _REQUEST_VERB.search(sentence) or re.search(r"급여|월급|입금|통장으로|계좌로|받고|싶", sentence)
@@ -263,6 +307,8 @@ def scan_payment(text: str, *, include_crypto: bool = True) -> tuple[list[dict[s
     if shell:
         add("shell_contracting_party", shell, 18, _IC3, _shell())
     account = _WISE.search(spoken) or _ONLY_RAIL.search(spoken)
+    if account and _pay_suppressed(spoken, account):
+        account = None
     if account and not any(item["category"] == "paypal_salary" for item in found):
         add("payment_rail_request", account, 18, _STATE, _account())
     victim = _VICTIM.search(text) is not None
@@ -395,6 +441,26 @@ def _account() -> str:
         "PayPal-as-salary and USDT or TRON as salary for a claimed full-time role are scored separately and more strongly. "
         "Ask whether payroll in the writer's own name is acceptable."
     )
+
+
+def scan_payroll_form(text: str, subject: str) -> list[dict[str, Any]]:
+    """Compare the account-holder line with the employee. A match is not a score."""
+    if not text.strip():
+        return []
+    holder = re.search(r"(?i)(?:account holder(?:\s*name)?|예금주)\s*[:：]\s*([^\n(]+)", text)
+    employee = re.search(r"(?i)(?:employee|요청자|성명|이름)\s*[:：]\s*([^\n(]+)", text)
+    holder_name = holder.group(1).strip(" .") if holder else ""
+    employee_name = subject.strip() or (employee.group(1).strip(" .") if employee else "")
+    if not holder_name or not employee_name:
+        return []
+    from amhaeng.detectors.attribution import same_speaker
+
+    if same_speaker(employee_name, holder_name) or employee_name.casefold() in holder_name.casefold():
+        return []
+    if holder_name.casefold() in employee_name.casefold():
+        return []
+    evidence = f"Account holder {holder_name}; employee {employee_name}"
+    return [_row("payee_identity_mismatch", evidence[:200], _PAYEE_WEIGHT, _IC3, _payee())]
 
 
 def _watch() -> dict[str, Any]:

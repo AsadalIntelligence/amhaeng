@@ -128,6 +128,9 @@ _WEIGHTS: dict[str, int] = {
     "voip_number": 10,
     "undisclosed_handoff": 12,
     "yuan_rate_contradiction": 8,
+    "interview_voice_mismatch": 16,
+    "multiple_git_authors": 18,
+    "session_recall_gap": 14,
 }
 
 

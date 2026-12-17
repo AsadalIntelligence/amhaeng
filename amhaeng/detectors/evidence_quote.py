@@ -21,12 +21,18 @@ def sentence_around(text: str, start: int, end: int, *, limit: int = 180) -> str
         stop += 1
     sentence = " ".join(text[begin:stop].split())
     sentence = sentence.strip(" \"'“”‘’")
-    if len(sentence) > limit:
-        sentence = sentence[:limit].rstrip()
-    return sentence
+    if len(sentence) <= limit:
+        return sentence
+    focus = " ".join(text[start:end].split())
+    at = sentence.find(focus) if focus else 0
+    if at < 0:
+        at = 0
+    left = max(0, at - (limit // 3))
+    window = sentence[left : left + limit].strip()
+    return window
 
 
-def sentence_for_match(text: str, match: re.Match[str] | None, *, limit: int = 180) -> str:
+def sentence_for_match(text: str, match: re.Match[str] | None, *, limit: int = 80) -> str:
     if match is None:
         return ""
     return sentence_around(text, match.start(), match.end(), limit=limit)

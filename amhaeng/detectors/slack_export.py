@@ -60,8 +60,16 @@ def analyze_slack_export(
         if blocked is not None:
             return blocked
         messages, note, real_name = loaded
-    normalized = [_normalize(item) for item in messages]
-    normalized = [item for item in normalized if item is not None]
+    drafted = [_normalize(item) for item in messages]
+    normalized: list[dict[str, Any]] = [item for item in drafted if item is not None]
+    if real_name:
+        for item in normalized:
+            speaker = str(item.get("speaker") or "")
+            if not speaker or re.fullmatch(r"U[A-Z0-9]+", speaker):
+                item["speaker"] = real_name
+    # The export is already limited to one member. Score that person.
+    # claimed_name is only a name check, not the speaker id.
+    score_subject = real_name or subject
     text = "\n".join(str(item.get("text") or "") for item in normalized)
     result = analyze_conversation(
         text,
@@ -69,7 +77,7 @@ def analyze_slack_export(
         messages=normalized,
         host_assessments=host_assessments,
         calibration_token=calibration_token,
-        subject=subject,
+        subject=score_subject,
         subject_type=subject_type,
     )
     _name_watch(result, real_name, claimed_name)
@@ -140,6 +148,7 @@ def _read_zip(
         users = _users(archive)
         wanted = _member_ids(users, member)
         real_name = _real_name(users, wanted)
+        profile_offset = _profile_offset(users, wanted)
         messages: list[dict[str, Any]] = []
         for info in archive.infolist():
             if info.is_dir() or not info.filename.endswith(".json"):
@@ -160,6 +169,9 @@ def _read_zip(
                     continue
                 if wanted and str(item.get("user") or "") not in wanted:
                     continue
+                if profile_offset is not None:
+                    item = dict(item)
+                    item["_profile_offset"] = profile_offset
                 messages.append(item)
     if member and not wanted:
         missing = not_scanned_result("slack_export", "no matching member", path=file_path)
@@ -167,6 +179,30 @@ def _read_zip(
         missing["status"] = "not_scanned"
         return ([], "", ""), finalize_report(missing)
     return (messages, f"{len(messages)} messages for {member or 'the export'}.", real_name), None
+
+
+def _profile_offset(users: list[dict[str, Any]], wanted: set[str]) -> float | None:
+    """Slack profile tz, when the export actually stored one. Epoch time has none."""
+    if not wanted:
+        return None
+    for user in users:
+        if str(user.get("id") or "") not in wanted:
+            continue
+        tz_name = str(user.get("tz") or "")
+        if tz_name:
+            try:
+                from zoneinfo import ZoneInfo
+                from datetime import datetime, timezone
+
+                offset = datetime(2026, 1, 15, tzinfo=timezone.utc).astimezone(ZoneInfo(tz_name)).utcoffset()
+            except Exception:
+                offset = None
+            if offset is not None:
+                return offset.total_seconds() / 3600
+        raw = user.get("tz_offset")
+        if isinstance(raw, (int, float)) and raw:
+            return float(raw) / 3600 if abs(float(raw)) > 20 else float(raw)
+    return None
 
 
 def _real_name(users: list[dict[str, Any]], wanted: set[str]) -> str:
@@ -321,10 +357,36 @@ def _normalize(item: dict[str, Any]) -> dict[str, Any] | None:
         return None
     at, offset = stamp if stamp is not None else (None, None)
     shown = at.isoformat() if isinstance(at, datetime) else str(item.get("ts") or "")
-    return {"ts": shown, "speaker": speaker, "text": text, "at": at, "offset": offset}
+    # Epoch stamps carry no sender offset. A KST conversion is a display choice, not a zone claim.
+    known = offset is not None and not _epoch_stamp(item.get("ts") or item.get("timestamp"))
+    profile = item.get("_profile_offset")
+    if not known and isinstance(profile, (int, float)):
+        offset = float(profile)
+        known = True
+    return {
+        "ts": shown,
+        "speaker": speaker,
+        "text": text,
+        "at": at,
+        "offset": offset if known else None,
+        "offset_known": known,
+    }
 
 
-def _parse_stamp(value: Any) -> tuple[datetime, float] | None:
+def _epoch_stamp(value: Any) -> bool:
+    if isinstance(value, (int, float)):
+        return True
+    text = str(value or "").strip()
+    if not text:
+        return False
+    try:
+        float(text)
+    except ValueError:
+        return False
+    return True
+
+
+def _parse_stamp(value: Any) -> tuple[datetime, float | None] | None:
     if isinstance(value, (int, float)):
         return _from_unix(float(value))
     text = str(value or "").strip()
@@ -339,14 +401,14 @@ def _parse_stamp(value: Any) -> tuple[datetime, float] | None:
     except ValueError:
         return None
     if parsed.tzinfo is None:
-        parsed = parsed.replace(tzinfo=_KST)
-    kst = parsed.astimezone(_KST)
-    return kst, 9.0
+        return parsed, None
+    offset = parsed.utcoffset()
+    hours = None if offset is None else offset.total_seconds() / 3600
+    return parsed, hours
 
 
-def _from_unix(value: float) -> tuple[datetime, float]:
-    parsed = datetime.fromtimestamp(value, timezone.utc).astimezone(_KST)
-    return parsed, 9.0
+def _from_unix(value: float) -> tuple[datetime, None]:
+    return datetime.fromtimestamp(value, timezone.utc), None
 
 
 def _activity(messages: list[dict[str, Any]]) -> dict[str, Any]:

@@ -199,6 +199,7 @@ def amhaeng_analyze_conversation(
     subject_type: str = "candidate",
     language: str = "",
     request_language: str = "",
+    document_type: str = "",
 ) -> dict[str, Any]:
     """Score pasted Slack, email, Telegram, Upwork, or LinkedIn chat.
 
@@ -221,6 +222,7 @@ def amhaeng_analyze_conversation(
         calibration_token=calibration_token,
         subject=subject,
         subject_type=subject_type,
+        document_type=document_type,
     )
     return _shown(result, language, request_language, [text, claimed_location])
 
@@ -267,6 +269,9 @@ def amhaeng_full_vetting_report(
     subject_type: str = "candidate",
     language: str = "",
     request_language: str = "",
+    payroll_text: str = "",
+    interview_notes: str = "",
+    supplied_sources: str = "",
 ) -> dict[str, Any]:
     """Combine résumé, GitHub, chat, LinkedIn, and an optional take-home.
 
@@ -302,8 +307,11 @@ def amhaeng_full_vetting_report(
             calibration_token=calibration_token,
             subject=subject,
             subject_type=subject_type,
+            payroll_text=payroll_text,
+            interview_notes=interview_notes,
+            supplied_sources={part.strip() for part in supplied_sources.split(",") if part.strip()},
         )
-        return _shown(result, language, request_language, [conversation_text, claimed_location])
+        return _shown(result, language, request_language, [conversation_text, claimed_location, payroll_text, interview_notes])
     except Exception as exc:
         return {
             "engine": "full_vetting_report",
@@ -431,7 +439,7 @@ def amhaeng_analyze_supplied_infra(
             "disclaimer": "Lead for human review, not a verdict.",
             "detail": "host_assessments_json",
         }
-    return analyze_supplied_infra(
+    result = analyze_supplied_infra(
         headers_text=headers_text,
         claimed_location=claimed_location,
         commit_timestamps=[str(item) for item in stamps],
@@ -441,6 +449,7 @@ def amhaeng_analyze_supplied_infra(
         host_assessments=assessments,
         calibration_token=calibration_token,
     )
+    return _shown(result, "", "", [claimed_location, notes, headers_text])
 
 
 async def amhaeng_generate_briefing(
@@ -578,7 +587,7 @@ def amhaeng_analyze_slack_export(
         messages=parsed,
         host_assessments=assessments,
         calibration_token=calibration_token,
-        subject=subject or claimed_name,
+        subject=subject,
         subject_type=subject_type,
         language=lang,
     )
@@ -633,6 +642,13 @@ def amhaeng_semantic_review() -> str:
         "allow_term_lookup is off. Look up one suspicious term only when the user turns it on. "
         "Never send the candidate's text or personal data. "
         "Scope is DPRK, Iran, Russia, and China (PRC). Script alone does not score. "
+        "These wordings are left to you, not to a fixed rule: "
+        "'a buddy of mine may handle some of the tickets on my behalf'; "
+        "'형이 제 일을 나눠서 해 줄 수도'; "
+        "a one-hour offset such as +08:00 against Tokyo; "
+        "'Have a nice evening' said during the claimed local morning; "
+        "and interview observations of blurred face edges or lip lag. "
+        "Interview notes already pre-tag a different face, a voice mismatch, a missed answer, and a refused hand-wave. Confirm those quotes before you treat them as a finding. "
         "If northern Korean language features appear together with a claim of living in South Korea "
         "or of being Korean, state the defector possibility. That notice adds no points and must not be used "
         "to raise suspicion. Tell the reviewer to check identity, career, and payment evidence instead of judging from language alone. "

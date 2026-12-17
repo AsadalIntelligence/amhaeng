@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from amhaeng.detectors.actions_view import shape_actions
@@ -107,6 +108,9 @@ def full_vetting_report(
     calibration_token: str = "",
     subject: str = "",
     subject_type: str = "candidate",
+    payroll_text: str = "",
+    interview_notes: str = "",
+    supplied_sources: set[str] | None = None,
 ) -> dict[str, Any]:
     """Combine résumé, GitHub, chat, LinkedIn, and optional take-home results.
 
@@ -135,6 +139,30 @@ def full_vetting_report(
         if conversation_text.strip()
         else None
     )
+    payroll = (
+        analyze_conversation(
+            payroll_text,
+            claimed_location=claimed_location,
+            calibration_token=calibration_token,
+            subject=subject,
+            subject_type=subject_type,
+            document_type="payroll_form",
+        )
+        if payroll_text.strip()
+        else None
+    )
+    interview = (
+        analyze_conversation(
+            interview_notes,
+            claimed_location=claimed_location,
+            calibration_token=calibration_token,
+            subject=subject,
+            subject_type=subject_type,
+            document_type="interview_notes",
+        )
+        if interview_notes.strip()
+        else None
+    )
     linkedin = (
         analyze_linkedin_pdf(linkedin_pdf, claimed_location=claimed_location, calibration_token=calibration_token)
         if linkedin_pdf
@@ -146,6 +174,8 @@ def full_vetting_report(
         ("dependencies", dependency),
         ("conversation", conversation),
         ("linkedin", linkedin),
+        ("payroll", payroll),
+        ("interview_notes", interview),
     ]
     parts = [part for _, part in named if part is not None]
     priority = _worst(part.get("verification_priority") or "P3" for part in parts)
@@ -169,7 +199,12 @@ def full_vetting_report(
                 copied["evidence_source"] = "chat" if source_name == "conversation" else source_name
                 indicators.append(copied)
     indicators.extend(
-        correlate(_opened_text(file_path), _opened_text(linkedin_pdf or ""), conversation_text)
+        correlate(
+            _opened_text(file_path),
+            _opened_text(linkedin_pdf or ""),
+            conversation_text,
+            subject=subject,
+        )
     )
     coverage = _coverage(named)
     report = {
@@ -195,7 +230,10 @@ def full_vetting_report(
                 "dependencies": dependency,
                 "conversation": conversation,
                 "linkedin": linkedin,
-            }
+                "payroll": payroll,
+                "interview_notes": interview,
+            },
+            supplied_extra=_supplied_extra(conversation_text, supplied_sources),
         ),
         "sections": {
             "resume": _section(resume),
@@ -203,6 +241,8 @@ def full_vetting_report(
             "dependencies": _section(dependency) if dependency is not None else None,
             "conversation": _section(conversation) if conversation is not None else None,
             "linkedin": _section(linkedin) if linkedin is not None else None,
+            "payroll": _section(payroll) if payroll is not None else None,
+            "interview_notes": _section(interview) if interview is not None else None,
         },
         "subject_type": "employee" if subject_type == "employee" else "candidate",
         "recommended_verification_actions": shape_actions(
@@ -248,6 +288,13 @@ def full_vetting_report(
         },
         calibration_token=calibration_token,
     )
+
+
+def _supplied_extra(conversation_text: str, supplied_sources: set[str] | None) -> set[str]:
+    opened = set(supplied_sources or ())
+    if re.search(r"(?im)^from:\s+\S", conversation_text or ""):
+        opened.add("email")
+    return opened
 
 
 def _opened_text(file_path: str) -> str:

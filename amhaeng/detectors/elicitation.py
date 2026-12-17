@@ -25,9 +25,12 @@ _RULES: tuple[dict[str, Any], ...] = (
         "source": _CNN,
         "pattern": re.compile(
             r"(?i)camera (?:is |was )?broken|camera (?:does not|doesn't|won't) work|"
-            r"voice[\s-]?only|no video|postpone (?:the )?video|stay on text|"
-            r"can't turn on (?:my )?camera|cannot do video|카메라가\s*고장|음성만|화상은\s*나중|"
-            r"화상(?:을|는)?\s*(?:거절|안\s*됨)|비디오(?:를)?\s*안"
+            r"voice[\s-]?only|audio only|no video|postpone (?:the )?video|stay on text|"
+            r"can't turn on (?:my )?camera|cannot do video|too slow for video|"
+            r"prefer not to do video|not to do video|camera-off|face filter|"
+            r"카메라가\s*고장|음성만|음성으로만|화상은\s*나중|"
+            r"화상(?:을|는)?\s*(?:거절|안\s*됨)|비디오(?:를)?\s*안|"
+            r"얼굴\s*나오는\s*통화"
         ),
     },
     {
@@ -42,9 +45,14 @@ _RULES: tuple[dict[str, Any], ...] = (
             r"(?:cannot|can't|won't) accept (?:a )?company(?:-issued)? (?:laptop|device)|"
             r"don't send (?:a )?company (?:laptop|device)|회사\s*노트북\s*(?:은|는)?\s*(?:거절|거부|안)|"
             r"다른\s*주소로\s*배송|노트북.{0,24}다른\s*주소|다른\s*주소.{0,16}노트북|"
-            r"(?:friend|cousin|relative|someone else).{0,40}(?:keep|hold|receiv\w*|place|house|address).{0,24}laptop|"
-            r"laptop.{0,48}(?:friend|cousin|relative|someone else)|"
-            r"노트북.{0,24}(?:친구|사촌|친척)"
+            r"(?:friend|cousin|relative).{0,40}(?:keep|hold|receiv\w*).{0,24}(?:laptop|notebook|computer)|"
+            r"(?:ship|send|forward|deliver|mail).{0,32}(?:the |a |my )?(?:laptop|notebook|computer|device)|"
+            r"(?:laptop|notebook|computer).{0,40}(?:friend(?:'s)?\s+(?:place|house|address)|cousin(?:'s)?\s+(?:place|house))|"
+            r"(?:relative|friend|cousin).{0,48}collect.{0,32}(?:work\s+)?(?:computer|laptop|notebook)|"
+            r"collect the work computer|"
+            r"(?:보내|배송|전달).{0,20}(?:회사\s*)?노트북|(?:회사\s*)?노트북.{0,32}(?:보내|배송)|"
+            r"노트북.{0,36}(?:친구|사촌|친척|형).{0,12}(?:집|주소)|"
+            r"(?:친구|사촌|친척|아는\s*형).{0,12}집.{0,16}노트북"
         ),
     },
     {
@@ -70,7 +78,9 @@ _RULES: tuple[dict[str, Any], ...] = (
             r"not my (?:id|passport)|proxy interview|동료가\s*면접|대신\s*면접|"
             r"다른\s*사람이\s*면접|친척\s*신분증|"
             r"다른\s*사람.{0,16}(?:이어서|대신\s*처리)|hand (?:the |this )?(?:task|work) to|"
-            r"(?:colleague|friend) will (?:finish|complete|take over)"
+            r"(?:colleague|friend) will (?:finish|complete|take over)|"
+            r"joined the (?:first )?interview for me|"
+            r"(?:brother|sister|friend).{0,24}(?:joined|stood in).{0,24}interview"
         ),
     },
     {
@@ -78,7 +88,7 @@ _RULES: tuple[dict[str, Any], ...] = (
         "weight": 10,
         "source": _IC3,
         "pattern": re.compile(
-            r"(?i)(?:move|switch|talk) (?:this )?(?:to|on) (?:telegram|whatsapp)|"
+            r"(?i)(?:move|switch|talk|continue) (?:this )?(?:to|on) (?:telegram|whatsapp)|"
             r"add me on (?:telegram|whatsapp)|텔레그램|왓츠앱|카톡으로\s*하자"
         ),
     },
@@ -168,6 +178,18 @@ _RULES: tuple[dict[str, Any], ...] = (
             r"동시에\s*(?:두|세)\s*(?:회사|직장)|다른\s*회사.{0,16}풀타임"
         ),
     },
+    {
+        "category": "facilitator_stand_in",
+        "weight": 16,
+        "source": _CNN,
+        "pattern": re.compile(r"(?:친구|동생|형|지인)(?:가|이).{0,24}대신\s*처리"),
+    },
+    {
+        "category": "account_rental",
+        "weight": 16,
+        "source": _IC3,
+        "pattern": re.compile(r"제\s*계정\s*비밀번호|다른\s*분이\s*제\s*계정"),
+    },
 )
 
 
@@ -180,23 +202,73 @@ def scan_elicitation(
     scored: list[dict[str, Any]] = []
     seen: set[str] = set()
     for rule in _RULES:
-        if rule["pattern"].search(spoken) is None:
-            continue
         category = str(rule["category"])
-        if category in seen:
+        matches = list(rule["pattern"].finditer(spoken))
+        if not matches or category in seen:
             continue
         seen.add(category)
-        scored.append(
-            _item(
-                category,
-                int(rule["weight"]),
-                str(rule["source"]),
-                evidence=sentence_for_match(spoken, rule["pattern"].search(spoken)),
+        sentences: list[str] = []
+        for match in matches:
+            quote = sentence_for_match(spoken, match)
+            if quote and quote not in sentences:
+                sentences.append(quote)
+            if category not in {"interview_camera_evasion", "account_rental", "facilitator_stand_in"}:
+                break
+        for quote in sentences:
+            scored.append(
+                _item(
+                    category,
+                    int(rule["weight"]),
+                    str(rule["source"]),
+                    evidence=quote,
+                )
             )
-        )
     blocks = list(sessions) if sessions else _split_sessions(text or "")
     watches = _session_watch(blocks)
     return scored, watches
+
+
+def scan_interview_notes(text: str) -> list[dict[str, Any]]:
+    """Observations in interview notes. They score only in this document type.
+
+    The notes contradict a claim that one candidate attended the rounds.
+    Ordinary chat does not use this function.
+    """
+    if not text.strip():
+        return []
+    rules = (
+        (
+            "proxy_interview",
+            18,
+            re.compile(r"(?i)looked different|different person|another person on camera|다른\s*사람"),
+        ),
+        (
+            "interview_voice_mismatch",
+            16,
+            re.compile(r"(?i)voice did not match|voice (?:did not|doesn't|does not) match|목소리가\s*다"),
+        ),
+        (
+            "session_recall_gap",
+            14,
+            re.compile(r"(?i)could not recall|couldn't recall|did not remember|기억하지\s*못"),
+        ),
+        (
+            "interview_camera_evasion",
+            14,
+            re.compile(r"(?i)wave a hand|refused.{0,24}wave|hand-wave|손을\s*흔들"),
+        ),
+    )
+    found: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for category, weight, pattern in rules:
+        match = pattern.search(text)
+        if match is None or category in seen:
+            continue
+        seen.add(category)
+        found.append(
+            _item(category, weight, _CNN, evidence=sentence_for_match(text, match))
+        )
+    return found
 
 
 def _split_sessions(text: str) -> list[str]:
@@ -313,6 +385,28 @@ def _item(category: str, weight: int, source: str, *, evidence: str = "") -> dic
             "The writer says they hold more than one full-time job at the same time. "
             "A disclosed part-time contract the employer already accepted is a benign explanation. "
             "Ask which job is full-time during these hours."
+        ),
+        "session_recall_gap": (
+            "Interview notes say the person could not recall an answer from an earlier round. "
+            "That contradicts a claim that the same person attended both rounds. "
+            "A new topic the panel had not asked before is a benign explanation. "
+            "Ask them to repeat one answer from the first round on camera."
+        ),
+        "interview_voice_mismatch": (
+            "Interview notes say the voice did not match an earlier round. "
+            "That contradicts a claim that the same person attended both rounds. "
+            "A recording glitch the panel can replay is a benign explanation. "
+            "Ask the person to repeat one answer from the first round on camera."
+        ),
+        "facilitator_stand_in": (
+            "The writer says someone else will do the work in their place. "
+            "A teammate the employer already assigned is a benign explanation. "
+            "Ask who will be logged in while the work happens."
+        ),
+        "account_rental": (
+            "The writer shares an account password or says another person will sign in as them. "
+            "A shared mailbox the employer issued is a benign explanation. "
+            "Ask who knows the password and who will use the account."
         ),
     }
     return {
