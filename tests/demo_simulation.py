@@ -10,10 +10,10 @@ import json
 from datetime import date
 from pathlib import Path
 
-from detectors.briefing import full_vetting_report
+from amhaeng.detectors.briefing import full_vetting_report
 from tests.test_resume_ttp_matcher import _write_pdf
-from detectors.linguistic_unicode import scan_linguistic
-from detectors.supply_chain_ioc import scan_dependencies
+from amhaeng.detectors.linguistic_unicode import scan_linguistic
+from amhaeng.detectors.supply_chain_ioc import scan_dependencies
 
 ROOT = Path(__file__).resolve().parents[1]
 TRAP = ROOT / "tests" / "fixtures" / "supply_chain" / "take_home_trap"

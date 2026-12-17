@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import httpx
 
-from detectors.search_providers import (
+from amhaeng.detectors.search_providers import (
     SearchBudget,
     build_queries,
     clear_search_cache,
@@ -70,10 +70,10 @@ def test_queries_quote_identifiers_and_batch_site_filters():
         portals[:10],
         batch_size=4,
     )
-    assert any(query.startswith('"Casey Example"') and "site:linkedin.com" in query for query in queries)
-    assert any('"casey@example.com"' in query for query in queries)
+    assert not any("Casey Example" in query for query in queries)
+    assert not any("casey@example.com" in query for query in queries)
     assert any('"casey-remote"' in query for query in queries)
-    assert any('"14155550100"' in query for query in queries)
+    assert not any("14155550100" in query for query in queries)
     assert all(query.count("site:") <= 4 for query in queries)
 
 
@@ -146,7 +146,7 @@ def test_google_brave_serpapi_and_bing_parse_json_only(monkeypatch):
 
 
 def test_exact_values_include_handle_at_phone_forms_and_operators():
-    plans = __import__("detectors.search_providers", fromlist=["build_query_plans"]).build_query_plans(
+    plans = __import__("amhaeng.detectors.search_providers", fromlist=["build_query_plans"]).build_query_plans(
         {
             "emails": ["casey@example.com"],
             "handles": ["casey-remote"],
@@ -158,15 +158,15 @@ def test_exact_values_include_handle_at_phone_forms_and_operators():
         batch_size=4,
     )
     values = {item["exact_value"] for item in plans}
-    assert "casey@example.com" in values
+    assert "casey@example.com" not in values
+    assert "Casey Example" not in values
+    assert "+14155550100" not in values
+    assert "4155550100" not in values
     assert "casey-remote" in values
-    assert "@casey-remote" in values
-    assert "+14155550100" in values
-    assert "4155550100" in values
     assert "https://www.upwork.com/freelancers/~01" in values
-    email_plans = [item for item in plans if item["exact_value"] == "casey@example.com"]
-    assert {item["operator"] for item in email_plans} == {"quote", "intext", "inurl"}
-    assert all("site:upwork.com" in item["query"] for item in email_plans)
+    handle_plans = [item for item in plans if item["exact_value"] == "casey-remote"]
+    assert {item["operator"] for item in handle_plans} == {"quote", "intext", "inurl"}
+    assert all("site:upwork.com" in item["query"] for item in handle_plans)
 
 
 def test_firecrawl_posts_search_json_without_robots_bypass(monkeypatch):
@@ -197,18 +197,28 @@ def test_firecrawl_posts_search_json_without_robots_bypass(monkeypatch):
 
 
 def test_manual_guide_is_links_only_and_offline_cross_check_does_not_fetch_them():
-    from detectors.public_profile_crosscheck import cross_check_public_profiles
-    from detectors.search_providers import manual_search_guide
+    from amhaeng.detectors.public_profile_crosscheck import cross_check_public_profiles
+    from amhaeng.detectors.search_providers import manual_search_guide
 
     guide = manual_search_guide(
-        {"emails": ["casey@example.com"], "handles": [], "phones": [], "names": [], "urls": []},
+        {
+            "emails": ["casey@example.com"],
+            "handles": ["casey-remote"],
+            "phones": ["+14155550100"],
+            "names": ["Casey Example"],
+            "urls": [],
+        },
         [{"domains": ["upwork.com"]}],
     )
     assert guide["fetched_by_server"] is False
     assert guide["instructions_ko"]
     assert guide["links"]
     assert guide["links"][0]["url"].startswith("https://www.google.com/search?q=")
-    assert "casey%40example.com" in guide["links"][0]["url"] or "casey@example.com" in guide["links"][0]["query"]
+    blob = " ".join(item["query"] for item in guide["links"])
+    assert "casey@example.com" not in blob
+    assert "Casey Example" not in blob
+    assert "4155550100" not in blob
+    assert "casey-remote" in blob
 
     def explode(request: httpx.Request) -> httpx.Response:
         host = request.url.host
@@ -221,8 +231,8 @@ def test_manual_guide_is_links_only_and_offline_cross_check_does_not_fetch_them(
         result = cross_check_public_profiles(saved, transport=transport)
     guide = result["manual_search_guide"]
     assert guide["fetched_by_server"] is False
-    assert any(link["exact_value"] == "casey@example.com" for link in guide["links"])
-    assert any(link["exact_value"] == "@casey-remote" for link in guide["links"])
+    assert all(link["exact_value"] != "casey@example.com" for link in guide["links"])
+    assert any(link["exact_value"] == "casey-remote" for link in guide["links"])
     assert any(link["url"].startswith("https://www.google.com/search?q=") for link in guide["links"])
     markers = result["reference_context"].get("markers")
     assert isinstance(markers, list)
@@ -275,7 +285,7 @@ def test_cache_and_query_cap_skip_repeat_calls():
 
         def search(self, query: str):
             calls["n"] += 1
-            from detectors.search_providers import SearchHit
+            from amhaeng.detectors.search_providers import SearchHit
 
             return [SearchHit("https://www.upwork.com/a", "t", "s", self.name, query)]
 

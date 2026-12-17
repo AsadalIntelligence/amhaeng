@@ -1,9 +1,9 @@
 """Contrastive Korean forms score only against an explicit claim."""
 
-from detectors.conversation_analysis import analyze_conversation
-from detectors.korean_markers import scan_korean
-from detectors.linguistic_unicode import scan_linguistic
-from detectors.payment_rails import scan_payment
+from amhaeng.detectors.conversation_analysis import analyze_conversation
+from amhaeng.detectors.korean_markers import scan_korean
+from amhaeng.detectors.linguistic_unicode import scan_linguistic
+from amhaeng.detectors.payment_rails import scan_payment
 
 
 def test_two_marker_types_and_a_seoul_claim_score_once():
@@ -37,7 +37,7 @@ def test_markers_without_a_claim_do_not_score():
 
 
 def test_removed_anchors_are_gone_and_lookalikes_do_not_score():
-    from detectors.rules_loader import load_engine_rules
+    from amhaeng.detectors.rules_loader import load_engine_rules
 
     blob = load_engine_rules("korean_markers.json")
     raw = str(blob)
@@ -99,7 +99,7 @@ def test_term_lookup_is_off_unless_the_caller_enables_it():
     on = scan_linguistic("hello", allow_term_lookup=True)
     assert on["term_lookup"]["enabled"] is True
     assert on["term_lookup"]["max_terms"] == 1
-    guide = __import__("detectors.indicator_guide", fromlist=["guide_view"]).guide_view()
+    guide = __import__("amhaeng.detectors.indicator_guide", fromlist=["guide_view"]).guide_view()
     assert guide["anchor_guidance"]["term_lookup"]["default"] is False
     assert "GitHub" in guide["anchor_guidance"]["where_to_look_en"]
 

@@ -4,11 +4,11 @@ from __future__ import annotations
 
 import json
 
-from detectors.conversation_analysis import analyze_conversation
-from detectors.host_assessments import finalize_with_host
-from detectors.html_briefing import generate_briefing
-from detectors.indicator_guide import guide_view, scoring_indicator_ids
-from detectors.schema import empty_result
+from amhaeng.detectors.conversation_analysis import analyze_conversation
+from amhaeng.detectors.host_assessments import finalize_with_host
+from amhaeng.detectors.html_briefing import generate_briefing
+from amhaeng.detectors.indicator_guide import guide_view, scoring_indicator_ids
+from amhaeng.detectors.schema import empty_result
 
 
 def _row(indicator: str, quote: str, confidence: str = "high", source: str = "chat") -> dict[str, str]:

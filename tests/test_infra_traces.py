@@ -1,7 +1,7 @@
 """Supplied headers and bundles. No geolocation and no probing."""
 
-from detectors.conversation_analysis import analyze_conversation
-from detectors.infra_traces import analyze_supplied_infra
+from amhaeng.detectors.conversation_analysis import analyze_conversation
+from amhaeng.detectors.infra_traces import analyze_supplied_infra
 
 _HEADERS = """Date: Tue, 02 Apr 2024 03:14:00 -0600
 From: Riley Example <riley@example.com>

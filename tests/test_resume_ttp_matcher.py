@@ -25,9 +25,9 @@ from pypdf.generic import (
     create_string_object,
 )
 
-from detectors.resume_ttp_matcher import analyze_resume
-from detectors.rules_loader import load_engine_rules
-from detectors.schema import INDICATOR_KEYS, REQUIRED_RESULT_KEYS
+from amhaeng.detectors.resume_ttp_matcher import analyze_resume
+from amhaeng.detectors.rules_loader import load_engine_rules
+from amhaeng.detectors.schema import INDICATOR_KEYS, REQUIRED_RESULT_KEYS
 
 
 def test_rules_label_illustrative_fixtures_and_cover_the_requested_signals():

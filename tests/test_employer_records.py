@@ -2,8 +2,8 @@
 
 import httpx
 
-from detectors.blocked_paths import USER_AGENT
-from detectors.employer_records import verify_employers
+from amhaeng.detectors.blocked_paths import USER_AGENT
+from amhaeng.detectors.employer_records import verify_employers
 
 
 def test_registry_dates_score_and_a_missing_key_names_the_source():
@@ -58,6 +58,7 @@ def test_registry_dates_score_and_a_missing_key_names_the_source():
         ],
         transport=httpx.MockTransport(handler),
         environ={"COMPANIES_HOUSE_API_KEY": "house-secret"},
+        allow_external_lookups=True,
     )
     categories = {item["category"] for item in result["matched_indicators"]}
     assert "employer_registered_after_start" in categories

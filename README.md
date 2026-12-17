@@ -90,9 +90,11 @@ You need Python 3.11 or newer.
 
 Set `GITHUB_TOKEN` if you will open more than about two GitHub accounts an hour. Without it, GitHub's public quota runs out and the lookup stops early. The token stays on this machine.
 
+Nothing leaves this computer unless that call opts in. A GitHub login is sent only for a lookup you asked for. A public handle or URL you type is sent to a search API only when that call sets `allow_search` and a key is set. An employer name or domain is sent to an official registry only when that call sets `allow_external_lookups`. Email, phone, the person's name, and the résumé or chat text are not sent. If `AMHAENG_ALLOWED_DIRS` is unset, no file is opened. A briefing is an HTML file, it will not replace a file that is already there, and it contains the text you supplied. Do not commit briefings.
+
 3. Ask the assistant to check the candidate. Give it as many materials as you have: the résumé, the chat, the GitHub login, the take-home, and any documents. Then ask for the briefing. For a fake recruiter writing to your own staff, ask for the recruiter-lure checklist. That page does not score a candidate.
 
-From a checkout: `pip install -e ".[dev]"`, then `pytest`. The `mcp` package stays on `>=1.9,<2`.
+From a checkout: `pip install -e ".[dev]"`, then `pytest`. Stay on `mcp` 1.x (`>=1.30,<2`) and `pypdf>=6.21.4`.
 
 ## License and contact
 

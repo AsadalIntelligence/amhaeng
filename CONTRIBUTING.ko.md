@@ -14,8 +14,8 @@ amhaeng은 MIT 라이선스입니다. 누구나 참여할 수 있습니다.
 
 ```bash
 pip install -e ".[dev]" ruff mypy
-ruff check server.py detectors rules tests scripts
-mypy server.py detectors rules
+ruff check amhaeng tests scripts
+mypy amhaeng
 pytest
 ```
 

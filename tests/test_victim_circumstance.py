@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from detectors.linguistic_unicode import scan_linguistic
-from detectors.published_tradecraft import scan_tradecraft
+from amhaeng.detectors.linguistic_unicode import scan_linguistic
+from amhaeng.detectors.published_tradecraft import scan_tradecraft
 
 
 def test_passport_weight_stays_and_the_flag_is_set():

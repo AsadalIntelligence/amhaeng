@@ -1,7 +1,7 @@
 """Chat elicitation scores requests, not quotations."""
 
-from detectors.conversation_analysis import analyze_conversation
-from detectors.elicitation import scan_elicitation
+from amhaeng.detectors.conversation_analysis import analyze_conversation
+from amhaeng.detectors.elicitation import scan_elicitation
 
 
 def test_camera_refusal_scores_and_a_quotation_does_not():

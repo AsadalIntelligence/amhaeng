@@ -1,7 +1,7 @@
 """Language-model tells stay at weight 0 unless another inconsistency is present."""
 
-from detectors.ai_tells import scan_ai_tells
-from detectors.conversation_analysis import analyze_conversation
+from amhaeng.detectors.ai_tells import scan_ai_tells
+from amhaeng.detectors.conversation_analysis import analyze_conversation
 
 
 def test_template_alone_is_a_watch_item():

@@ -3,7 +3,7 @@
 import asyncio
 from pathlib import Path
 
-from server import mcp
+from amhaeng.server import mcp
 
 ROOT = Path(__file__).resolve().parents[1]
 

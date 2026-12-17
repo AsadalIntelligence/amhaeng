@@ -1,10 +1,10 @@
 """A southern claim plus northern Korean markers raises a notice, not a score."""
 
-from detectors.defector_possibility import NOTICE_EN, NOTICE_KO
-from detectors.html_briefing import generate_briefing
-from detectors.indicator_guide import guide_view
-from detectors.linguistic_unicode import scan_linguistic
-from server import amhaeng_semantic_review
+from amhaeng.detectors.defector_possibility import NOTICE_EN, NOTICE_KO
+from amhaeng.detectors.html_briefing import generate_briefing
+from amhaeng.detectors.indicator_guide import guide_view
+from amhaeng.detectors.linguistic_unicode import scan_linguistic
+from amhaeng.server import amhaeng_semantic_review
 
 _MARKERS = "로동과 리용과 콤퓨터를 적습니다."
 _CLAIM = "저는 한국인입니다."

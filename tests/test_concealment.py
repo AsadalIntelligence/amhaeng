@@ -4,11 +4,11 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from detectors.briefing import full_vetting_report
-from detectors.conversation_analysis import analyze_conversation
-from detectors.linkedin_export import analyze_linkedin_text
-from detectors.payment_rails import scan_payment
-from detectors.regional_knowledge import scan_regional
+from amhaeng.detectors.briefing import full_vetting_report
+from amhaeng.detectors.conversation_analysis import analyze_conversation
+from amhaeng.detectors.linkedin_export import analyze_linkedin_text
+from amhaeng.detectors.payment_rails import scan_payment
+from amhaeng.detectors.regional_knowledge import scan_regional
 from tests.demo_simulation import _normal_snapshot
 
 

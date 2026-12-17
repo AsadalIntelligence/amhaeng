@@ -5,15 +5,15 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from detectors.actions_view import is_routine_clear, shape_actions
-from detectors.attribution import attribute_messages
-from detectors.briefing import full_vetting_report, verification_playbook
-from detectors.calibration import draw_cases, plan_for_call, reset_calibration, submit_answers
-from detectors.conversation_analysis import analyze_conversation
-from detectors.html_briefing import generate_briefing
-from detectors.payment_rails import scan_payment
-from detectors.romanized_slang import scan_slang
-from detectors.slack_export import analyze_slack_export
+from amhaeng.detectors.actions_view import is_routine_clear, shape_actions
+from amhaeng.detectors.attribution import attribute_messages
+from amhaeng.detectors.briefing import full_vetting_report, verification_playbook
+from amhaeng.detectors.calibration import draw_cases, plan_for_call, reset_calibration, submit_answers
+from amhaeng.detectors.conversation_analysis import analyze_conversation
+from amhaeng.detectors.html_briefing import generate_briefing
+from amhaeng.detectors.payment_rails import scan_payment
+from amhaeng.detectors.romanized_slang import scan_slang
+from amhaeng.detectors.slack_export import analyze_slack_export
 _HANGUL = re.compile(r"[가-힣]")
 _EN_WORDS = re.compile(
     r"\b(Why the score|Next actions|What turned up|Add more material|Report a case|Their words)\b"
@@ -123,12 +123,13 @@ def test_slack_export_without_a_member_does_not_mix_the_room(tmp_path: Path):
     note = " ".join(missed["timezone_and_metadata_summary"]["metadata_notes"])
     assert missed["status"] == "not_scanned"
     assert missed["risk_score"] is None
-    assert "Mina Cho" in note and "Sam Park" in note
+    assert "멤버 수" in note
+    assert "Mina Cho" not in note and "Sam Park" not in note
     assert _HANGUL.search(note)
     assert "please pay my cousin" not in note
     english = analyze_slack_export(file_path=str(export), language="en")
     english_note = " ".join(english["timezone_and_metadata_summary"]["metadata_notes"])
-    assert "Members in the export" in english_note
+    assert "Member count" in english_note
     assert not _HANGUL.search(english_note)
 
 
@@ -166,8 +167,8 @@ def test_korean_payment_and_device_phrases_score_and_benign_uses_do_not():
 def test_zero_point_slang_has_no_source_link():
     rows = scan_slang("People call the top player a gosu in that game.")
     assert rows[0]["weight"] == 0
-    from detectors.report import finalize_report
-    from detectors.schema import empty_result
+    from amhaeng.detectors.report import finalize_report
+    from amhaeng.detectors.schema import empty_result
 
     result = empty_result("conversation_analysis")
     result["matched_indicators"] = rows
@@ -226,13 +227,15 @@ def test_calibration_token_and_abandoned_draw():
     )
     assert graded["passed"] is False
     fresh = draw_cases()
-    from detectors.calibration import load_cases
+    from amhaeng.detectors.calibration import load_cases
+
+    from tests.test_calibration_and_signals import _indicator_for
 
     key = {str(row["id"]): row for row in load_cases()}
     answers = [
         {
             "case_id": case["id"],
-            "indicator_id": str(key[case["id"]].get("indicator_id") or "none"),
+            "indicator_id": _indicator_for(key[case["id"]]),
             "quote": str(key[case["id"]].get("quote") or ""),
         }
         for case in fresh["cases"]

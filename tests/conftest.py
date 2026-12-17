@@ -30,7 +30,7 @@ for _key in (
 
 @pytest.fixture(autouse=True)
 def _reset_calibration_session():
-    from detectors.calibration import reset_calibration
+    from amhaeng.detectors.calibration import reset_calibration
 
     reset_calibration()
     yield

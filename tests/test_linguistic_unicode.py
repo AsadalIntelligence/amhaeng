@@ -2,8 +2,8 @@
 
 import asyncio
 
-from detectors.linguistic_unicode import scan_linguistic
-from server import amhaeng_scan_linguistic, mcp
+from amhaeng.detectors.linguistic_unicode import scan_linguistic
+from amhaeng.server import amhaeng_scan_linguistic, mcp
 from tests.samples import (
     ARABIC_TEXT,
     CLEAN_ENGLISH,
@@ -81,8 +81,10 @@ def test_initial_sound_law_ignores_southern_and_loanwords():
 
 
 def test_nk_vocabulary_plus_chinese_punctuation_is_high_or_critical():
+    internal = scan_linguistic(NK_WITH_CHINESE_PUNCTUATION)
     result = amhaeng_scan_linguistic(NK_WITH_CHINESE_PUNCTUATION)
 
+    assert internal["severity"] == "LOW"
     assert result["severity"] == "LOW"
     assert result["risk_score"] == 0
     assert result["matched_indicators"] == []
@@ -92,10 +94,11 @@ def test_nk_vocabulary_plus_chinese_punctuation_is_high_or_critical():
     assert "리력서" in blob
     assert "봉사기" in blob
     assert "자료기지" in blob
-    assert all(item["weight"] == 0 for item in result["linguistic_context"])
+    assert all("weight" not in item for item in result["linguistic_context"])
+    assert all(item["weight"] == 0 for item in internal["linguistic_context"])
+    assert result["untrusted_note"]
     assert result["recommended_verification_actions"]
-    assert any(action["ko"] and action["en"] for action in result["recommended_verification_actions"])
-    assert result == scan_linguistic(NK_WITH_CHINESE_PUNCTUATION)
+    assert all("text" in action for action in result["recommended_verification_actions"])
 
 
 def test_persian_yeh_keh_and_zwnj_are_high_and_distinct_from_arabic():

@@ -11,9 +11,9 @@ from pathlib import Path
 
 import pytest
 
-from detectors.rules_loader import load_engine_rules
-from detectors.schema import INDICATOR_KEYS, REQUIRED_RESULT_KEYS
-from detectors.supply_chain_ioc import scan_dependencies
+from amhaeng.detectors.rules_loader import load_engine_rules
+from amhaeng.detectors.schema import INDICATOR_KEYS, REQUIRED_RESULT_KEYS
+from amhaeng.detectors.supply_chain_ioc import scan_dependencies
 from tests.samples import ENGLISH_WITH_CYRILLIC_HOMOGLYPHS, FARSI_YEH, KEHEH, ZWNJ
 
 FIXTURES = Path(__file__).parent / "fixtures" / "supply_chain"

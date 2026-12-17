@@ -8,20 +8,20 @@ import zipfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from detectors.briefing import full_vetting_report
-from detectors.conversation_analysis import analyze_conversation
-from detectors.elicitation import scan_elicitation
-from detectors.host_assessments import finalize_with_host
-from detectors.indicator_guide import scoring_indicator_ids
-from detectors.infra_traces import scan_infra_mentions
-from detectors.payment_rails import scan_payment
-from detectors.resume_ttp_matcher import analyze_resume
-from detectors.romanized_slang import scan_slang
-from detectors.schema import empty_result
-from detectors.score_inflation import apply_score
-from detectors.slack_export import analyze_slack_export
-from detectors.supply_chain_ioc import scan_dependencies
-from server import amhaeng_full_vetting_report, amhaeng_getting_started, amhaeng_recruiter_lure, amhaeng_semantic_review, mcp
+from amhaeng.detectors.briefing import full_vetting_report
+from amhaeng.detectors.conversation_analysis import analyze_conversation
+from amhaeng.detectors.elicitation import scan_elicitation
+from amhaeng.detectors.host_assessments import finalize_with_host
+from amhaeng.detectors.indicator_guide import scoring_indicator_ids
+from amhaeng.detectors.infra_traces import scan_infra_mentions
+from amhaeng.detectors.payment_rails import scan_payment
+from amhaeng.detectors.resume_ttp_matcher import analyze_resume
+from amhaeng.detectors.romanized_slang import scan_slang
+from amhaeng.detectors.schema import empty_result
+from amhaeng.detectors.score_inflation import apply_score
+from amhaeng.detectors.slack_export import analyze_slack_export
+from amhaeng.detectors.supply_chain_ioc import scan_dependencies
+from amhaeng.server import amhaeng_full_vetting_report, amhaeng_getting_started, amhaeng_recruiter_lure, amhaeng_semantic_review, mcp
 
 ROOT = Path(__file__).resolve().parents[1]
 _KST = timezone(timedelta(hours=9))
@@ -242,7 +242,7 @@ def test_payload_files_score_and_a_wallet_mention_does_not(tmp_path: Path):
 def test_packaged_getting_started_and_lure_load():
     from importlib.resources import files
 
-    text = (files("detectors.data") / "GETTING_STARTED.md").read_text(encoding="utf-8")
+    text = (files("amhaeng.detectors.data") / "GETTING_STARTED.md").read_text(encoding="utf-8")
     assert "GITHUB_TOKEN" in text
     assert text == amhaeng_getting_started()
     lure = amhaeng_recruiter_lure()
@@ -289,7 +289,7 @@ def test_wheel_contains_the_packaged_text(tmp_path: Path):
 
 
 def test_shared_timezone_note_is_not_rewritten():
-    from detectors.github_forensics import analyze_github_snapshot
+    from amhaeng.detectors.github_forensics import analyze_github_snapshot
 
     result = analyze_github_snapshot(
         {

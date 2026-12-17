@@ -5,9 +5,9 @@ import json
 import httpx
 import pytest
 
-from detectors.github_forensics import analyze_github_snapshot, audit_github
-from detectors.rules_loader import load_engine_rules
-from detectors.schema import INDICATOR_KEYS, REQUIRED_RESULT_KEYS
+from amhaeng.detectors.github_forensics import analyze_github_snapshot, audit_github
+from amhaeng.detectors.rules_loader import load_engine_rules
+from amhaeng.detectors.schema import INDICATOR_KEYS, REQUIRED_RESULT_KEYS
 
 _PACIFIC_HOURS = (10, 11, 12, 13, 14, 15, 16, 11, 13, 15)
 _SHENYANG_HOURS = (9, 10, 11, 12, 13, 14, 15, 16, 10, 11, 13, 15)
