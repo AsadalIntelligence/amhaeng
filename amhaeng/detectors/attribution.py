@@ -10,6 +10,7 @@ A single shared token, such as a surname, is not a match.
 
 from __future__ import annotations
 
+import json
 import re
 from dataclasses import dataclass, field
 from typing import Any
@@ -24,13 +25,24 @@ _KAKAO_MOBILE = re.compile(
     r"^(?P<ts>\d{4}년\s*\d{1,2}월\s*\d{1,2}일(?:\s*[월화수목금토일]요일)?\s*(?:오전|오후)\s*\d{1,2}:\d{2})"
     r"\s*,\s*(?P<speaker>[^:\[\]\n]{1,40}?)\s*[:：]\s*(?P<body>.*)$"
 )
-_TEAMS = re.compile(
-    r"^(?P<speaker>[^:\[\]\n\d]{1,60}?)\s+(?P<ts>(?:\d{1,2}/\d{1,2}\s+)?\d{1,2}:\d{2}\s*[AP]M)\s*$",
-    re.IGNORECASE,
+_CLOCK = r"(?:(?:오전|오후)\s*)?\d{1,2}:\d{2}(?::\d{2})?(?:\s*[AP]M)?"
+_TS_BODY = (
+    r"(?:(?:yesterday|today|tomorrow|어제|오늘|내일|그제|그저께)\s+)?"
+    r"(?:(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|월|화|수|목|금|토|일)(?:요일)?\s+)?"
+    r"(?:"
+    r"\d{1,2}/\d{1,2}(?:/\d{2,4})?\s+|"
+    r"\d{4}-\d{2}-\d{2}\s+|"
+    r"\d{1,2}월\s*\d{1,2}일\s+|"
+    r"[A-Za-z]+\s+\d{1,2}(?:,\s*\d{4})?\s+"
+    r")?"
+    + _CLOCK
 )
-_TEAMS_TIME = re.compile(
-    r"(?i)^(?:[A-Za-z]+,\s+)?(?:[A-Za-z]+\s+\d{1,2},\s+\d{4}\s+)?"
-    r"(?:\d{4}-\d{2}-\d{2}\s+|\d{1,2}/\d{1,2}/\d{4}\s+)?\d{1,2}:\d{2}\s*[AP]M$"
+_TEAMS_TIME = re.compile(rf"(?i)^{_TS_BODY}\s*$")
+_TEAMS = re.compile(
+    rf"(?i)^(?P<speaker>[^:\[\]\n\d]{{1,60}}?)\s+(?P<ts>{_TS_BODY})\s*$"
+)
+_TG_HEADER = re.compile(
+    r"^\[(?P<ts>[^\[\]]{4,60})\]\s*(?P<speaker>[^:\[\]\n]{1,80}?)\s*$"
 )
 _LINE_DATE = re.compile(
     r"^\d{4}[./]\d{1,2}[./]\d{1,2}(?:\s+[A-Za-z]+|\s*\([월화수목금토일]\))?$"
@@ -73,7 +85,7 @@ class Attribution:
 
 
 def _person_name(line: str) -> bool:
-    if not line or _TEAMS_TIME.match(line) or _LINE_DATE.match(line):
+    if not line or _is_teams_time(line) or _LINE_DATE.match(line):
         return False
     if _NOT_A_NAME.search(line) or "[" in line or "\t" in line or ":" in line:
         return False
@@ -89,19 +101,71 @@ def _teams_block(lines: list[str], start: int) -> tuple[dict[str, Any], int] | N
         return None
     name = lines[start].strip()
     stamp = lines[start + 1].strip()
-    if not _person_name(name) or _TEAMS_TIME.match(stamp) is None:
+    if not _person_name(name) or not _is_teams_time(stamp):
         return None
     body: list[str] = []
     cursor = start + 2
     while cursor < len(lines):
         nxt = lines[cursor].strip()
-        if nxt and _person_name(nxt) and cursor + 1 < len(lines) and _TEAMS_TIME.match(lines[cursor + 1].strip()):
+        if nxt and _person_name(nxt) and cursor + 1 < len(lines) and _is_teams_time(lines[cursor + 1]):
             break
         if nxt:
             body.append(nxt)
         cursor += 1
     row = _row(name, " ".join(body).strip(), stamp)
     return row, cursor
+
+
+def _is_teams_time(value: str) -> bool:
+    return _TEAMS_TIME.match(value.strip()) is not None
+
+
+def _telegram_json(text: str) -> list[dict[str, Any]] | None:
+    raw = text.lstrip()
+    if not raw.startswith("{") or '"messages"' not in raw[:8000]:
+        return None
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError:
+        return None
+    messages = data.get("messages") if isinstance(data, dict) else None
+    if not isinstance(messages, list) or not messages:
+        return None
+    rows: list[dict[str, Any]] = []
+    for item in messages:
+        if not isinstance(item, dict):
+            continue
+        kind = str(item.get("type") or "message")
+        if kind != "message":
+            continue
+        speaker = str(item.get("from") or "").strip()
+        body = item.get("text") or ""
+        if isinstance(body, list):
+            parts: list[str] = []
+            for piece in body:
+                if isinstance(piece, str):
+                    parts.append(piece)
+                elif isinstance(piece, dict):
+                    parts.append(str(piece.get("text") or ""))
+            body = "".join(parts)
+        rows.append(_row(speaker, str(body).strip(), str(item.get("date") or "")))
+    return rows or None
+
+
+def _telegram_plain(lines: list[str]) -> list[dict[str, Any]] | None:
+    """Telegram Desktop text: ``[date] Name`` then the message on following lines."""
+    headers = [index for index, line in enumerate(lines) if _TG_HEADER.match(line.strip())]
+    if len(headers) < 2:
+        return None
+    rows: list[dict[str, Any]] = []
+    for position, start in enumerate(headers):
+        match = _TG_HEADER.match(lines[start].strip())
+        if match is None:
+            continue
+        end = headers[position + 1] if position + 1 < len(headers) else len(lines)
+        body = " ".join(part.strip() for part in lines[start + 1 : end] if part.strip())
+        rows.append(_row(match.group("speaker").strip(), body, match.group("ts").strip()))
+    return rows or None
 
 
 def _telegram_html(text: str) -> list[dict[str, Any]] | None:
@@ -123,7 +187,13 @@ def parse_transcript(text: str) -> list[dict[str, Any]]:
     html_rows = _telegram_html(text)
     if html_rows is not None:
         return html_rows
+    json_rows = _telegram_json(text)
+    if json_rows is not None:
+        return json_rows
     lines = text.splitlines()
+    plain = _telegram_plain(lines)
+    if plain is not None:
+        return plain
     found: list[dict[str, Any]] = []
     current: dict[str, Any] | None = None
     index = 0
@@ -158,7 +228,12 @@ def parse_transcript(text: str) -> list[dict[str, Any]]:
             found.append(current)
             continue
         teams = _TEAMS.match(line)
-        if teams is not None and not _NOT_A_NAME.search(teams.group("speaker")):
+        if (
+            teams is not None
+            and _is_teams_time(teams.group("ts"))
+            and not _NOT_A_NAME.search(teams.group("speaker"))
+            and _person_name(teams.group("speaker").strip())
+        ):
             body = ""
             if index < len(lines) and lines[index].strip() and _labeled(lines[index].strip()) is None and _TEAMS.match(lines[index].strip()) is None:
                 body = lines[index].strip()
@@ -215,6 +290,21 @@ def attribute_messages(
             status="parse_failed",
             subject_text="",
             speakers=speakers,
+            block_scoring=True,
+            note_en=(
+                "The chat format was not parsed, so no speaker was scored. "
+                "Export the thread again, or paste lines as [time] Name: text."
+            ),
+            note_ko=(
+                "대화 형식을 읽지 못함. 점수 산출 안 함. "
+                "스레드를 다시 내보내거나 [시각] 이름: 내용 형태로 넣을 것."
+            ),
+        )
+    if not speakers and _looks_unparsed(raw_text or "\n".join(str(item.get("text") or "") for item in rows)):
+        return Attribution(
+            status="parse_failed",
+            subject_text="",
+            speakers=[],
             block_scoring=True,
             note_en=(
                 "The chat format was not parsed, so no speaker was scored. "
@@ -293,6 +383,22 @@ def attribute_messages(
     )
 
 
+_UNPARSED_CUE = re.compile(
+    r"(?im)^\[.{4,60}\]\s+\S|\"from\"\s*:|Exported Data|"
+    r"^(?:어제|오늘|내일)\s+(?:오전|오후)|^\d{1,2}월\s*\d{1,2}일\s*(?:오전|오후)"
+)
+
+
+def _looks_unparsed(text: str) -> bool:
+    """A multi-speaker export we did not split. Plain prose is not this."""
+    if not text.strip():
+        return False
+    if len(_UNPARSED_CUE.findall(text)) >= 2:
+        return True
+    clocks = re.findall(r"(?m)^.{0,48}\d{1,2}:\d{2}", text)
+    return len(clocks) >= 3 and text.count("\n") >= 2
+
+
 def _needs_reparse(rows: list[dict[str, Any]]) -> bool:
     speakers = [str(item.get("speaker") or "") for item in rows if str(item.get("speaker") or "").strip()]
     if not speakers:
@@ -311,7 +417,7 @@ def _labeled(line: str) -> dict[str, Any] | None:
 
 def _from_match(match: re.Match[str], body: str) -> dict[str, Any] | None:
     speaker = " ".join(match.group("speaker").split())
-    if not speaker or _SKIP_SPEAKER.match(speaker):
+    if not speaker or _SKIP_SPEAKER.match(speaker) or re.fullmatch(r"\d{1,4}", speaker):
         return None
     if "[" in speaker or speaker[:1] in {"(", '"', "'"} or re.match(r"(?i)^also\b", speaker):
         return None

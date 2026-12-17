@@ -368,6 +368,10 @@ def _entry_spans(
     return _boundary_spans(text, entry["term"], prefixes=None)
 
 
+def _hangul_count(term: str) -> int:
+    return len(re.findall(rf"[{_HANGUL_SYLLABLE}]", term))
+
+
 def _boundary_spans(
     text: str,
     term: str,
@@ -377,10 +381,25 @@ def _boundary_spans(
     if prefixes:
         ordered = sorted(prefixes, key=len, reverse=True)
         prefix_alt = "(?:" + "|".join(re.escape(prefix) for prefix in ordered) + ")?"
-    pattern = re.compile(
+    strict = re.compile(
         rf"(?<![{_HANGUL_SYLLABLE}]){prefix_alt}{re.escape(term)}{_SUFFIX_ALT}(?![{_HANGUL_SYLLABLE}])"
     )
-    return [(match.start(), match.end(), match.group(0)) for match in pattern.finditer(text)]
+    found = [(match.start(), match.end(), match.group(0)) for match in strict.finditer(text)]
+    if found or _hangul_count(term) < 3:
+        return found
+    # A PDF that drops spaces glues the term to the previous syllable.
+    # A real suffix still has to follow, so 봉사기관 does not hit 봉사기,
+    # and a spaced phrase does not hit the unspaced form.
+    loose = re.compile(rf"{re.escape(term)}(?P<suf>{_SUFFIX_ALT})")
+    accepted: list[tuple[int, int, str]] = []
+    for match in loose.finditer(text):
+        if text.rfind(" ", match.start(), match.end()) != -1:
+            continue
+        suffix = match.group("suf") or ""
+        nxt = text[match.end() : match.end() + 1]
+        if suffix or not nxt or not re.match(rf"[{_HANGUL_SYLLABLE}]", nxt):
+            accepted.append((match.start(), match.end(), match.group(0)))
+    return accepted
 
 
 def _match_chinese_punctuation(text: str, entries: list[dict[str, Any]]) -> list[dict[str, Any]]:

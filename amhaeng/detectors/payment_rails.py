@@ -140,12 +140,12 @@ _CRYPTO_BENIGN = re.compile(
 )
 _RELATION = re.compile(
     r"(?i)\b(?:friend|brother|sister|cousin|uncle|aunt|nephew|niece|relative|wife|husband)\b|"
-    r"(?<![가-힣])(?:친구|동생|형|누나|오빠|언니|사촌|지인|동무|삼촌|고모|이모|아내|남편|친척)"
-    r"(?:에게|한테|께|의|이|가|은|는|을|를)?(?![가-힣])"
+    r"(?<![가-힣])(?:사촌형|처남|매형|형님|누님|삼촌|이모|고모|지인분|동무|친구|동생|누나|오빠|언니|사촌|지인|아내|남편|친척|형)"
+    r"(?:님|분|에게|한테|께|의|이|가|은|는|을|를|과|와|앞으로|명의)?(?![가-힣])"
 )
 _TRANSFER = re.compile(
     r"(?i)\b(?:send|pay|wire|transfer|forward)\b.{0,32}\b(?:to|into)\b|\bin\s+[A-Za-z]+(?:'s)?\s+name\b|"
-    r"보내|송금|입금|앞으로"
+    r"보내|송금|입금|앞으로|명의"
 )
 _WISE = re.compile(
     r"(?i)(?:please pay|pay me|prefer to be paid|salary|invoices?).{0,40}(?:payoneer|\bwise\b)|"
@@ -318,7 +318,7 @@ def scan_payment(text: str, *, include_crypto: bool = True) -> tuple[list[dict[s
         add("paypal_salary", paypal, weight, _IC3, _paypal(employment))
     coin = _coin_match(spoken) if include_crypto or employment else None
     if coin and (include_crypto or employment):
-        weight = 28 if employment else 22
+        weight = 28 if employment else 26
         add("major_coin_salary", coin, weight, _STATE, _major(employment))
     privacy = _PRIVACY.search(spoken)
     if privacy:

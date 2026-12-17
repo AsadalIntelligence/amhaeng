@@ -465,7 +465,7 @@ def _extract_pdf(path: Path) -> dict[str, Any]:
     fonts: list[str] = []
     for index, page in enumerate(reader.pages):
         try:
-            chunks.append(page.extract_text() or "")
+            chunks.append(_pdf_page_text(page))
         except Exception as exc:
             extracted["notes"].append(f"Page {index + 1} text could not be extracted ({type(exc).__name__}: {exc}).")
         try:
@@ -494,6 +494,25 @@ def _extract_pdf(path: Path) -> dict[str, Any]:
             blobs = []
         extracted["metadata_blob"] = "\n".join(blobs)
     return extracted
+
+
+def _pdf_page_text(page: Any) -> str:
+    """Prefer a layout extract when it keeps spaces between Hangul syllables."""
+    plain = page.extract_text() or ""
+    layout = ""
+    try:
+        layout = page.extract_text(extraction_mode="layout") or ""
+    except Exception:
+        layout = ""
+    if not layout or len(layout) > max(len(plain) * 3, len(plain) + 4000):
+        return plain
+    if _hangul_gaps(layout) > _hangul_gaps(plain):
+        return layout
+    return plain
+
+
+def _hangul_gaps(text: str) -> int:
+    return len(re.findall(r"(?<=[가-힣])\s+(?=[가-힣])", text))
 
 
 def _hours_from_datetime(value: datetime | None) -> float | None:
@@ -1606,16 +1625,6 @@ def _bump_google_voice(indicators: list[dict[str, Any]], rules: dict[str, Any]) 
             item["description"] = spec["paired_lead_description"]
 
 
-def _analyst_machine_offset(offset: float | None) -> bool:
-    """A creation time in this computer's zone is the analyst's clock, not the subject's."""
-    if offset is None:
-        return False
-    local = datetime.now().astimezone().utcoffset()
-    if local is None:
-        return False
-    return abs(float(offset) - local.total_seconds() / 3600) < 0.51
-
-
 def _timezone_evidence(item: dict[str, Any], claimed_location: str) -> str:
     raw = str(item.get("raw") or "").strip()
     offset = item.get("offset_hours")
@@ -1645,17 +1654,10 @@ def _timezone_report(
             continue
         if extracted["kind"] == "txt":
             continue
-        if _analyst_machine_offset(offset):
-            ambiguous = True
-            note_host = "The file timestamp matches this computer's timezone, so it was not treated as the subject's clock."
-        else:
-            note_host = ""
         profile_ids = [] if ambiguous or offset is None else _profiles_for(offset, timezones["profiles"])
         note = ""
         if ambiguous and extracted["kind"] == "docx" and offset == 0:
             note = load_engine_rules(RULES_FILE)["document_metadata"]["docx_zero_offset_note"]
-        elif note_host:
-            note = note_host
         mentioned.append(
             {
                 "raw": raw,

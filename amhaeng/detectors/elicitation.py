@@ -28,6 +28,7 @@ _RULES: tuple[dict[str, Any], ...] = (
             r"voice[\s-]?only|audio only|no video|postpone (?:the )?video|stay on text|"
             r"can't turn on (?:my )?camera|cannot do video|too slow for video|"
             r"prefer not to do video|not to do video|camera-off|face filter|"
+            r"web\s*cam (?:is |was )?(?:broken|not working)|"
             r"카메라가\s*고장|음성만|음성으로만|화상은\s*나중|"
             r"화상(?:을|는)?\s*(?:거절|안\s*됨)|비디오(?:를)?\s*안|"
             r"얼굴\s*나오는\s*통화"
@@ -115,14 +116,15 @@ _RULES: tuple[dict[str, Any], ...] = (
     },
     {
         "category": "identity_inconsistency",
-        "weight": 12,
+        "weight": 26,
         "source": _IC3,
         "pattern": re.compile(
-            r"(?i)(?:another|second|extra)\s+(?:github|slack)\s+account|"
+            r"(?i)(?:another|second|extra)\s+(?:github|slack)\s+(?:account|profile|handle)|"
+            r"(?:github|slack)\s+(?:account|profile).{0,24}under (?:another|a different) name|"
             r"other git config|different git (?:user|identity|name)|"
             r"ignore the different name in the commits|"
             r"다른\s*(?:깃허브|깃헙|계정)(?:으로|도)|계정(?:이|을)?\s*여러|"
-            r"다른\s*깃\s*(?:설정|계정)"
+            r"다른\s*깃\s*(?:설정|계정)|다른\s*이름으로\s*된\s*(?:계정|프로필|깃허브|깃헙)"
         ),
     },
     {
@@ -180,18 +182,19 @@ _RULES: tuple[dict[str, Any], ...] = (
     },
     {
         "category": "shared_account_use",
-        "weight": 16,
+        "weight": 26,
         "source": _IC3,
         "pattern": re.compile(
             r"(?i)(?:someone else|another person|my (?:friend|colleague|brother|cousin|partner|wife))"
             r".{0,48}(?:use[sd]?|log(?:s|ged)?\s+in|sign(?:s|ed)?\s+in|access(?:es|ed)?)"
             r".{0,40}(?:my |the )?(?:company )?(?:login|laptop|vpn|e-?mail|github|slack|account)"
-            r"|(?:use|operate|run)s? (?:a |the )?(?:github|work|company) account under (?:another|a different) name"
+            r"|(?:use|operate|run)s? (?:a |the )?(?:github|work|company) (?:account|profile) under (?:another|a different) name"
+            r"|(?:second|another|extra) (?:github|slack) (?:account|profile|handle)"
             r"|(?:다른\s*(?:사람|분)|친구|동료|지인|형|동생).{0,24}(?:제|내|본인).{0,20}"
             r"(?:계정|로그인|노트북|이메일|깃허브|깃헙|슬랙)"
             r"|(?:제|내).{0,16}(?:계정|로그인|노트북|깃허브|깃헙|슬랙|vpn).{0,20}"
             r"(?:다른\s*(?:사람|분)|친구|동료|지인)"
-            r"|다른\s*이름(?:으로|의).{0,20}(?:깃허브|깃헙|계정|슬랙|이메일)"
+            r"|다른\s*이름(?:으로|의).{0,20}(?:깃허브|깃헙|계정|슬랙|이메일|된\s*계정|프로필)"
         ),
     },
     {
@@ -231,10 +234,17 @@ def scan_elicitation(
             if category not in {"interview_camera_evasion", "account_rental", "facilitator_stand_in"}:
                 break
         for quote in sentences:
+            if category == "device_redirect" and _own_laptop_move(quote):
+                continue
+            weight = int(rule["weight"])
+            if category == "device_redirect" and _laptop_third_party(quote):
+                weight = 26
+            if category == "interview_camera_evasion" and _weak_webcam(quote):
+                weight = 8
             scored.append(
                 _item(
                     category,
-                    int(rule["weight"]),
+                    weight,
                     str(rule["source"]),
                     evidence=quote,
                 )
@@ -252,25 +262,44 @@ def scan_interview_notes(text: str) -> list[dict[str, Any]]:
     """
     if not text.strip():
         return []
+    actor = (
+        r"(?:background voice|someone|another person|a second person|off-?camera|"
+        r"배경\s*(?:음성|목소리)|다른\s*사람|옆(?:에서|에)?)"
+    )
+    action = (
+        r"(?:read(?:ing|s)?(?:\s+out)?|prompt(?:ing|ed)?|whisper(?:ing|ed)?|feed(?:ing|s)?|"
+        r"읽어|불러|속삭)"
+    )
+    answer = r"(?:answers?|responses?|lines|답|정답|대답)"
+    mismatch = (
+        r"(?:(?:does not|doesn't|did not|didn't|do not|don't)\s+match|different|not the same|"
+        r"다름|다르|일치하지|안\s*맞)"
+    )
+    intensifier = r"(?:clearly|obviously|명백히|확연히|전혀|완전히|아주)"
     rules = (
         (
             "proxy_interview",
-            18,
+            26,
             re.compile(
-                r"(?i)looked different|different person|another person|someone else (?:was|appeared|joined)|"
-                r"face (?:was|looked).{0,24}different|not the (?:same )?person|"
-                r"다른\s*사람|얼굴(?:이|은|도)?.{0,8}(?:전혀|완전히|아주|많이|너무)?\s*달"
+                rf"(?i)looked different|different person|another person|someone else (?:was|appeared|joined)|"
+                rf"not the (?:same )?person|"
+                rf"(?:face|얼굴).{{0,24}}{mismatch}.{{0,24}}(?:id|passport|photo|신분증|여권|사진)|"
+                rf"(?:id|passport|photo on file|신분증|여권|증명사진).{{0,24}}{mismatch}|"
+                rf"(?:얼굴|목소리|사람|사진|신분증).{{0,16}}{intensifier}.{{0,8}}(?:different|다름|다르|달)|"
+                rf"{intensifier}.{{0,8}}(?:different|다름|다르).{{0,12}}(?:얼굴|목소리|사람|사진|신분증)|"
+                rf"다른\s*사람|얼굴(?:이|은|도)?.{{0,12}}{intensifier}?\s*(?:다름|달)"
             ),
         ),
         (
             "interview_voice_mismatch",
             16,
             re.compile(
-                r"(?i)second voice|different voice|voice (?:did not|didn't|does not|doesn't) match|"
-                r"whisper(?:ing|ed)|off-?camera|feeding answers|someone (?:was )?prompting|"
-                r"lip-?sync|lips? (?:did not|didn't|do not) match|"
-                r"목소리(?:가|는|도)?.{0,8}(?:전혀|완전히|아주|많이|너무)?\s*달|"
-                r"화면\s*밖.{0,16}(?:답|불러)|답을?\s*불러"
+                rf"(?i)second voice|different voice|voice (?:did not|didn't|does not|doesn't) match|"
+                rf"lip-?sync|lips? (?:did not|didn't|do not) match|"
+                rf"{actor}.{{0,40}}{action}.{{0,24}}{answer}|"
+                rf"{action}.{{0,24}}{answer}.{{0,24}}{actor}|"
+                rf"목소리(?:가|는|도)?.{{0,12}}{intensifier}?\s*(?:다름|달)|"
+                rf"화면\s*밖.{{0,16}}(?:답|불러)|답을?\s*(?:읽어|불러)"
             ),
         ),
         (
@@ -299,6 +328,48 @@ def scan_interview_notes(text: str) -> list[dict[str, Any]]:
             _item(category, weight, _CNN, evidence=sentence_for_match(text, match))
         )
     return found
+
+
+_OWN_LAPTOP = re.compile(
+    r"(?i)\b(?:my|our) (?:new )?(?:apartment|flat|place|home|house|address)\b|"
+    r"\bi (?:just )?moved\b|\bto me\b|"
+    r"새로\s*이사|이사(?:했|한|해서)|제\s*(?:새\s*)?(?:집|주소)|내\s*(?:새\s*)?(?:집|주소)|본인\s*(?:집|주소)"
+)
+_LAPTOP_THIRD = re.compile(
+    r"(?i)\b(?:friend|cousin|brother|sister|uncle|aunt|relative|colleague|neighbor|roommate)\b|"
+    r"\b(?:reship(?:per)?|freight forward|forwarding (?:company|service|address))\b|"
+    r"\b(?:another|different) country\b|해외|다른\s*나라|배송대행|"
+    r"친구|사촌|동생|형님|누님|삼촌|이모|고모|처남|매형|친척|지인|동무"
+)
+_LAPTOP_FARM = re.compile(
+    r"(?i)(?:several|multiple|three|two|\d+)\s+(?:hires|people|workers|laptops).{0,48}(?:address|ship)|"
+    r"(?:same|one)\s+address.{0,40}(?:hires|laptops|people|workers)|"
+    r"여러\s*(?:명|사람).{0,24}(?:한\s*주소|같은\s*주소)|같은\s*주소.{0,20}(?:여러|두|명)"
+)
+_WEAK_WEBCAM = re.compile(
+    r"(?i)(?:web\s*cam|camera).{0,40}(?:broken|isn'?t working|not working|died).{0,24}(?:this week|today|temporarily)|"
+    r"(?:this week|today).{0,24}(?:web\s*cam|camera).{0,16}(?:broken|died)|"
+    r"이번\s*주.{0,24}(?:웹캠|카메라).{0,16}(?:고장|안\s*됨)|(?:웹캠|카메라).{0,16}(?:이번\s*주|오늘).{0,12}고장"
+)
+_STRONG_CAMERA = re.compile(
+    r"(?i)camera-off|face filter|voice[\s-]?only|audio only|no video|prefer not|cannot do video|won't|"
+    r"음성만|화상(?:을|는)?\s*(?:거절|안)"
+)
+
+
+def _own_laptop_move(quote: str) -> bool:
+    """A move to the person's own new address is not a third-party shipment."""
+    if _LAPTOP_FARM.search(quote) or _LAPTOP_THIRD.search(quote):
+        return False
+    return _OWN_LAPTOP.search(quote) is not None
+
+
+def _laptop_third_party(quote: str) -> bool:
+    return _LAPTOP_THIRD.search(quote) is not None or _LAPTOP_FARM.search(quote) is not None
+
+
+def _weak_webcam(quote: str) -> bool:
+    return _WEAK_WEBCAM.search(quote) is not None and _STRONG_CAMERA.search(quote) is None
 
 
 _HYPOTHETICAL = re.compile(r"(?i)\b(?:if|hypothetically|suppose|imagine|what if)\b|만약|가정하")

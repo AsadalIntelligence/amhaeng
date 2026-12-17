@@ -76,13 +76,13 @@ _WEIGHTS: dict[str, int] = {
     "header_timezone": 14,
     "hours_outside_declaration": 16,
     "identical_job_blurb": 10,
-    "identity_inconsistency": 18,
+    "identity_inconsistency": 26,
     "install_hook": 30,
     "intermediary_billing": 16,
     "interview_camera_evasion": 12,
     "interview_evasion": 12,
     "known_family_artifact": 30,
-    "laptop_farm_shipping": 20,
+    "laptop_farm_shipping": 26,
     "linkedin_career_overlap": 16,
     "mail_received_chain": 8,
     "major_coin_salary": 22,
@@ -105,7 +105,7 @@ _WEIGHTS: dict[str, int] = {
     "payment_rail_switch": 14,
     "paypal_salary": 22,
     "privacy_coin_salary": 24,
-    "proxy_interview": 16,
+    "proxy_interview": 26,
     "reference_reluctance": 10,
     "regional_inconsistency": 12,
     "rehearsed_address": 10,
@@ -131,7 +131,7 @@ _WEIGHTS: dict[str, int] = {
     "interview_voice_mismatch": 16,
     "multiple_git_authors": 18,
     "session_recall_gap": 14,
-    "shared_account_use": 16,
+    "shared_account_use": 26,
 }
 
 

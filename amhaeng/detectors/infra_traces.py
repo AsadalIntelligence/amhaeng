@@ -275,11 +275,24 @@ def _laptop_farm_note(notes: str) -> list[dict[str, Any]]:
     if match is None:
         return []
     quote = sentence_for_match(notes, match) or match.group(0)
+    several = re.search(
+        r"(?i)(?:three|several|multiple|two|\d+)\s+(?:hires|people|laptops|workers)|"
+        r"(?:same|one)\s+address.{0,30}(?:hires|laptops|people)|"
+        r"(?:hires|laptops|people).{0,30}(?:same|one)\s+address|"
+        r"여러\s*(?:명|대)|같은\s*주소|한\s*주소로\s*(?:여러|두)",
+        quote,
+    )
+    own_move = re.search(
+        r"(?i)my new (?:apartment|address)|i moved|새로\s*이사|제\s*새\s*(?:집|주소)",
+        quote,
+    )
+    if own_move and several is None:
+        return []
     return [
         _item(
             "laptop_farm_shipping",
             quote,
-            18,
+            26 if several else 18,
             _MS,
             (
                 "The supplied note says more than one laptop was shipped to one address. "

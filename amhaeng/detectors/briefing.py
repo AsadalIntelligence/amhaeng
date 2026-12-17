@@ -304,9 +304,11 @@ def _supplied_extra(conversation_text: str, supplied_sources: set[str] | None) -
 def _looks_like_teams(text: str) -> bool:
     if re.search(r"(?i)microsoft teams", text):
         return True
-    if re.search(r"(?m)^[^\d:\[\]\n]{1,60}\n\d{1,2}:\d{2}\s*[AP]M\s*$", text):
+    if re.search(r"(?m)^[^\d:\[\]\n]{1,60}\n.{0,40}\d{1,2}:\d{2}", text):
         return True
-    if re.search(r"(?m)^[^\d:\[\]\n]{1,60}\s+\d{1,2}:\d{2}\s*[AP]M\s*$", text):
+    if re.search(r"(?im)^[^\d:\[\]\n]{1,60}\s+(?:\d{1,2}/\d{1,2}\s+)?(?:thursday|어제|오늘)?\s*\d{1,2}:\d{2}", text):
+        return True
+    if re.search(r"(?m)^\[.{4,40}\]\s+\S", text):
         return True
     return False
 
