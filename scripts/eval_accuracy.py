@@ -15,7 +15,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CASES = ROOT / "tests" / "accuracy"
-INPUTS = CASES / "inputs"
+INPUTS = CASES / "fixtures"
 
 # As-shipped column from the 2026-12-17 report on main 0235967.
 BEFORE = {

@@ -1,0 +1,5 @@
+[2026-11-25T11:00:00+01:00] Chinedu Okafor: Hello Anna, thanks for the update.
+[2026-11-25T11:02:00+01:00] Chinedu Okafor: During power cuts I switch to my phone hotspot, so if the call drops I'll rejoin in a minute.
+[2026-11-25T11:03:00+01:00] Chinedu Okafor: I use a VPN sometimes because a few dev tools block Nigerian IPs. On your laptop I'll use only your corporate VPN.
+[2026-11-25T11:05:00+00:00] Anna Hughes: Understood. Payment is monthly via Deel.
+[2026-11-25T11:07:00+01:00] Chinedu Okafor: Deel to my Payoneer in my own name works.

@@ -1,0 +1,5 @@
+Interview notes - candidate Jordan Avery - panel: L. Ward, P. Singh
+Round 1 (Nov 24): Candidate on camera had a beard and glasses; strong on AWS networking.
+Round 2 (Nov 27): The person on camera looked different (clean-shaven, no glasses, younger). Voice did not match the Round 1 recording.
+Round 2: Candidate could not recall the VPC design he described in Round 1. Answers paused 5-8 seconds as if someone was feeding them.
+Round 2: When asked, candidate said "my brother helped with the first call because I was sick."

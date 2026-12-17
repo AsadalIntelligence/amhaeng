@@ -1,0 +1,13 @@
+SAM RAHIMI
+Backend Engineer | Toronto, ON, Canada | sam.rahimi.dev@example.com | (647) 555-0606
+
+SUMMARY
+Born in Toronto. English is my only language.
+
+EXPERIENCE
+Backend Engineer, Maple Byte Inc., Toronto - 2020 to present
+- Django APIs for logistics; مهندس نرم افزار
+Software Developer, Yonge Street Apps - 2017 to 2020
+
+EDUCATION
+B.Sc. Computer Science, Lake Ontario Tech College (fictional), 2017

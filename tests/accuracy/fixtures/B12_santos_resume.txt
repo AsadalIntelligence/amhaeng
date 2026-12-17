@@ -1,0 +1,14 @@
+MARIA SANTOS
+Backend Developer | Cebu City, Philippines | maria.santos@example.com | +63 555 012 1212
+
+SUMMARY
+Backend developer (PHP/Laravel, Node.js), 6 years, remote for Australian and US clients.
+
+EXPERIENCE
+Backend Developer, Visayas Digital Inc., Cebu City - 2022 to present
+- Laravel APIs for a property-management SaaS.
+Freelance Developer (OnlineJobs.ph, Upwork) - 2018 to 2022
+- WordPress and Laravel projects for small businesses; paid to my GCash and Wise accounts in my name.
+
+EDUCATION
+BS Information Technology, Cebu Pacific Institute of Technology (fictional), 2018

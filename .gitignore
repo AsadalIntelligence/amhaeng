@@ -19,3 +19,5 @@ briefing*.html
 cases/
 inputs/
 *.zip
+!tests/accuracy/fixtures/
+!tests/accuracy/fixtures/**
