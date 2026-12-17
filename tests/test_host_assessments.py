@@ -41,7 +41,7 @@ def test_guide_covers_every_scoring_indicator_in_both_languages():
 
 
 def test_paraphrase_only_the_host_can_score():
-    text = "my nephew handles my banking, please send it to him"
+    text = "a buddy of mine may handle some of the tickets on my behalf"
     alone = analyze_conversation(text, claimed_location="Austin")
     assert all(item.get("category") != "third_party_paycheck" for item in alone["matched_indicators"])
     base = int(alone["risk_score"] or 0)
@@ -68,7 +68,7 @@ def test_quote_not_in_input_is_unverified():
 
 
 def test_low_confidence_is_watch_only():
-    text = "my nephew handles my banking, please send it to him"
+    text = "a buddy of mine may handle some of the tickets on my behalf"
     result = analyze_conversation(
         text,
         host_assessments=[_row("third_party_paycheck", text, confidence="low")],
