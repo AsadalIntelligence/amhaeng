@@ -7,13 +7,13 @@ from pathlib import Path
 
 import httpx
 
-from detectors.linguistic_unicode import scan_linguistic
-from detectors.public_profile_crosscheck import (
+from amhaeng.detectors.linguistic_unicode import scan_linguistic
+from amhaeng.detectors.public_profile_crosscheck import (
     cross_check_profiles_json,
     cross_check_public_profiles,
 )
-from detectors.search_providers import SearchHit, clear_search_cache
-from server import amhaeng_cross_check_public_profiles
+from amhaeng.detectors.search_providers import SearchHit, clear_search_cache
+from amhaeng.server import amhaeng_cross_check_public_profiles
 
 _FIXTURES = Path(__file__).parent / "fixtures" / "public_profiles"
 
@@ -166,13 +166,20 @@ def test_mocked_search_counts_distinct_portals_and_keeps_urls():
         ]
     )
     saved = [{"channel": "github", "handle": "casey-remote", "display_name": "Casey Example", "email": "casey@example.com"}]
-    result = cross_check_public_profiles(saved, search_provider=provider)
+    result = cross_check_public_profiles(
+        saved,
+        search_provider=provider,
+        allow_search=True,
+        search_queries=["casey-remote"],
+    )
     hits = [item for item in result["matched_indicators"] if item["category"] == "channel_exposure"]
     assert hits
     assert hits[0]["weight"] == 26
     assert "upwork.com/freelancers" in hits[0]["evidence"]
     assert "several ordinary freelance profiles" in hits[0]["benign_explanations"]
-    assert any("site:upwork.com" in query and '"casey@example.com"' in query for query in provider.queries)
+    assert provider.queries
+    assert all("casey@example.com" not in query for query in provider.queries)
+    assert any("casey-remote" in query for query in provider.queries)
     assert result["timezone_and_metadata_summary"]["profile_crosscheck"]["search"]["provider"] == "static"
     assert result["protected_attribute_guard"]["nationality_inferred"] is False
 

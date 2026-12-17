@@ -1,8 +1,8 @@
 """Caps, diminishing returns, and the single-source ceiling."""
 
-from detectors.conversation_analysis import analyze_conversation
-from detectors.schema import empty_result
-from detectors.score_inflation import apply_score
+from amhaeng.detectors.conversation_analysis import analyze_conversation
+from amhaeng.detectors.schema import empty_result
+from amhaeng.detectors.score_inflation import apply_score
 
 
 def _result(indicators: list[dict], engine: str = "conversation_analysis") -> dict:

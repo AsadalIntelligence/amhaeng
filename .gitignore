@@ -13,3 +13,9 @@ htmlcov/
 scripts/cache/
 scripts/fonts/
 scripts/data/
+
+*.briefing.html
+briefing*.html
+cases/
+inputs/
+*.zip

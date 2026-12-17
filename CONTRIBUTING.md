@@ -14,8 +14,8 @@ Before you ask for review, run the checks:
 
 ```bash
 pip install -e ".[dev]" ruff mypy
-ruff check server.py detectors rules tests scripts
-mypy server.py detectors rules
+ruff check amhaeng tests scripts
+mypy amhaeng
 pytest
 ```
 

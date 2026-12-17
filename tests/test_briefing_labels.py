@@ -2,11 +2,11 @@
 
 import re
 
-from detectors.briefing_labels import known_categories, label_pair
-from detectors.html_briefing import generate_briefing
-from detectors.report import _SOURCE_BY_CATEGORY
-from detectors.rules_loader import load_engine_rules
-from detectors.briefing_labels import has_snake_case
+from amhaeng.detectors.briefing_labels import known_categories, label_pair
+from amhaeng.detectors.html_briefing import generate_briefing
+from amhaeng.detectors.report import _SOURCE_BY_CATEGORY
+from amhaeng.detectors.rules_loader import load_engine_rules
+from amhaeng.detectors.briefing_labels import has_snake_case
 
 
 def test_every_scoring_category_has_both_labels():

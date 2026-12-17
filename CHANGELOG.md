@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Search and employer lookups stay off unless that call opts in. Email, phone, name, and candidate text are not sent.
+- Briefings are `.html` only and do not replace an existing file. Unset `AMHAENG_ALLOWED_DIRS` opens nothing.
+- Scanner input is length-capped. Slack export zips are size-capped. Document parsing can be killed on timeout.
+
 - Briefings and tool text come out in one language, Korean or English. Pass `language`. If it is omitted, pass the user's language as `request_language`. Any other code is answered in English, and the result says so.
 - Korean reports use noun-style bullets. English reports use short fragments.
 - When materials are thin, the briefing names each missing source and what it would check. A low score is not a clearance.

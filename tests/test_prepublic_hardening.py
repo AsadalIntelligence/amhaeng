@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import unicodedata
 
-from detectors.linguistic_unicode import scan_linguistic
-from detectors.resume_ttp_matcher import analyze_resume
-from detectors.rules_loader import load_rules
-from detectors.text_norm import cap_evidence, prepare_text
+from amhaeng.detectors.linguistic_unicode import scan_linguistic
+from amhaeng.detectors.resume_ttp_matcher import analyze_resume
+from amhaeng.detectors.rules_loader import load_rules
+from amhaeng.detectors.text_norm import cap_evidence, prepare_text
 
 
 def test_rules_load_through_importlib_resources():

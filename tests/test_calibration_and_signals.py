@@ -7,16 +7,16 @@ import zipfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from detectors.calibration import draw_cases, issue_token, load_cases, submit_answers, token_status
-from detectors.conversation_analysis import analyze_conversation
-from detectors.github_forensics import audit_github
-from detectors.host_assessments import normalize_span
-from detectors.html_briefing import generate_briefing
-from detectors.payment_rails import scan_payment
-from detectors.romanized_slang import scan_slang
-from detectors.slack_export import analyze_slack_export, names_compatible
-from detectors.timing_patterns import holiday_watch
-from detectors.watch_signals import scan_handoff, scan_watches
+from amhaeng.detectors.calibration import draw_cases, issue_token, load_cases, submit_answers, token_status
+from amhaeng.detectors.conversation_analysis import analyze_conversation
+from amhaeng.detectors.github_forensics import audit_github
+from amhaeng.detectors.host_assessments import normalize_span
+from amhaeng.detectors.html_briefing import generate_briefing
+from amhaeng.detectors.payment_rails import scan_payment
+from amhaeng.detectors.romanized_slang import scan_slang
+from amhaeng.detectors.slack_export import analyze_slack_export, names_compatible
+from amhaeng.detectors.timing_patterns import holiday_watch
+from amhaeng.detectors.watch_signals import scan_handoff, scan_watches
 import httpx
 
 _KST = timezone(timedelta(hours=9))
@@ -30,6 +30,18 @@ def _watch(result: dict) -> set[str]:
     return {item.get("category") for item in result.get("context_observations") or []}
 
 
+def _indicator_for(row: dict) -> str:
+    import hashlib
+
+    from amhaeng.detectors.indicator_guide import scoring_indicator_ids
+
+    digest = str(row.get("indicator_sha256") or "")
+    for name in [*scoring_indicator_ids(), "none"]:
+        if hashlib.sha256(name.encode()).hexdigest() == digest:
+            return name
+    raise AssertionError("unknown calibration hash")
+
+
 def _answer_draw(drawn: dict) -> list[dict[str, str]]:
     key = {str(row["id"]): row for row in load_cases()}
     answers = []
@@ -38,7 +50,7 @@ def _answer_draw(drawn: dict) -> list[dict[str, str]]:
         answers.append(
             {
                 "case_id": case["id"],
-                "indicator_id": str(row.get("indicator_id") or "none"),
+                "indicator_id": _indicator_for(row),
                 "quote": str(row.get("quote") or ""),
             }
         )
@@ -302,7 +314,7 @@ def test_false_positive_and_bad_json_fail_and_a_second_miss_locks():
     fresh = draw_cases()
     answers = _answer_draw(fresh)
     ids = {item["case_id"] for item in answers}
-    benign = next(row for row in load_cases() if row["kind"] == "benign" and row["id"] in ids)
+    benign = next(row for row in load_cases() if _indicator_for(row) == "none" and row["id"] in ids)
     poisoned = []
     for item in answers:
         if item["case_id"] == benign["id"]:
@@ -314,7 +326,13 @@ def test_false_positive_and_bad_json_fail_and_a_second_miss_locks():
     false_positive = submit_answers(fresh["nonce"], json.dumps(poisoned))
     assert false_positive["passed"] is False
     assert false_positive["false_positives"] >= 1
-    assert draw_cases()["status"] == "locked"
+    assert false_positive.get("missed_categories")
+    assert draw_cases()["status"] == "ok"
+    locked = draw_cases()
+    while locked["status"] == "ok":
+        submit_answers(locked["nonce"], "{")
+        locked = draw_cases()
+    assert locked["status"] == "locked"
 
 
 def test_host_rows_score_with_a_token_and_demote_after_a_failed_try():
@@ -367,5 +385,5 @@ def test_guides_name_the_model_bar():
         assert "Fable 5.2" in text or "Fable 5.2" in text
         assert "December 2026" in text or "2026년 12월" in text
         assert "AMHAENG_ALLOWED_DIRS" in text
-    packaged = (root / "detectors/data/GETTING_STARTED.md").read_text(encoding="utf-8")
+    packaged = (root / "amhaeng/detectors/data/GETTING_STARTED.md").read_text(encoding="utf-8")
     assert packaged == (root / "docs/GETTING_STARTED.md").read_text(encoding="utf-8")

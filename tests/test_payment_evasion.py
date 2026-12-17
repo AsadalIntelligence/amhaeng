@@ -1,6 +1,6 @@
 """Salary rails score. A technical mention and a quotation do not."""
 
-from detectors.payment_rails import scan_payment
+from amhaeng.detectors.payment_rails import scan_payment
 
 
 def test_paypal_and_usdt_on_tron_score_higher_for_a_full_time_role():
@@ -16,7 +16,7 @@ def test_wise_freelancer_scores_with_a_benign_explanation():
     scored, _ = scan_payment("I am an independent freelancer. Please pay my invoices through Wise.")
     assert scored[0]["category"] == "payment_rail_request"
     assert scored[0]["weight"] == 18
-    from detectors.conversation_analysis import analyze_conversation
+    from amhaeng.detectors.conversation_analysis import analyze_conversation
 
     result = analyze_conversation("I am an independent freelancer. Please pay my invoices through Wise.")
     row = next(item for item in result["matched_indicators"] if item["category"] == "payment_rail_request")

@@ -2,10 +2,10 @@
 
 import re
 
-from detectors.linguistic_unicode import scan_linguistic
-from detectors.resume_ttp_matcher import analyze_resume
-from detectors.rules_loader import load_engine_rules, load_rules
-from detectors.schema import INDICATOR_KEYS, REQUIRED_RESULT_KEYS
+from amhaeng.detectors.linguistic_unicode import scan_linguistic
+from amhaeng.detectors.resume_ttp_matcher import analyze_resume
+from amhaeng.detectors.rules_loader import load_engine_rules, load_rules
+from amhaeng.detectors.schema import INDICATOR_KEYS, REQUIRED_RESULT_KEYS
 
 
 def test_signature_database_covers_all_four_engines():

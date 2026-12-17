@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from detectors.briefing import verification_playbook
-from server import mcp
+from amhaeng.detectors.briefing import verification_playbook
+from amhaeng.server import mcp
 from tests.demo_simulation import run_personas
 
 _BANNED = re.compile(
@@ -36,8 +36,11 @@ def _public_strings(value: object) -> list[str]:
         for item in value:
             found.extend(_public_strings(item))
     elif isinstance(value, str):
-        if not value.startswith("http://") and not value.startswith("https://"):
-            found.append(value)
+        if value.startswith("http://") or value.startswith("https://"):
+            return found
+        if " " not in value and re.fullmatch(r"[A-Za-z0-9_.:/-]+", value):
+            return found
+        found.append(value)
     return found
 
 

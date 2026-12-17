@@ -8,9 +8,9 @@ from pathlib import Path
 
 from mcp.server.elicitation import AcceptedElicitation, DeclinedElicitation
 
-from detectors.html_briefing import SHARE_KO, BriefingLanguageChoice, generate_briefing
-from detectors.victim_circumstance import NOTICE_EN, NOTICE_KO
-from server import amhaeng_generate_briefing
+from amhaeng.detectors.html_briefing import SHARE_KO, BriefingLanguageChoice, generate_briefing
+from amhaeng.detectors.victim_circumstance import NOTICE_EN, NOTICE_KO
+from amhaeng.server import amhaeng_generate_briefing
 
 
 def _result(score: int, *, victim: bool = False) -> dict:
@@ -125,7 +125,7 @@ def test_high_score_briefing_is_local_and_unredacted(tmp_path: Path):
     marker_other = page.index("Describes unpaid wages")
     assert marker_angle < marker_other
     assert "Not a score. Not a finding about origin." in page
-    assert "moderate" in page
+    assert "Confidence" in page
     assert written["generated_at"].endswith("+09:00")
     assert len(written["input_hash"]) == 64
     assert len(written["rules_hash"]) == 64

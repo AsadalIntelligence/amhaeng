@@ -1,8 +1,8 @@
 """China, Iran, and Russia checks score only against a contradicting claim."""
 
-from detectors.china_markers import scan_china
-from detectors.linguistic_unicode import scan_linguistic
-from detectors.script_variants import scan_script_variants
+from amhaeng.detectors.china_markers import scan_china
+from amhaeng.detectors.linguistic_unicode import scan_linguistic
+from amhaeng.detectors.script_variants import scan_script_variants
 
 
 def test_simplified_and_mainland_words_need_a_taiwan_or_hong_kong_claim():

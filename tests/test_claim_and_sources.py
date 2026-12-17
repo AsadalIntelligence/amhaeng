@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from detectors.github_forensics import analyze_github_snapshot
-from detectors.linguistic_unicode import scan_linguistic
-from detectors.supply_chain_ioc import scan_dependencies
+from amhaeng.detectors.github_forensics import analyze_github_snapshot
+from amhaeng.detectors.linguistic_unicode import scan_linguistic
+from amhaeng.detectors.supply_chain_ioc import scan_dependencies
 
 _MARKERS = "리력서와 봉사기와 자료기지와 《경력》을 적었습니다."
 _CLAIM = "저는 서울에서 태어나 서울에서 대학을 다녔습니다. 모국어는 한국어입니다."
