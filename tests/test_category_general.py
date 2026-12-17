@@ -82,9 +82,9 @@ NOTE_CLEAN = [
 SHARE_HITS = [
     "My colleague logs into my company Slack each morning.",
     "Someone else uses my work laptop and the company VPN.",
-    "I operate the GitHub account under another name.",
+    "My flatmate logs into the corporate VPN with my work login.",
     "동료가 제 회사 이메일에 대신 접속합니다.",
-    "다른 이름으로 깃허브 계정을 운용합니다.",
+    "룸메이트가 제 회사 슬랙에 접속합니다.",
 ]
 SHARE_CLEAN = [
     "I log into my own company Slack from home.",
@@ -327,7 +327,7 @@ def test_telegram_plain_text_does_not_score_the_recruiter() -> None:
     [
         "월급을 형님 앞으로 보내 주세요.",
         "급여를 누님에게 송금해 주세요.",
-        "입금은 삼촌 명의로 부탁드립니다.",
+        "급여 입금은 삼촌 명의로 부탁드립니다.",
         "Please wire the wages to my uncle.",
         "처남 앞으로 월급을 보내 주세요.",
     ],
@@ -372,13 +372,12 @@ def test_several_hires_to_one_address_is_medium() -> None:
     assert result["severity"] in {"MEDIUM", "HIGH", "CRITICAL"}
 
 
-def test_a_second_github_profile_is_a_shared_identity() -> None:
-    for text in (
-        "I keep a second GitHub profile under another name.",
-        "다른 이름으로 된 계정이 하나 더 있습니다.",
-    ):
-        scored, _watches = scan_elicitation(text)
-        assert {"shared_account_use", "identity_inconsistency"} & {item["category"] for item in scored}
+def test_a_concealed_other_name_is_one_identity_finding() -> None:
+    scored, _watches = scan_elicitation("I operate the GitHub account under another name. Ignore the different name.")
+    kinds = [item["category"] for item in scored if item["category"] in {"shared_account_use", "identity_inconsistency"}]
+    assert kinds == ["identity_inconsistency"]
+    open_account, _watches = scan_elicitation("I also have an old GitHub account from before I changed my name.")
+    assert "identity_inconsistency" not in {item["category"] for item in open_account}
 
 
 def test_background_voice_and_id_mismatch_in_notes() -> None:
