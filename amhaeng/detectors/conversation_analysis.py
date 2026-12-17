@@ -201,7 +201,10 @@ def analyze_conversation(
     }
     result["recommended_verification_actions"] = [_question(indicators, claimed_location)]
     result["_victim_source_text"] = body
-    return finalize_with_host(result, host_assessments, {"chat": body}, calibration_token=calibration_token)
+    finalized = finalize_with_host(result, host_assessments, {"chat": body}, calibration_token=calibration_token)
+    from amhaeng.detectors.report import raise_corroborated_floor
+
+    return raise_corroborated_floor(finalized)
 
 
 def score_message_hours(
@@ -220,11 +223,12 @@ def score_message_hours(
             continue
         at, offset = parsed
         stamped.append({**item, "at": at, "offset": offset})
-    if len(stamped) < 3:
+    if not stamped:
         return [], (
-            f"{len(stamped)} timestamped messages. An offset check needs at least 3. "
+            "No timestamped messages. An offset check needs a message time. "
             "UTC+9 is not a lead by itself."
         )
+    few = len(stamped) < 3
     sample_at = next((item["at"] for item in stamped if isinstance(item.get("at"), datetime)), None)
     claimed = claimed_offset(claimed_location, sample_at)
     if claimed is None:
@@ -245,7 +249,8 @@ def score_message_hours(
         else:
             known_offset += 1
             utc_hour = (at.hour - int(float(offset))) % 24
-            if abs(float(offset) - float(claimed)) >= _OFFSET_GAP_HOURS:
+            gap = abs(float(offset) - float(claimed))
+            if gap >= _OFFSET_GAP_HOURS and not (few and gap < 3):
                 foreign += 1
                 if foreign_offset is None:
                     foreign_offset = float(offset)
@@ -275,7 +280,10 @@ def score_message_hours(
                 ),
             }
         )
-    if known_offset and foreign / count >= 0.6:
+    far_enough = known_offset and (
+        (few and foreign == known_offset and foreign > 0) or (not few and foreign / count >= 0.6)
+    )
+    if far_enough:
         hits.append(
             {
                 "category": "message_timezone",

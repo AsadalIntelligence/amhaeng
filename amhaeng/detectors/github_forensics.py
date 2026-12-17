@@ -1363,15 +1363,19 @@ def _multiple_author_identities(
     for commit in non_fork:
         author_login = str(commit.get("author_login") or "").casefold()
         committer_login = str(commit.get("committer_login") or "").casefold()
-        if owner_login not in {author_login, committer_login}:
+        linked = author_login or committer_login
+        # A commit with no GitHub login still has an author name and email.
+        if linked and owner_login not in {author_login, committer_login}:
             continue
         message = str(commit.get("message") or "")
         if re.search(r"(?im)^co-authored-by:", message):
             continue
         name = str(commit.get("author_name") or "").strip()
         email = str(commit.get("author_email") or "").strip().casefold()
-        if not name:
+        if not name and not email:
             continue
+        if not name:
+            name = email
         if email.endswith("users.noreply.github.com") and login.casefold() in email:
             continue
         seen.setdefault(name.casefold(), name)

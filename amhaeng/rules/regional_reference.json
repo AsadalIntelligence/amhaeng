@@ -558,6 +558,32 @@
       "iana": "Asia/Shanghai",
       "offset": 8,
       "rank": 1
+    },
+    {
+      "names": [
+        "vancouver",
+        "밴쿠버"
+      ],
+      "iana": "America/Vancouver",
+      "offset": -8,
+      "rank": 3
+    },
+    {
+      "names": [
+        "british columbia"
+      ],
+      "iana": "America/Vancouver",
+      "offset": -8,
+      "rank": 2
+    },
+    {
+      "names": [
+        "bc"
+      ],
+      "iana": "America/Vancouver",
+      "offset": -8,
+      "rank": 2,
+      "boundary": true
     }
   ]
 }

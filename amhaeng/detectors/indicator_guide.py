@@ -131,6 +131,7 @@ _WEIGHTS: dict[str, int] = {
     "interview_voice_mismatch": 16,
     "multiple_git_authors": 18,
     "session_recall_gap": 14,
+    "shared_account_use": 16,
 }
 
 

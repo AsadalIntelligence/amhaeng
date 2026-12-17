@@ -276,7 +276,9 @@ def full_vetting_report(
     }
     from amhaeng.detectors.host_assessments import finalize_with_host
 
-    return finalize_with_host(
+    from amhaeng.detectors.report import raise_corroborated_floor
+
+    return raise_corroborated_floor(finalize_with_host(
         report,
         host_assessments,
         {
@@ -287,14 +289,26 @@ def full_vetting_report(
             "dependencies": dependency_text,
         },
         calibration_token=calibration_token,
-    )
+    ))
 
 
 def _supplied_extra(conversation_text: str, supplied_sources: set[str] | None) -> set[str]:
     opened = set(supplied_sources or ())
     if re.search(r"(?im)^from:\s+\S", conversation_text or ""):
         opened.add("email")
+    if _looks_like_teams(conversation_text or ""):
+        opened.add("slack")
     return opened
+
+
+def _looks_like_teams(text: str) -> bool:
+    if re.search(r"(?i)microsoft teams", text):
+        return True
+    if re.search(r"(?m)^[^\d:\[\]\n]{1,60}\n\d{1,2}:\d{2}\s*[AP]M\s*$", text):
+        return True
+    if re.search(r"(?m)^[^\d:\[\]\n]{1,60}\s+\d{1,2}:\d{2}\s*[AP]M\s*$", text):
+        return True
+    return False
 
 
 def _opened_text(file_path: str) -> str:

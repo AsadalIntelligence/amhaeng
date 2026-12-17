@@ -373,6 +373,26 @@ COPY_C: dict[str, tuple] = {
         "Ask the person to repeat one answer from the first round on camera.",
         "1차 답변 하나를 화면으로 다시 말하게 할 것.",
     ),
+    "shared_account_use": (
+        "Another person uses the subject's company login, laptop, VPN, email, GitHub, or Slack, or the subject runs a work account under a different name.",
+        "다른 사람이 회사 로그인, 노트북, VPN, 이메일, 깃허브, 슬랙을 쓰거나, 다른 이름의 업무 계정을 본인이 운용함.",
+        [
+            "my colleague logs into my company Slack",
+            "someone else uses my work laptop and VPN",
+            "I operate the GitHub account under another name",
+            "a friend signs in to my company email",
+        ],
+        [
+            "동료가 제 회사 슬랙에 접속함",
+            "다른 사람이 제 업무 노트북과 VPN을 씀",
+            "다른 이름으로 깃허브 계정을 운용함",
+            "친구가 제 회사 이메일에 들어옴",
+        ],
+        ["A shared mailbox the employer created", "Pair programming with a named teammate on one commit"],
+        ["회사가 만든 공용 메일함", "이름이 적힌 동료와 한 커밋을 같이 씀"],
+        "Ask who is signed in during the working hours.",
+        "근무 시간에 누가 로그인하는지 확인할 것.",
+    ),
     "session_recall_gap": (
         "Interview notes say the person could not recall an answer from an earlier round.",
         "면접 메모에 이전 회차의 답을 기억하지 못한다고 적힘.",

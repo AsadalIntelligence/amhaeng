@@ -35,12 +35,157 @@ _CHINESE_CATEGORIES = frozenset(
 _PERSIAN_CATEGORIES = frozenset({"persian_codepoints", "zwnj_frequency"})
 _CYRILLIC_CATEGORIES = frozenset({"russian_keyboard_layout"})
 
+# Seventeen metropolitan cities and provinces, plus major cities. A residence is not in this list.
+_SK_PLACE_KO = (
+    "서울특별시",
+    "부산광역시",
+    "대구광역시",
+    "인천광역시",
+    "광주광역시",
+    "대전광역시",
+    "울산광역시",
+    "세종특별자치시",
+    "경기도",
+    "강원특별자치도",
+    "강원도",
+    "충청북도",
+    "충청남도",
+    "전북특별자치도",
+    "전라북도",
+    "전라남도",
+    "경상북도",
+    "경상남도",
+    "제주특별자치도",
+    "대한민국",
+    "한국",
+    "서울",
+    "부산",
+    "대구",
+    "인천",
+    "광주",
+    "대전",
+    "울산",
+    "세종",
+    "경기",
+    "강원",
+    "충북",
+    "충남",
+    "전북",
+    "전남",
+    "경북",
+    "경남",
+    "제주",
+    "수원",
+    "성남",
+    "고양",
+    "용인",
+    "부천",
+    "안산",
+    "안양",
+    "청주",
+    "천안",
+    "전주",
+    "창원",
+    "포항",
+    "진주",
+    "원주",
+    "춘천",
+    "강릉",
+    "목포",
+    "군산",
+    "익산",
+    "여수",
+    "순천",
+    "구미",
+    "경주",
+    "안동",
+    "김해",
+    "거제",
+    "서귀포",
+    "판교",
+    "분당",
+    "일산",
+    "송도",
+    "해운대",
+)
+_SK_PLACE_EN = (
+    "south korea",
+    "republic of korea",
+    "seoul",
+    "busan",
+    "pusan",
+    "daegu",
+    "taegu",
+    "incheon",
+    "inchon",
+    "gwangju",
+    "kwangju",
+    "daejeon",
+    "taejon",
+    "ulsan",
+    "sejong",
+    "gyeonggi",
+    "kyonggi",
+    "gangwon",
+    "kangwon",
+    "chungcheongbuk",
+    "chungcheongnam",
+    "chungbuk",
+    "chungnam",
+    "jeollabuk",
+    "jeollanam",
+    "jeonbuk",
+    "jeonnam",
+    "gyeongsangbuk",
+    "gyeongsangnam",
+    "gyeongbuk",
+    "gyeongnam",
+    "jeju",
+    "cheju",
+    "suwon",
+    "seongnam",
+    "goyang",
+    "yongin",
+    "bucheon",
+    "ansan",
+    "anyang",
+    "cheongju",
+    "cheonan",
+    "jeonju",
+    "chonju",
+    "changwon",
+    "pohang",
+    "jinju",
+    "wonju",
+    "chuncheon",
+    "gangneung",
+    "mokpo",
+    "gunsan",
+    "iksan",
+    "yeosu",
+    "suncheon",
+    "gumi",
+    "gyeongju",
+    "andong",
+    "gimhae",
+    "geoje",
+    "seogwipo",
+    "pangyo",
+    "bundang",
+    "ilsan",
+    "songdo",
+)
 _SK_NATIVE = re.compile(
-    r"(서울\s*에서\s*태어|서울\s*출생|서울\s*출신|서울\s*토박이|서울\s*에서\s*대학|서울\s*에서\s*초|"
-    r"모국어\s*는\s*한국어|대한민국\s*에서\s*나|부산\s*에서\s*태어|부산\s*출생|"
-    r"born in (?:seoul|busan|south korea)|educated in seoul|raised in (?:seoul|south korea)|"
-    r"native korean|south korean education)",
+    r"(모국어\s*는\s*한국어|대한민국\s*에서\s*나|native korean|south korean education)",
     re.IGNORECASE,
+)
+_EN_ORIGIN = re.compile(
+    r"(?i)\b(?:born(?:\s+and\s+raised)?|raised|native(?:\s+of)?|originally\s+from)\s+(?:in\s+)?"
+    r"([A-Za-z][A-Za-z' .-]{1,40}?)(?=\s*(?:,|\.|$|\band\b|\bwhere\b))"
+)
+_KO_ORIGIN = re.compile(
+    r"([가-힣]{2,12}(?:특별시|광역시|특별자치시|특별자치도|도)?)\s*에서\s*(?:태어|나고\s*자|자랐|자라)"
+    r"|([가-힣]{2,8})\s*(?:출생|출신|토박이)"
 )
 _US_NATIVE = re.compile(
     r"(native english|native speaker of english|born in the united states|born in the u\.?s\.?a?\.?|"
@@ -97,10 +242,38 @@ def evaluate(text: str, indicators: list[dict[str, Any]], places: list[dict[str,
     return {"reference_context": reference, "indicator": contradiction, "claims": claims}
 
 
+def explicit_south_korean_origin(text: str) -> bool:
+    """Born, raised, or native of a South Korean place. A street address is not this."""
+    if _SK_NATIVE.search(text or ""):
+        return True
+    for match in _EN_ORIGIN.finditer(text or ""):
+        if _is_sk_place(match.group(1)):
+            return True
+    for match in _KO_ORIGIN.finditer(text or ""):
+        place = next(group for group in match.groups() if group)
+        if _is_sk_place(place):
+            return True
+    return False
+
+
+def _norm_place(value: str) -> str:
+    token = " ".join(str(value or "").casefold().split())
+    token = re.sub(r"(특별자치시|특별자치도|특별시|광역시|도|시)$", "", token).strip()
+    return re.sub(r"[\s-]*do$", "", token).strip()
+
+
+def _is_sk_place(value: str) -> bool:
+    token = _norm_place(value)
+    if len(token) < 2:
+        return False
+    known = {_norm_place(place) for place in (*_SK_PLACE_EN, *_SK_PLACE_KO)}
+    return token in known
+
+
 def _claims(text: str) -> dict[str, bool]:
     """Birth, education, or native-language statements. A residence line is not a claim."""
     return {
-        "sk_native": _SK_NATIVE.search(text) is not None,
+        "sk_native": explicit_south_korean_origin(text),
         "us_native_english": _US_NATIVE.search(text) is not None or _EN_ONLY.search(text) is not None,
         "explicit_birth": _BIRTH.search(text) is not None,
         "defector_disclosure": _DEFECTOR.search(text) is not None,

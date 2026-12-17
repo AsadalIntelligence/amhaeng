@@ -1606,6 +1606,16 @@ def _bump_google_voice(indicators: list[dict[str, Any]], rules: dict[str, Any]) 
             item["description"] = spec["paired_lead_description"]
 
 
+def _analyst_machine_offset(offset: float | None) -> bool:
+    """A creation time in this computer's zone is the analyst's clock, not the subject's."""
+    if offset is None:
+        return False
+    local = datetime.now().astimezone().utcoffset()
+    if local is None:
+        return False
+    return abs(float(offset) - local.total_seconds() / 3600) < 0.51
+
+
 def _timezone_evidence(item: dict[str, Any], claimed_location: str) -> str:
     raw = str(item.get("raw") or "").strip()
     offset = item.get("offset_hours")
@@ -1635,10 +1645,17 @@ def _timezone_report(
             continue
         if extracted["kind"] == "txt":
             continue
+        if _analyst_machine_offset(offset):
+            ambiguous = True
+            note_host = "The file timestamp matches this computer's timezone, so it was not treated as the subject's clock."
+        else:
+            note_host = ""
         profile_ids = [] if ambiguous or offset is None else _profiles_for(offset, timezones["profiles"])
         note = ""
         if ambiguous and extracted["kind"] == "docx" and offset == 0:
             note = load_engine_rules(RULES_FILE)["document_metadata"]["docx_zero_offset_note"]
+        elif note_host:
+            note = note_host
         mentioned.append(
             {
                 "raw": raw,

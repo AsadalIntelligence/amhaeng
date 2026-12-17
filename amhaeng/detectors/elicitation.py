@@ -179,6 +179,22 @@ _RULES: tuple[dict[str, Any], ...] = (
         ),
     },
     {
+        "category": "shared_account_use",
+        "weight": 16,
+        "source": _IC3,
+        "pattern": re.compile(
+            r"(?i)(?:someone else|another person|my (?:friend|colleague|brother|cousin|partner|wife))"
+            r".{0,48}(?:use[sd]?|log(?:s|ged)?\s+in|sign(?:s|ed)?\s+in|access(?:es|ed)?)"
+            r".{0,40}(?:my |the )?(?:company )?(?:login|laptop|vpn|e-?mail|github|slack|account)"
+            r"|(?:use|operate|run)s? (?:a |the )?(?:github|work|company) account under (?:another|a different) name"
+            r"|(?:다른\s*(?:사람|분)|친구|동료|지인|형|동생).{0,24}(?:제|내|본인).{0,20}"
+            r"(?:계정|로그인|노트북|이메일|깃허브|깃헙|슬랙)"
+            r"|(?:제|내).{0,16}(?:계정|로그인|노트북|깃허브|깃헙|슬랙|vpn).{0,20}"
+            r"(?:다른\s*(?:사람|분)|친구|동료|지인)"
+            r"|다른\s*이름(?:으로|의).{0,20}(?:깃허브|깃헙|계정|슬랙|이메일)"
+        ),
+    },
+    {
         "category": "facilitator_stand_in",
         "weight": 16,
         "source": _CNN,
@@ -240,12 +256,22 @@ def scan_interview_notes(text: str) -> list[dict[str, Any]]:
         (
             "proxy_interview",
             18,
-            re.compile(r"(?i)looked different|different person|another person on camera|다른\s*사람"),
+            re.compile(
+                r"(?i)looked different|different person|another person|someone else (?:was|appeared|joined)|"
+                r"face (?:was|looked).{0,24}different|not the (?:same )?person|"
+                r"다른\s*사람|얼굴(?:이|은|도)?.{0,8}(?:전혀|완전히|아주|많이|너무)?\s*달"
+            ),
         ),
         (
             "interview_voice_mismatch",
             16,
-            re.compile(r"(?i)voice did not match|voice (?:did not|doesn't|does not) match|목소리가\s*다"),
+            re.compile(
+                r"(?i)second voice|different voice|voice (?:did not|didn't|does not|doesn't) match|"
+                r"whisper(?:ing|ed)|off-?camera|feeding answers|someone (?:was )?prompting|"
+                r"lip-?sync|lips? (?:did not|didn't|do not) match|"
+                r"목소리(?:가|는|도)?.{0,8}(?:전혀|완전히|아주|많이|너무)?\s*달|"
+                r"화면\s*밖.{0,16}(?:답|불러)|답을?\s*불러"
+            ),
         ),
         (
             "session_recall_gap",
@@ -255,20 +281,34 @@ def scan_interview_notes(text: str) -> list[dict[str, Any]]:
         (
             "interview_camera_evasion",
             14,
-            re.compile(r"(?i)wave a hand|refused.{0,24}wave|hand-wave|손을\s*흔들"),
+            re.compile(
+                r"(?i)wave a hand|refused.{0,24}(?:wave|camera)|hand-wave|camera (?:stayed|was|remained) off|"
+                r"never turned (?:the |on )?(?:the )?camera|refused to (?:turn on|enable) (?:the )?camera|"
+                r"손을\s*흔들|카메라(?:를|는)?\s*(?:끝까지\s*)?(?:안\s*[켜켰]|켜지\s*않|거부|거절)"
+            ),
         ),
     )
     found: list[dict[str, Any]] = []
     seen: set[str] = set()
     for category, weight, pattern in rules:
         match = pattern.search(text)
-        if match is None or category in seen:
+        if match is None or category in seen or _hypothetical(text, match):
             continue
         seen.add(category)
         found.append(
             _item(category, weight, _CNN, evidence=sentence_for_match(text, match))
         )
     return found
+
+
+_HYPOTHETICAL = re.compile(r"(?i)\b(?:if|hypothetically|suppose|imagine|what if)\b|만약|가정하")
+
+
+def _hypothetical(text: str, match: re.Match[str]) -> bool:
+    """A guessed or conditional line is not an observation."""
+    start = max(0, match.start() - 40)
+    window = text[start : match.end() + 20]
+    return _HYPOTHETICAL.search(window) is not None
 
 
 def _split_sessions(text: str) -> list[str]:
@@ -385,6 +425,12 @@ def _item(category: str, weight: int, source: str, *, evidence: str = "") -> dic
             "The writer says they hold more than one full-time job at the same time. "
             "A disclosed part-time contract the employer already accepted is a benign explanation. "
             "Ask which job is full-time during these hours."
+        ),
+        "shared_account_use": (
+            "The writer says another person uses their company login, laptop, VPN, email, GitHub, or Slack, "
+            "or that they operate a work account under another name. "
+            "A shared mailbox the employer issued is a benign explanation. "
+            "Ask who signs in during work hours."
         ),
         "session_recall_gap": (
             "Interview notes say the person could not recall an answer from an earlier round. "

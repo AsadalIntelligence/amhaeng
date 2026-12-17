@@ -340,11 +340,25 @@ def _drop_other_language(node: Any, language: str) -> None:
                 category = str(node.get("category") or "")
                 node[key] = [_fit_language(str(item), language, category) for item in value]
                 continue
+            if isinstance(value, list) and key in {"metadata_notes", "notes"}:
+                kept: list[Any] = []
+                for item in value:
+                    if isinstance(item, str):
+                        shown = _keep_note(item, language)
+                        if shown:
+                            kept.append(shown)
+                    else:
+                        _drop_other_language(item, language)
+                        kept.append(item)
+                node[key] = kept
+                continue
             if isinstance(value, str):
                 if key in _PROSE_FIELDS or key == "description":
                     node[key] = _fit_language(value, language, str(node.get("category") or ""))
                 elif language == "ko" and _HANGUL.search(value):
                     node[key] = to_gaejo(value)
+                elif language != "ko" and len(_HANGUL.findall(value)) >= 4:
+                    node[key] = ""
             else:
                 _drop_other_language(value, language)
     elif isinstance(node, list):
@@ -381,9 +395,9 @@ def _keep_note(line: str, language: str) -> str:
     hangul = len(_HANGUL.findall(line))
     latin = len(_LATIN.findall(line))
     if language == "ko":
-        if hangul == 0 and latin > 12:
+        if hangul < 4 and latin > 12:
             return ""
         return to_gaejo(line) if hangul else line
-    if hangul > latin and hangul > 0:
+    if hangul >= 4:
         return ""
     return line

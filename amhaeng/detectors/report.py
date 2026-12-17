@@ -88,10 +88,20 @@ CONTEXT_CATEGORIES = _LINGUISTIC_CONTEXT_CATEGORIES | frozenset(
 )
 _CONTEXT_CATEGORIES = CONTEXT_CATEGORIES
 
+_ORIGIN_WORD = re.compile(
+    r"nationality|ethnicity|joseonjok|munhwaeo|\bdefector\b|"
+    r"국적|민족|조선족|문화어|탈북|이란인",
+    re.IGNORECASE,
+)
+_PLACE_WORD = re.compile(
+    r"north korean|\bdprk\b|iranian|\bpersian\b|pyongyang|shenyang|"
+    r"북한|페르시아|평양|선양",
+    re.IGNORECASE,
+)
 _BANNED = re.compile(
     r"nationality|ethnicity|joseonjok|munhwaeo|north korean|\bdprk\b|"
     r"iranian|\bpersian\b|defector|pyongyang|shenyang|"
-    r"국적|민족|조선족|문화어|북한|탈북|페르시아|이란인",
+    r"국적|민족|조선족|문화어|북한|탈북|페르시아|이란인|평양|선양",
     re.IGNORECASE,
 )
 
@@ -195,6 +205,23 @@ _SOURCE_BY_CATEGORY = {
     "undisclosed_handoff": "https://www.ic3.gov/PSA/2026/PSA261013",
     "yuan_rate_contradiction": "https://www.ic3.gov/PSA/2026/PSA261013",
 }
+
+
+def raise_corroborated_floor(result: dict[str, Any]) -> dict[str, Any]:
+    """Two clear signals together are at least MEDIUM. One signal stays as scored."""
+    if result.get("status") not in {None, "ok", "partial"}:
+        return result
+    weights = sorted(
+        (int(item.get("weight") or 0) for item in result.get("matched_indicators") or []),
+        reverse=True,
+    )
+    strong = [weight for weight in weights if weight >= 10]
+    score = int(result.get("risk_score") or 0)
+    if len(strong) >= 2 and strong[0] + strong[1] >= 20 and score < 25:
+        result["risk_score"] = 25
+        if result.get("severity") in {None, "LOW"}:
+            result["severity"] = "MEDIUM"
+    return result
 
 
 def linguistic_context_enabled() -> bool:
@@ -873,13 +900,16 @@ _SKIP_SCRUB_KEYS = {
 _ID_VALUE = re.compile(r"^[A-Za-z0-9_.:/-]+$")
 
 
-def _scrub_text(text: str) -> str:
+def _scrub_text(text: str, *, keep_places: bool = False) -> str:
     if "://" in text or text.startswith("www."):
         return text
     if " " not in text and _ID_VALUE.match(text):
         return text
     replacement = "보호 속성" if re.search(r"[가-힣]", text) else "a protected attribute"
-    return _BANNED.sub(replacement, text)
+    cleaned = _ORIGIN_WORD.sub(replacement, text)
+    if keep_places:
+        return cleaned
+    return _PLACE_WORD.sub(replacement, cleaned)
 
 
 def _scrub(value: Any) -> None:
@@ -891,7 +921,7 @@ def _scrub(value: Any) -> None:
                 continue
             if isinstance(item, str):
                 if item not in _fixed_notes():
-                    value[key] = _scrub_text(item)
+                    value[key] = _scrub_text(item, keep_places=key in {"evidence", "untrusted_excerpt"})
             else:
                 _scrub(item)
     elif isinstance(value, list):

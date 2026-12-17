@@ -25,8 +25,19 @@ _KAKAO_MOBILE = re.compile(
     r"\s*,\s*(?P<speaker>[^:\[\]\n]{1,40}?)\s*[:：]\s*(?P<body>.*)$"
 )
 _TEAMS = re.compile(
-    r"^(?P<speaker>[^:\[\]\n]{1,60}?)\s+(?P<ts>\d{1,2}/\d{1,2}\s+\d{1,2}:\d{2}\s*[AP]M)\s*$",
+    r"^(?P<speaker>[^:\[\]\n\d]{1,60}?)\s+(?P<ts>(?:\d{1,2}/\d{1,2}\s+)?\d{1,2}:\d{2}\s*[AP]M)\s*$",
     re.IGNORECASE,
+)
+_TEAMS_TIME = re.compile(
+    r"(?i)^(?:[A-Za-z]+,\s+)?(?:[A-Za-z]+\s+\d{1,2},\s+\d{4}\s+)?"
+    r"(?:\d{4}-\d{2}-\d{2}\s+|\d{1,2}/\d{1,2}/\d{4}\s+)?\d{1,2}:\d{2}\s*[AP]M$"
+)
+_LINE_DATE = re.compile(
+    r"^\d{4}[./]\d{1,2}[./]\d{1,2}(?:\s+[A-Za-z]+|\s*\([월화수목금토일]\))?$"
+)
+_LINE_MSG = re.compile(r"^(?P<ts>\d{1,2}:\d{2})\t(?P<speaker>[^\t]{1,60})\t(?P<body>.*)$")
+_NOT_A_NAME = re.compile(
+    r"(?i)\b(?:see|meet|please|hello|thanks|thank|message|sent|http|https|re|from|subject)\b"
 )
 _FROM = re.compile(r"(?i)^from:\s*(?P<speaker>.+?)\s*$")
 _NAMED = re.compile(r"^(?P<speaker>[^:\[\]\n]{1,60}?)\s*[:：]\s*(?P<body>.*)$")
@@ -61,8 +72,57 @@ class Attribution:
         }
 
 
+def _person_name(line: str) -> bool:
+    if not line or _TEAMS_TIME.match(line) or _LINE_DATE.match(line):
+        return False
+    if _NOT_A_NAME.search(line) or "[" in line or "\t" in line or ":" in line:
+        return False
+    if len(line) > 60 or re.search(r"\d", line):
+        return False
+    words = line.split()
+    return 1 <= len(words) <= 5
+
+
+def _teams_block(lines: list[str], start: int) -> tuple[dict[str, Any], int] | None:
+    """Name on one line, a timestamp on the next, then the message."""
+    if start < 0 or start + 1 >= len(lines):
+        return None
+    name = lines[start].strip()
+    stamp = lines[start + 1].strip()
+    if not _person_name(name) or _TEAMS_TIME.match(stamp) is None:
+        return None
+    body: list[str] = []
+    cursor = start + 2
+    while cursor < len(lines):
+        nxt = lines[cursor].strip()
+        if nxt and _person_name(nxt) and cursor + 1 < len(lines) and _TEAMS_TIME.match(lines[cursor + 1].strip()):
+            break
+        if nxt:
+            body.append(nxt)
+        cursor += 1
+    row = _row(name, " ".join(body).strip(), stamp)
+    return row, cursor
+
+
+def _telegram_html(text: str) -> list[dict[str, Any]] | None:
+    if "from_name" not in text or "<" not in text:
+        return None
+    names = re.findall(r'class="from_name"[^>]*>(.*?)</div>', text, re.IGNORECASE | re.DOTALL)
+    bodies = re.findall(r'class="text"[^>]*>(.*?)</div>', text, re.IGNORECASE | re.DOTALL)
+    if not names or not bodies:
+        return None
+
+    def clean(chunk: str) -> str:
+        return " ".join(re.sub(r"<[^>]+>", " ", chunk).split())
+
+    return [_row(clean(name), clean(body), "") for name, body in zip(names, bodies)]
+
+
 def parse_transcript(text: str) -> list[dict[str, Any]]:
     """Split a pasted chat into ``{ts, speaker, text}`` rows."""
+    html_rows = _telegram_html(text)
+    if html_rows is not None:
+        return html_rows
     lines = text.splitlines()
     found: list[dict[str, Any]] = []
     current: dict[str, Any] | None = None
@@ -73,6 +133,15 @@ def parse_transcript(text: str) -> list[dict[str, Any]]:
         index += 1
         if not line:
             continue
+        if _LINE_DATE.match(line):
+            current = None
+            continue
+        line_msg = _LINE_MSG.match(line)
+        if line_msg is not None:
+            current = _from_match(line_msg, line_msg.group("body"))
+            if current is not None:
+                found.append(current)
+            continue
         if re.fullmatch(r"-{3,}", line):
             found.append(_row("", "---", ""))
             current = None
@@ -82,8 +151,14 @@ def parse_transcript(text: str) -> list[dict[str, Any]]:
             current = _row("quoted", quote.group("body"), "")
             found.append(current)
             continue
+        block = _teams_block(lines, index - 1)
+        if block is not None:
+            row, index = block
+            current = row
+            found.append(current)
+            continue
         teams = _TEAMS.match(line)
-        if teams is not None:
+        if teams is not None and not _NOT_A_NAME.search(teams.group("speaker")):
             body = ""
             if index < len(lines) and lines[index].strip() and _labeled(lines[index].strip()) is None and _TEAMS.match(lines[index].strip()) is None:
                 body = lines[index].strip()
