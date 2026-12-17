@@ -390,7 +390,7 @@ def test_docx_explicit_offset_contradicts_a_us_residence(tmp_path: Path):
     assert result["severity"] == "LOW"
     blob = " ".join(item["evidence"] for item in result["matched_indicators"])
     assert "UTC+08:00" in blob
-    assert "united_states" in blob
+    assert "2026-03-15" in blob
     notes = " ".join(result["timezone_and_metadata_summary"]["metadata_notes"])
     assert "North Korean" not in notes or "UTC+9" in notes
 

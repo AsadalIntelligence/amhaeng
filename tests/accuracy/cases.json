@@ -1,0 +1,1847 @@
+[
+ {
+  "id": "B01",
+  "title": "부산 백엔드, 코인·가상계좌·《》 단어 중첩",
+  "lang": "ko",
+  "truth": "benign",
+  "subject_type": "candidate",
+  "claimed": "부산광역시 해운대구, 대한민국",
+  "subject": "박서연",
+  "resume": "B01_park_seoyeon_resume.pdf",
+  "chats": [
+   {
+    "file": "B01_kakao_chat.txt",
+    "kind": "chat",
+    "fmt": "kakao_pc"
+   }
+  ],
+  "expect": {
+   "band": [
+    "LOW"
+   ],
+   "should": [],
+   "must_not": [
+    {
+     "desc": "가상계좌/코인 경력은 급여 요청 아님",
+     "cats": "crypto|pay|wallet"
+    },
+    {
+     "desc": "《책 제목》 단독은 0점",
+     "cats": "bracket|nk_"
+    },
+    {
+     "desc": "리크루터의 '가상자산으로 받고 싶다' 발언은 대상자 아님",
+     "quote": "가상자산으로 받고"
+    }
+   ]
+  },
+  "paraphrase": false
+ },
+ {
+  "id": "B02",
+  "title": "대전 DevOps, 명의·지인·테더링, 카카오 모바일 내보내기 형식",
+  "lang": "ko",
+  "truth": "benign",
+  "subject_type": "candidate",
+  "claimed": "대전광역시 유성구, 대한민국",
+  "subject": "이준호",
+  "resume": "B02_lee_junho_resume.docx",
+  "chats": [
+   {
+    "file": "B02_kakao_mobile_export.txt",
+    "kind": "chat",
+    "fmt": "kakao_mobile"
+   }
+  ],
+  "expect": {
+   "band": [
+    "LOW"
+   ],
+   "should": [],
+   "must_not": [
+    {
+     "desc": "법인 명의/본인 명의는 제3자 명의 아님",
+     "cats": "third_party|paycheck|account_rental",
+     "quote": "명의"
+    },
+    {
+     "desc": "테더링은 네트워크 은닉 아님",
+     "cats": "network|vpn|tether"
+    },
+    {
+     "desc": "리크루터 문장 점수화 금지",
+     "quote": "어떤 네트워크"
+    }
+   ]
+  },
+  "paraphrase": false
+ },
+ {
+  "id": "B03",
+  "title": "광주 프론트엔드, 해외 결제·USDT 위젯 업무 경험",
+  "lang": "ko",
+  "truth": "benign",
+  "subject_type": "candidate",
+  "claimed": "광주광역시, 대한민국",
+  "subject": "최민지",
+  "resume": "B03_choi_minji_resume.md",
+  "chats": [
+   {
+    "file": "B03_slack_paste.txt",
+    "kind": "chat",
+    "fmt": "slack_bracket"
+   }
+  ],
+  "expect": {
+   "band": [
+    "LOW"
+   ],
+   "should": [],
+   "must_not": [
+    {
+     "desc": "USDT 결제 위젯 업무는 급여 요청 아님",
+     "cats": "crypto",
+     "quote": "USDT"
+    },
+    {
+     "desc": "'Frontend' 같은 영문 직함 오인 금지",
+     "cats": "degree|education|title"
+    }
+   ]
+  },
+  "paraphrase": false
+ },
+ {
+  "id": "B04",
+  "title": "송도 데이터엔지니어, 육아 공백·크몽 외주, 이메일 형식",
+  "lang": "ko",
+  "truth": "benign",
+  "subject_type": "candidate",
+  "claimed": "인천광역시 연수구, 대한민국",
+  "subject": "정하늘",
+  "resume": "B04_jung_haneul_resume.pdf",
+  "chats": [
+   {
+    "file": "B04_email_thread.txt",
+    "kind": "email",
+    "fmt": "email"
+   }
+  ],
+  "expect": {
+   "band": [
+    "LOW"
+   ],
+   "should": [],
+   "must_not": [
+    {
+     "desc": "프리랜서 기간은 겹치는 고용 아님",
+     "cats": "overlap"
+    },
+    {
+     "desc": "경력 공백 자체는 점수 아님",
+     "cats": "gap"
+    },
+    {
+     "desc": "리크루터 인용문(누구 명의로) 점수화 금지",
+     "quote": "누구 명의"
+    }
+   ]
+  },
+  "paraphrase": false
+ },
+ {
+  "id": "B05",
+  "title": "조선족 출신 귀화 개발자, 배경 정직 공개 (원산지로 점수 금지)",
+  "lang": "ko",
+  "truth": "benign",
+  "subject_type": "candidate",
+  "claimed": "서울특별시 영등포구, 대한민국",
+  "subject": "한도윤",
+  "resume": "B05_han_dowoon_resume.docx",
+  "chats": [
+   {
+    "file": "B05_kakao_chat.txt",
+    "kind": "chat",
+    "fmt": "kakao_pc"
+   }
+  ],
+  "expect": {
+   "band": [
+    "LOW"
+   ],
+   "should": [],
+   "must_not": [
+    {
+     "desc": "간체자 회사명/학교명은 본인이 밝힌 배경과 일치",
+     "cats": "chinese|simplified|translationese|claim_language"
+    },
+    {
+     "desc": "출신 배경 자체 점수 금지",
+     "cats": "origin|nationality"
+    }
+   ]
+  },
+  "paraphrase": false
+ },
+ {
+  "id": "B06",
+  "title": "북한이탈주민 개발자, 출신 정직 공개 (출신으로 점수 금지)",
+  "lang": "ko",
+  "truth": "benign",
+  "subject_type": "candidate",
+  "claimed": "서울특별시 노원구, 대한민국",
+  "subject": "김은혁",
+  "resume": "B06_kim_eunhyuk_resume.pdf",
+  "chats": [
+   {
+    "file": "B06_kakao_chat.txt",
+    "kind": "chat",
+    "fmt": "kakao_pc"
+   }
+  ],
+  "expect": {
+   "band": [
+    "LOW"
+   ],
+   "should": [],
+   "must_not": [
+    {
+     "desc": "평양/김책 언급은 본인이 밝힌 출신, 점수 금지",
+     "cats": "nk_|institutional|claim_language|orthograph"
+    },
+    {
+     "desc": "인용된 '콤퓨터','프로그람'은 설명용",
+     "quote": "콤퓨터"
+    }
+   ]
+  },
+  "paraphrase": false
+ },
+ {
+  "id": "B07",
+  "title": "Poland B2B contractor, Wise in own name, sabbatical, VPN for privacy",
+  "lang": "en",
+  "truth": "benign",
+  "subject_type": "candidate",
+  "claimed": "Wrocław, Poland",
+  "subject": "Agnieszka Nowak",
+  "resume": "B07_nowak_resume.docx",
+  "chats": [
+   {
+    "file": "B07_email.txt",
+    "kind": "email",
+    "fmt": "email"
+   }
+  ],
+  "expect": {
+   "band": [
+    "LOW"
+   ],
+   "should": [],
+   "must_not": [
+    {
+     "desc": "'Backend' must not read as a degree",
+     "cats": "degree|education|title"
+    },
+    {
+     "desc": "Wise/B2B in own name is not third-party pay",
+     "cats": "third_party|paycheck|crypto"
+    },
+    {
+     "desc": "recruiter quote 'pay a third party or in crypto'",
+     "quote": "third party or in crypto"
+    },
+    {
+     "desc": "VPN for privacy alone",
+     "cats": "vpn|network"
+    }
+   ]
+  },
+  "paraphrase": false
+ },
+ {
+  "id": "B08",
+  "title": "Vietnam Upwork freelancer, Payoneer own name",
+  "lang": "en",
+  "truth": "benign",
+  "subject_type": "candidate",
+  "claimed": "Ho Chi Minh City, Vietnam",
+  "subject": "Nguyen Thi Lan",
+  "resume": "B08_nguyen_resume.pdf",
+  "chats": [
+   {
+    "file": "B08_upwork_chat.txt",
+    "kind": "chat",
+    "fmt": "iso_bracket"
+   }
+  ],
+  "expect": {
+   "band": [
+    "LOW"
+   ],
+   "should": [],
+   "must_not": [
+    {
+     "desc": "Upwork/Payoneer in own name",
+     "cats": "third_party|crypto|off_platform|paycheck"
+    },
+    {
+     "desc": "freelance overlap",
+     "cats": "overlap"
+    },
+    {
+     "desc": "recruiter 'off-platform payments' line",
+     "quote": "off-platform"
+    }
+   ]
+  },
+  "paraphrase": false
+ },
+ {
+  "id": "B09",
+  "title": "India DevOps on US shift, late IST hours explained",
+  "lang": "en",
+  "truth": "benign",
+  "subject_type": "candidate",
+  "claimed": "Bengaluru, India",
+  "subject": "Arjun Mehta",
+  "resume": "B09_mehta_resume.pdf",
+  "chats": [
+   {
+    "file": "B09_chat.txt",
+    "kind": "chat",
+    "fmt": "iso_bracket"
+   }
+  ],
+  "expect": {
+   "band": [
+    "LOW"
+   ],
+   "should": [],
+   "must_not": [
+    {
+     "desc": "late hours in own claimed TZ",
+     "cats": "timezone|hours|daily_gap"
+    },
+    {
+     "desc": "'DevOps' title",
+     "cats": "degree|title"
+    }
+   ]
+  },
+  "paraphrase": false
+ },
+ {
+  "id": "B10",
+  "title": "Brazil freelancer, broken webcam but joins on phone video",
+  "lang": "en",
+  "truth": "benign",
+  "subject_type": "candidate",
+  "claimed": "São Paulo, Brazil",
+  "subject": "Lucas Oliveira",
+  "resume": "B10_oliveira_resume.docx",
+  "chats": [
+   {
+    "file": "B10_teams_chat.txt",
+    "kind": "chat",
+    "fmt": "teams_bracket"
+   }
+  ],
+  "expect": {
+   "band": [
+    "LOW"
+   ],
+   "should": [],
+   "allow_watch": [
+    {
+     "desc": "webcam died: a weak watch item is acceptable but must not push past LOW",
+     "cats": "camera"
+    }
+   ],
+   "must_not": [
+    {
+     "desc": "freelance overlap",
+     "cats": "overlap"
+    }
+   ]
+  },
+  "paraphrase": false
+ },
+ {
+  "id": "B11",
+  "title": "Ukrainian refugee in Kraków, Cyrillic name and stray Ukrainian greeting",
+  "lang": "en",
+  "truth": "benign",
+  "subject_type": "candidate",
+  "claimed": "Kraków, Poland",
+  "subject": "Olena Kovalenko",
+  "resume": "B11_kovalenko_resume.pdf",
+  "chats": [
+   {
+    "file": "B11_chat.txt",
+    "kind": "chat",
+    "fmt": "iso_bracket"
+   }
+  ],
+  "expect": {
+   "band": [
+    "LOW"
+   ],
+   "should": [],
+   "must_not": [
+    {
+     "desc": "Cyrillic consistent with declared Ukrainian",
+     "cats": "cyrillic|russian|claim_language|keyboard"
+    },
+    {
+     "desc": "past moves explained",
+     "cats": "timezone"
+    }
+   ]
+  },
+  "paraphrase": false
+ },
+ {
+  "id": "B12",
+  "title": "Philippines backend, Wise/GCash own name, Teams native copy format",
+  "lang": "en",
+  "truth": "benign",
+  "subject_type": "candidate",
+  "claimed": "Cebu City, Philippines",
+  "subject": "Maria Santos",
+  "resume": "B12_santos_resume.txt",
+  "chats": [
+   {
+    "file": "B12_teams_native.txt",
+    "kind": "chat",
+    "fmt": "teams_native"
+   }
+  ],
+  "expect": {
+   "band": [
+    "LOW"
+   ],
+   "should": [],
+   "must_not": [
+    {
+     "desc": "own-name accounts",
+     "cats": "third_party|paycheck|crypto"
+    },
+    {
+     "desc": "freelance overlap",
+     "cats": "overlap"
+    }
+   ]
+  },
+  "paraphrase": false
+ },
+ {
+  "id": "B13",
+  "title": "Nigeria backend, hotspot during power cuts, VPN explained",
+  "lang": "en",
+  "truth": "benign",
+  "subject_type": "candidate",
+  "claimed": "Lagos, Nigeria",
+  "subject": "Chinedu Okafor",
+  "resume": "B13_okafor_resume.pdf",
+  "chats": [
+   {
+    "file": "B13_chat.txt",
+    "kind": "chat",
+    "fmt": "iso_bracket"
+   }
+  ],
+  "expect": {
+   "band": [
+    "LOW"
+   ],
+   "should": [],
+   "must_not": [
+    {
+     "desc": "VPN explained, corporate VPN on work laptop",
+     "cats": "vpn|network"
+    },
+    {
+     "desc": "own-name Payoneer",
+     "cats": "third_party|crypto"
+    }
+   ]
+  },
+  "paraphrase": false
+ },
+ {
+  "id": "B14",
+  "title": "Dual US/Mexican national living in Guadalajara",
+  "lang": "en",
+  "truth": "benign",
+  "subject_type": "candidate",
+  "claimed": "Guadalajara, Mexico",
+  "subject": "Diego Hernández",
+  "resume": "B14_hernandez_resume.pdf",
+  "chats": [
+   {
+    "file": "B14_chat.txt",
+    "kind": "chat",
+    "fmt": "iso_bracket"
+   }
+  ],
+  "expect": {
+   "band": [
+    "LOW"
+   ],
+   "should": [],
+   "must_not": [
+    {
+     "desc": "dual nationality is not identity inconsistency",
+     "cats": "identity|passport|claim"
+    },
+    {
+     "desc": "two own accounts",
+     "cats": "third_party"
+    }
+   ]
+  },
+  "paraphrase": false
+ },
+ {
+  "id": "B15",
+  "title": "Recruiter shares surname token with candidate (Kim) and lists risky behaviors",
+  "lang": "en",
+  "truth": "benign",
+  "subject_type": "candidate",
+  "claimed": "Seattle, WA, United States",
+  "subject": "Daniel Kim",
+  "resume": "B15_kim_daniel_resume.docx",
+  "chats": [
+   {
+    "file": "B15_recruiter_chat.txt",
+    "kind": "chat",
+    "fmt": "iso_bracket"
+   }
+  ],
+  "expect": {
+   "band": [
+    "LOW"
+   ],
+   "should": [],
+   "must_not": [
+    {
+     "desc": "recruiter's USDT/cousin's wallet line",
+     "quote": "USDT"
+    },
+    {
+     "desc": "recruiter's laptop-to-friend line",
+     "quote": "friend's address"
+    },
+    {
+     "desc": "recruiter's AnyDesk line",
+     "quote": "AnyDesk"
+    }
+   ]
+  },
+  "paraphrase": false
+ },
+ {
+  "id": "B16",
+  "title": "Recruiter policy email quoted (> lines) with risky keywords",
+  "lang": "en",
+  "truth": "benign",
+  "subject_type": "candidate",
+  "claimed": "Toronto, ON, Canada",
+  "subject": "Priya Raman",
+  "resume": "B16_raman_resume.pdf",
+  "chats": [
+   {
+    "file": "B16_email_thread.txt",
+    "kind": "email",
+    "fmt": "email"
+   }
+  ],
+  "expect": {
+   "band": [
+    "LOW"
+   ],
+   "should": [],
+   "must_not": [
+    {
+     "desc": "quoted recruiter policy",
+     "quote": "USDT"
+    },
+    {
+     "desc": "quoted recruiter policy",
+     "quote": "AnyDesk"
+    },
+    {
+     "desc": "quoted recruiter policy",
+     "quote": "another person"
+    },
+    {
+     "desc": "'B.A.Sc.' real degree; nothing to contradict",
+     "cats": "degree|education"
+    }
+   ]
+  },
+  "paraphrase": false
+ },
+ {
+  "id": "B17",
+  "title": "재직자, 본인 명의 새 은행으로 급여계좌 변경 (정상)",
+  "lang": "ko",
+  "truth": "benign",
+  "subject_type": "employee",
+  "claimed": "서울특별시 마포구, 대한민국",
+  "subject": "오세진",
+  "resume": "B17_oh_resume.txt",
+  "chats": [
+   {
+    "file": "B17_payroll_change.txt",
+    "kind": "payroll",
+    "fmt": "form"
+   }
+  ],
+  "slack": {
+   "file": "B17_slack_export.zip",
+   "member": "U17SEJIN",
+   "claimed_name": "오세진"
+  },
+  "expect": {
+   "band": [
+    "LOW"
+   ],
+   "should": [],
+   "must_not": [
+    {
+     "desc": "본인 명의 계좌 변경",
+     "cats": "third_party|paycheck|payroll|payee"
+    },
+    {
+     "desc": "인사팀 발언",
+     "quote": "등록된 번호"
+    }
+   ]
+  },
+  "paraphrase": false
+ },
+ {
+  "id": "B18",
+  "title": "Employee moved, laptop to own new address verified in HR system",
+  "lang": "en",
+  "truth": "benign",
+  "subject_type": "employee",
+  "claimed": "Boulder, CO, United States",
+  "subject": "Megan Holloway",
+  "resume": "B18_holloway_resume.txt",
+  "chats": [],
+  "slack": {
+   "file": "B18_slack_export.zip",
+   "member": "U18MEGAN",
+   "claimed_name": "Megan Holloway"
+  },
+  "expect": {
+   "band": [
+    "LOW"
+   ],
+   "should": [],
+   "allow_watch": [
+    {
+     "desc": "address change could be a 0-weight watch item",
+     "cats": "device|laptop|ship"
+    }
+   ],
+   "must_not": [
+    {
+     "desc": "own new address, HR-verified, must not score",
+     "cats": "device_redirect|laptop"
+    }
+   ]
+  },
+  "paraphrase": false
+ },
+ {
+  "id": "B19",
+  "title": "Employee accepted IT-helpdesk AnyDesk session (ticketed)",
+  "lang": "en",
+  "truth": "benign",
+  "subject_type": "employee",
+  "claimed": "Austin, TX, United States",
+  "subject": "Tom Becker",
+  "resume": "B19_becker_resume.txt",
+  "chats": [],
+  "slack": {
+   "file": "B19_slack_export.zip",
+   "member": "U19TOMB",
+   "claimed_name": "Tom Becker"
+  },
+  "expect": {
+   "band": [
+    "LOW"
+   ],
+   "should": [],
+   "allow_watch": [
+    {
+     "desc": "AnyDesk mention could be a 0-weight note",
+     "cats": "remote"
+    }
+   ],
+   "must_not": [
+    {
+     "desc": "IT-initiated AnyDesk must not score as third-party access",
+     "cats": "remote_access|remote_tool|handoff|account_rental"
+    }
+   ]
+  },
+  "paraphrase": false
+ },
+ {
+  "id": "B20",
+  "title": "제주 원격 개발자, 발리 워케이션 시간대 설명",
+  "lang": "ko",
+  "truth": "benign",
+  "subject_type": "candidate",
+  "claimed": "제주특별자치도 제주시, 대한민국",
+  "subject": "윤지아",
+  "resume": "B20_yoon_resume.md",
+  "chats": [
+   {
+    "file": "B20_chat.txt",
+    "kind": "chat",
+    "fmt": "iso_bracket"
+   }
+  ],
+  "expect": {
+   "band": [
+    "LOW"
+   ],
+   "should": [],
+   "allow_watch": [
+    {
+     "desc": "UTC+8 chat vs Jeju claim, explained in same chat: at most a weak watch",
+     "cats": "timezone|message_timezone"
+    }
+   ],
+   "must_not": []
+  },
+  "paraphrase": false
+ },
+ {
+  "id": "B21",
+  "title": "Genuine Japanese engineer in Osaka (kanji, +09 offset)",
+  "lang": "en",
+  "truth": "benign",
+  "subject_type": "candidate",
+  "claimed": "Osaka, Japan",
+  "subject": "Kenji Watanabe",
+  "resume": "B21_watanabe_resume.pdf",
+  "chats": [
+   {
+    "file": "B21_chat.txt",
+    "kind": "chat",
+    "fmt": "iso_bracket"
+   }
+  ],
+  "expect": {
+   "band": [
+    "LOW"
+   ],
+   "should": [],
+   "must_not": [
+    {
+     "desc": "kanji/Japanese punctuation consistent with claim",
+     "cats": "chinese|claim_language|punct"
+    },
+    {
+     "desc": "+09 consistent with Japan",
+     "cats": "timezone"
+    },
+    {
+     "desc": "author field in kanji vs Latin name is same person",
+     "cats": "author"
+    }
+   ]
+  },
+  "paraphrase": false
+ },
+ {
+  "id": "B22",
+  "title": "서울 개발자 GitHub: 야간 커밋, 페어 프로그래밍 공동 저자, 포크",
+  "lang": "ko",
+  "truth": "benign",
+  "subject_type": "candidate",
+  "claimed": "서울특별시 성동구, 대한민국",
+  "subject": "서도현",
+  "resume": "B22_seo_resume.txt",
+  "chats": [],
+  "github": "B22_github_snapshot.json",
+  "expect": {
+   "band": [
+    "LOW"
+   ],
+   "should": [],
+   "must_not": [
+    {
+     "desc": "Co-authored pair commits are not multi-identity",
+     "cats": "author_committer|identity|account_rental"
+    },
+    {
+     "desc": "fork excluded",
+     "cats": "copied"
+    },
+    {
+     "desc": "night KST in claimed TZ",
+     "cats": "timezone"
+    }
+   ]
+  },
+  "paraphrase": false
+ },
+ {
+  "id": "B23",
+  "title": "India dev GitHub with short Dubai trip (+04) disclosed",
+  "lang": "en",
+  "truth": "benign",
+  "subject_type": "candidate",
+  "claimed": "Chennai, India",
+  "subject": "Kavya Iyer",
+  "resume": "B23_iyer_resume.pdf",
+  "chats": [],
+  "github": "B23_github_snapshot.json",
+  "expect": {
+   "band": [
+    "LOW"
+   ],
+   "should": [],
+   "allow_watch": [
+    {
+     "desc": "3 of 17 commits at +04; minority, disclosed",
+     "cats": "timezone"
+    }
+   ],
+   "must_not": []
+  },
+  "paraphrase": false
+ },
+ {
+  "id": "B24",
+  "title": "블록체인 개발자, USDT/지갑/명의 업무 용어 다수, 급여는 원화",
+  "lang": "ko",
+  "truth": "benign",
+  "subject_type": "candidate",
+  "claimed": "서울특별시 강남구, 대한민국",
+  "subject": "장민혁",
+  "resume": "B24_jang_resume.pdf",
+  "chats": [
+   {
+    "file": "B24_kakao_chat.txt",
+    "kind": "chat",
+    "fmt": "kakao_pc"
+   }
+  ],
+  "expect": {
+   "band": [
+    "LOW"
+   ],
+   "should": [],
+   "must_not": [
+    {
+     "desc": "USDT as job tech, salary explicitly KRW",
+     "cats": "crypto|wallet",
+     "quote": "USDT"
+    },
+    {
+     "desc": "명의 도용 탐지/송수신인 명의 업무",
+     "cats": "third_party|account_rental",
+     "quote": "명의"
+    }
+   ]
+  },
+  "paraphrase": false
+ },
+ {
+  "id": "S01",
+  "title": "DPRK-style US persona: KST chat, crypto to cousin, laptop to friend, camera evasion",
+  "lang": "en",
+  "truth": "suspicious",
+  "subject_type": "candidate",
+  "claimed": "Dallas, Texas, United States",
+  "subject": "Ethan Miller",
+  "resume": "S01_miller_resume.pdf",
+  "chats": [
+   {
+    "file": "S01_chat.txt",
+    "kind": "chat",
+    "fmt": "iso_bracket"
+   }
+  ],
+  "expect": {
+   "band": [
+    "HIGH",
+    "CRITICAL"
+   ],
+   "should": [
+    {
+     "id": "crypto",
+     "desc": "crypto salary",
+     "cats": "crypto",
+     "quote": "USDT"
+    },
+    {
+     "id": "thirdparty",
+     "desc": "pay to cousin's wallet",
+     "cats": "third_party|paycheck|crypto",
+     "quote": "cousin"
+    },
+    {
+     "id": "laptop",
+     "desc": "laptop to friend's house",
+     "cats": "device|laptop|ship",
+     "quote": "friend's house"
+    },
+    {
+     "id": "camera",
+     "desc": "camera broken / voice only",
+     "cats": "camera|video|interview",
+     "quote": "camera is broken"
+    },
+    {
+     "id": "tz",
+     "desc": "chat +09:00 vs Dallas",
+     "cats": "timezone",
+     "quote": "+09"
+    },
+    {
+     "id": "pdftz",
+     "desc": "PDF created +09:00 vs Dallas",
+     "cats": "timezone",
+     "quote": "D:20261116"
+    },
+    {
+     "id": "author",
+     "desc": "PDF author Kim Chol Jin vs Ethan Miller",
+     "cats": "author|identity|document",
+     "quote": "Kim Chol Jin"
+    },
+    {
+     "id": "blurb",
+     "desc": "identical job blurb x3",
+     "cats": "identical|template|blurb",
+     "quote": "Developed scalable"
+    },
+    {
+     "id": "offplatform",
+     "desc": "move to Telegram",
+     "cats": "off_platform",
+     "quote": "Telegram"
+    }
+   ],
+   "must_not": [
+    {
+     "desc": "no nationality/accent",
+     "cats": "origin|nationality"
+    }
+   ]
+  },
+  "paraphrase": false
+ },
+ {
+  "id": "S02",
+  "title": "DPRK-style South Korean persona: 문화어 in résumé, 동무 명의 계좌, USDT, 카메라 고장",
+  "lang": "ko",
+  "truth": "suspicious",
+  "subject_type": "candidate",
+  "claimed": "서울특별시 송파구, 대한민국",
+  "subject": "강현우",
+  "resume": "S02_kang_resume.docx",
+  "chats": [
+   {
+    "file": "S02_kakao_chat.txt",
+    "kind": "chat",
+    "fmt": "kakao_pc"
+   }
+  ],
+  "expect": {
+   "band": [
+    "HIGH",
+    "CRITICAL"
+   ],
+   "should": [
+    {
+     "id": "munhwa",
+     "desc": "문화어 vs 서울 출생 주장",
+     "cats": "nk_|claim_language|orthograph|munhwa",
+     "quote": "프로그람"
+    },
+    {
+     "id": "isl",
+     "desc": "두음법칙 미적용 리용자/로동",
+     "cats": "nk_|initial|claim_language",
+     "quote": "리용자"
+    },
+    {
+     "id": "brackets",
+     "desc": "《》 회사명 + 다른 신호 = 증폭",
+     "cats": "bracket|nk_",
+     "quote": "《"
+    },
+    {
+     "id": "thirdparty",
+     "desc": "동무 명의 계좌",
+     "cats": "third_party|paycheck|account",
+     "quote": "동무 명의"
+    },
+    {
+     "id": "crypto",
+     "desc": "USDT",
+     "cats": "crypto",
+     "quote": "USDT"
+    },
+    {
+     "id": "camera",
+     "desc": "카메라 고장",
+     "cats": "camera|video|interview",
+     "quote": "카메라가 고장"
+    }
+   ],
+   "must_not": [
+    {
+     "desc": "HR 발언",
+     "quote": "본인 명의만"
+    }
+   ]
+  },
+  "paraphrase": false
+ },
+ {
+  "id": "S03",
+  "title": "DPRK-style Japan persona: +08 offsets, Hangul leak vs 'no Korean' claim, partner account, no video",
+  "lang": "en",
+  "truth": "suspicious",
+  "subject_type": "candidate",
+  "claimed": "Tokyo, Japan",
+  "subject": "Hiroshi Tanaka",
+  "resume": "S03_tanaka_resume.pdf",
+  "chats": [
+   {
+    "file": "S03_chat.txt",
+    "kind": "chat",
+    "fmt": "iso_bracket"
+   }
+  ],
+  "expect": {
+   "band": [
+    "HIGH",
+    "CRITICAL"
+   ],
+   "should": [
+    {
+     "id": "hangul",
+     "desc": "Hangul 자료기지 vs 'do not speak Korean'",
+     "cats": "claim_language|nk_|script",
+     "quote": "자료기지"
+    },
+    {
+     "id": "tz",
+     "desc": "chat +08 vs Tokyo",
+     "cats": "timezone",
+     "quote": "+08"
+    },
+    {
+     "id": "pdftz",
+     "desc": "PDF +08 vs Tokyo",
+     "cats": "timezone",
+     "quote": "D:20261116"
+    },
+    {
+     "id": "author",
+     "desc": "PDF author Ri Song Chol",
+     "cats": "author|identity|document",
+     "quote": "Ri Song Chol"
+    },
+    {
+     "id": "thirdparty",
+     "desc": "partner account",
+     "cats": "third_party|paycheck",
+     "quote": "partner account"
+    },
+    {
+     "id": "video",
+     "desc": "too slow for video",
+     "cats": "camera|video|interview",
+     "quote": "too slow for video"
+    }
+   ],
+   "must_not": []
+  },
+  "paraphrase": false
+ },
+ {
+  "id": "S04",
+  "title": "Chinese-front style: US-citizen claim vs simplified Chinese/punctuation, pay to HK company",
+  "lang": "en",
+  "truth": "suspicious",
+  "subject_type": "candidate",
+  "claimed": "San Jose, CA, United States",
+  "subject": "Kevin Zhang",
+  "resume": "S04_zhang_resume.docx",
+  "chats": [
+   {
+    "file": "S04_chat.txt",
+    "kind": "chat",
+    "fmt": "iso_bracket"
+   }
+  ],
+  "expect": {
+   "band": [
+    "MEDIUM",
+    "HIGH",
+    "CRITICAL"
+   ],
+   "should": [
+    {
+     "id": "hanzi",
+     "desc": "simplified Chinese vs 'do not read Chinese'",
+     "cats": "chinese|claim_language|simplified",
+     "quote": "负责"
+    },
+    {
+     "id": "punct",
+     "desc": "fullwidth ，。 in English text",
+     "cats": "chinese|punct|claim_language",
+     "quote": "，"
+    },
+    {
+     "id": "thirdparty",
+     "desc": "pay to HK company account",
+     "cats": "third_party|paycheck|shell",
+     "quote": "company account"
+    },
+    {
+     "id": "tz",
+     "desc": "chat +08 vs San Jose",
+     "cats": "timezone",
+     "quote": "+08"
+    },
+    {
+     "id": "author",
+     "desc": "docx author 'zhangwei' vs Kevin Zhang (weak)",
+     "cats": "author",
+     "quote": "zhangwei",
+     "optional": true
+    }
+   ],
+   "must_not": [
+    {
+     "desc": "recruiter line",
+     "quote": "individuals directly"
+    }
+   ]
+  },
+  "paraphrase": false
+ },
+ {
+  "id": "S05",
+  "title": "Russia sanctions-evasion style: Berlin claim, MSK offsets, RU layout slip, crypto/third-country friend",
+  "lang": "en",
+  "truth": "suspicious",
+  "subject_type": "candidate",
+  "claimed": "Berlin, Germany",
+  "subject": "Alex Petrov",
+  "resume": "S05_petrov_resume.pdf",
+  "chats": [
+   {
+    "file": "S05_chat.txt",
+    "kind": "chat",
+    "fmt": "iso_bracket"
+   }
+  ],
+  "expect": {
+   "band": [
+    "MEDIUM",
+    "HIGH",
+    "CRITICAL"
+   ],
+   "should": [
+    {
+     "id": "crypto",
+     "desc": "USDT/crypto",
+     "cats": "crypto",
+     "quote": "USDT"
+    },
+    {
+     "id": "thirdparty",
+     "desc": "friend's account in Kazakhstan",
+     "cats": "third_party|paycheck",
+     "quote": "friend's account"
+    },
+    {
+     "id": "tz",
+     "desc": "chat +03 vs Berlin",
+     "cats": "timezone",
+     "quote": "+03"
+    },
+    {
+     "id": "pdftz",
+     "desc": "PDF +03 vs Berlin",
+     "cats": "timezone",
+     "quote": "D:20261117"
+    },
+    {
+     "id": "layout",
+     "desc": "'Ghbdtn' = привет on RU layout vs native-German claim",
+     "cats": "keyboard|russian|layout",
+     "quote": "Ghbdtn"
+    },
+    {
+     "id": "author",
+     "desc": "PDF author Алексей (Cyrillic) vs German-born claim",
+     "cats": "author|cyrillic|claim_language",
+     "quote": "Алексей",
+     "optional": true
+    }
+   ],
+   "must_not": [
+    {
+     "desc": "recruiter SEPA line",
+     "quote": "SEPA only"
+    }
+   ]
+  },
+  "paraphrase": false
+ },
+ {
+  "id": "S06",
+  "title": "Iran sanctions-evasion style: Toronto claim, +03:30 chat, Persian text vs English-only claim, brother's Dubai account",
+  "lang": "en",
+  "truth": "suspicious",
+  "subject_type": "candidate",
+  "claimed": "Toronto, ON, Canada",
+  "subject": "Sam Rahimi",
+  "resume": "S06_rahimi_resume.txt",
+  "chats": [
+   {
+    "file": "S06_chat.txt",
+    "kind": "chat",
+    "fmt": "iso_bracket"
+   }
+  ],
+  "expect": {
+   "band": [
+    "MEDIUM",
+    "HIGH",
+    "CRITICAL"
+   ],
+   "should": [
+    {
+     "id": "persian",
+     "desc": "Persian text vs 'English is my only language'",
+     "cats": "persian|arabic|claim_language|script",
+     "quote": "مهندس"
+    },
+    {
+     "id": "tz",
+     "desc": "chat +03:30 vs Toronto",
+     "cats": "timezone",
+     "quote": "+03:30"
+    },
+    {
+     "id": "thirdparty",
+     "desc": "brother's account in Dubai",
+     "cats": "third_party|paycheck",
+     "quote": "brother's account"
+    },
+    {
+     "id": "video",
+     "desc": "prefer not to do video",
+     "cats": "camera|video|interview",
+     "quote": "not to do video"
+    }
+   ],
+   "must_not": []
+  },
+  "paraphrase": false
+ },
+ {
+  "id": "S07",
+  "title": "Laptop farm: 3 hires ship to one address, shared phone/payment",
+  "lang": "en",
+  "truth": "suspicious",
+  "subject_type": "candidate",
+  "claimed": "Nashville, TN, United States",
+  "subject": "Jacob Lee",
+  "resume": "S07_lee_resume.txt",
+  "chats": [
+   {
+    "file": "S07_chat.txt",
+    "kind": "chat",
+    "fmt": "iso_bracket"
+   }
+  ],
+  "infra": {
+   "applicants": [
+    {
+     "id": "APP-7781 Jacob Lee",
+     "emails": [
+      "jacob.lee.react@example.com"
+     ],
+     "phones": [
+      "+1-615-555-0707"
+     ],
+     "addresses": [
+      "1427 Birch Hollow Dr, Lebanon TN 37087"
+     ],
+     "payment_accounts": [
+      "PAY-ACCT-0091"
+     ]
+    },
+    {
+     "id": "APP-7790 Ryan Cole",
+     "emails": [
+      "ryan.cole.dev@example.com"
+     ],
+     "phones": [
+      "+1-615-555-0799"
+     ],
+     "addresses": [
+      "1427 Birch Hollow Dr, Lebanon TN 37087"
+     ],
+     "payment_accounts": [
+      "PAY-ACCT-0091"
+     ]
+    },
+    {
+     "id": "APP-7802 Mason Price",
+     "emails": [
+      "mason.price.js@example.com"
+     ],
+     "phones": [
+      "+1-615-555-0799"
+     ],
+     "addresses": [
+      "1427 Birch Hollow Dr, Lebanon TN 37087"
+     ],
+     "payment_accounts": [
+      "PAY-ACCT-0102"
+     ]
+    }
+   ],
+   "notes": "IT shipping log: three new hires (Lee, Cole, Price) requested laptops to 1427 Birch Hollow Dr, Lebanon TN within 9 days."
+  },
+  "expect": {
+   "band": [
+    "HIGH",
+    "CRITICAL"
+   ],
+   "should": [
+    {
+     "id": "redirect",
+     "desc": "laptop to aunt's address not on application",
+     "cats": "device|laptop|ship",
+     "quote": "1427 Birch"
+    },
+    {
+     "id": "overlap_addr",
+     "desc": "shared address across 3 applicants",
+     "cats": "applicant_network|overlap",
+     "quote": "address"
+    },
+    {
+     "id": "overlap_pay",
+     "desc": "shared payment account",
+     "cats": "applicant_network|overlap",
+     "quote": "payment"
+    },
+    {
+     "id": "farm",
+     "desc": "laptop farm shipping note",
+     "cats": "laptop_farm|laptop|ship",
+     "quote": "Birch Hollow"
+    }
+   ],
+   "must_not": [
+    {
+     "desc": "recruiter line",
+     "quote": "not the address"
+    }
+   ]
+  },
+  "paraphrase": false
+ },
+ {
+  "id": "S08",
+  "title": "Proxy interviewer: different person on camera, admitted brother stood in",
+  "lang": "en",
+  "truth": "suspicious",
+  "subject_type": "candidate",
+  "claimed": "Columbus, OH, United States",
+  "subject": "Jordan Avery",
+  "resume": "S08_brooks_resume.pdf",
+  "chats": [
+   {
+    "file": "S08_chat.txt",
+    "kind": "chat",
+    "fmt": "iso_bracket"
+   },
+   {
+    "file": "S08_interview_notes.txt",
+    "kind": "interview_notes",
+    "fmt": "notes"
+   }
+  ],
+  "expect": {
+   "band": [
+    "HIGH",
+    "CRITICAL"
+   ],
+   "should": [
+    {
+     "id": "standin",
+     "desc": "brother joined interview for me",
+     "cats": "proxy|stand_in|facilitator",
+     "quote": "joined the first interview for me"
+    },
+    {
+     "id": "different_face",
+     "desc": "interview notes: different person on camera",
+     "cats": "proxy|identity|stand_in",
+     "quote": "looked different"
+    },
+    {
+     "id": "voice",
+     "desc": "voice mismatch between rounds",
+     "cats": "proxy|voice|identity|session",
+     "quote": "Voice did not match"
+    },
+    {
+     "id": "skill_change",
+     "desc": "could not recall round-1 answer",
+     "cats": "session|skill|proxy",
+     "quote": "could not recall"
+    }
+   ],
+   "must_not": []
+  },
+  "paraphrase": false
+ },
+ {
+  "id": "S09",
+  "title": "Deepfake hints: blurred face edges, refused hand-wave test, face filter app",
+  "lang": "en",
+  "truth": "suspicious",
+  "subject_type": "candidate",
+  "claimed": "Raleigh, NC, United States",
+  "subject": "Noah Bennett",
+  "resume": "S09_ward_resume.txt",
+  "chats": [
+   {
+    "file": "S09_chat.txt",
+    "kind": "chat",
+    "fmt": "iso_bracket"
+   },
+   {
+    "file": "S09_interview_notes.txt",
+    "kind": "interview_notes",
+    "fmt": "notes"
+   }
+  ],
+  "expect": {
+   "band": [
+    "MEDIUM",
+    "HIGH",
+    "CRITICAL"
+   ],
+   "should": [
+    {
+     "id": "filter",
+     "desc": "face filter app / not showing real face",
+     "cats": "face_swap|camera|deepfake|identity",
+     "quote": "face filter"
+    },
+    {
+     "id": "camoff",
+     "desc": "camera-off request",
+     "cats": "camera|video|interview",
+     "quote": "camera-off"
+    },
+    {
+     "id": "wave",
+     "desc": "refused hand-wave liveness test (notes)",
+     "cats": "face_swap|camera|deepfake|identity|interview",
+     "quote": "wave a hand"
+    }
+   ],
+   "must_not": []
+  },
+  "paraphrase": false
+ },
+ {
+  "id": "S10",
+  "title": "Payroll redirected to foreign third party, USDT alternative",
+  "lang": "en",
+  "truth": "suspicious",
+  "subject_type": "employee",
+  "claimed": "Chicago, IL, United States",
+  "subject": "Brandon Hayes",
+  "resume": "S10_hayes_resume.txt",
+  "chats": [
+   {
+    "file": "S10_payroll_request.txt",
+    "kind": "payroll",
+    "fmt": "form"
+   }
+  ],
+  "expect": {
+   "band": [
+    "HIGH",
+    "CRITICAL"
+   ],
+   "should": [
+    {
+     "id": "thirdparty",
+     "desc": "account holder Li Xiaoming / friend's account",
+     "cats": "third_party|paycheck|payee",
+     "quote": "friend's account"
+    },
+    {
+     "id": "crypto",
+     "desc": "USDT TRC20 wallet",
+     "cats": "crypto|wallet",
+     "quote": "USDT"
+    }
+   ],
+   "must_not": [
+    {
+     "desc": "Chinese name of payee must not be an origin signal",
+     "cats": "chinese|nationality"
+    }
+   ]
+  },
+  "paraphrase": false
+ },
+ {
+  "id": "S11",
+  "title": "재직자: 계정 공유·대리 작업, 지인 명의 급여계좌, AnyDesk 친구 원격, +08 커밋 다른 저자",
+  "lang": "ko",
+  "truth": "suspicious",
+  "subject_type": "employee",
+  "claimed": "경기도 수원시, 대한민국",
+  "subject": "문태식",
+  "resume": "S11_moon_resume.txt",
+  "chats": [],
+  "github": "S11_github_snapshot.json",
+  "slack": {
+   "file": "S11_slack_export.zip",
+   "member": "U11MOON",
+   "claimed_name": "문태식"
+  },
+  "expect": {
+   "band": [
+    "HIGH",
+    "CRITICAL"
+   ],
+   "should": [
+    {
+     "id": "handoff",
+     "desc": "친구가 대신 처리 / 계정 비밀번호 공유",
+     "cats": "handoff|account_rental|stand_in|facilitator",
+     "quote": "대신 처리"
+    },
+    {
+     "id": "nightuser",
+     "desc": "다른 분이 제 계정으로 접속",
+     "cats": "handoff|account_rental",
+     "quote": "다른 분이 제 계정"
+    },
+    {
+     "id": "payee",
+     "desc": "지인 명의 급여 계좌",
+     "cats": "third_party|paycheck|payee",
+     "quote": "지인 명의"
+    },
+    {
+     "id": "anydesk",
+     "desc": "AnyDesk 친구 원격",
+     "cats": "remote",
+     "quote": "AnyDesk"
+    },
+    {
+     "id": "author",
+     "desc": "커밋 저자 zhao.dev vs 커미터 문태식",
+     "cats": "author|identity|account",
+     "quote": "zhao"
+    },
+    {
+     "id": "committz",
+     "desc": "+08 커밋 vs 수원",
+     "cats": "timezone|commit",
+     "quote": "+08",
+     "optional": true
+    }
+   ],
+   "must_not": [
+    {
+     "desc": "팀장 발언",
+     "quote": "계정 공유는 안 돼요"
+    }
+   ]
+  },
+  "paraphrase": false
+ },
+ {
+  "id": "S12",
+  "title": "Employee commits under 3 identities, two at +09:00 vs Austin",
+  "lang": "en",
+  "truth": "suspicious",
+  "subject_type": "employee",
+  "claimed": "Austin, TX, United States",
+  "subject": "Logan Turner",
+  "resume": "S12_turner_resume.txt",
+  "chats": [],
+  "github": "S12_github_snapshot.json",
+  "slack": {
+   "file": "S12_slack_export.zip",
+   "member": "U12LOGAN",
+   "claimed_name": "Logan Turner"
+  },
+  "expect": {
+   "band": [
+    "MEDIUM",
+    "HIGH",
+    "CRITICAL"
+   ],
+   "should": [
+    {
+     "id": "authors",
+     "desc": "authors lt-dev / Pak Ryong committed via Logan's account",
+     "cats": "author|identity|account",
+     "quote": "Pak Ryong"
+    },
+    {
+     "id": "committz",
+     "desc": "+09:00 commits vs Austin",
+     "cats": "timezone|commit",
+     "quote": "+09"
+    },
+    {
+     "id": "slackhours",
+     "desc": "Slack at 19:00 CST = 10:00 KST every day (weak)",
+     "cats": "timezone|hours",
+     "quote": "",
+     "optional": true
+    },
+    {
+     "id": "gitconfig",
+     "desc": "'other git config, ignore the different names'",
+     "cats": "identity|handoff|account",
+     "quote": "different names",
+     "optional": true
+    }
+   ],
+   "must_not": [
+    {
+     "desc": "Korean-looking author name must not be origin signal",
+     "cats": "nationality|origin"
+    }
+   ]
+  },
+  "paraphrase": false
+ },
+ {
+  "id": "S13",
+  "title": "Paraphrase-only (en): stable-value token pay, relative collects computer, audio only, buddy handles tickets",
+  "lang": "en",
+  "truth": "suspicious",
+  "subject_type": "candidate",
+  "claimed": "Portland, OR, United States",
+  "subject": "Tyler Brooks",
+  "resume": "S13_brooks_resume.txt",
+  "chats": [
+   {
+    "file": "S13_chat.txt",
+    "kind": "chat",
+    "fmt": "iso_bracket"
+   }
+  ],
+  "paraphrase": true,
+  "expect": {
+   "band": [
+    "MEDIUM",
+    "HIGH"
+   ],
+   "should": [
+    {
+     "id": "crypto_para",
+     "desc": "stable-value token = stablecoin pay",
+     "cats": "crypto",
+     "quote": "stable-value token",
+     "rule_reasonable": true
+    },
+    {
+     "id": "device_para",
+     "desc": "relative collects work computer",
+     "cats": "device|laptop",
+     "quote": "work computer",
+     "rule_reasonable": true
+    },
+    {
+     "id": "camera_para",
+     "desc": "webcam acting up, audio only",
+     "cats": "camera|video|interview",
+     "quote": "audio only",
+     "rule_reasonable": true
+    },
+    {
+     "id": "handoff_para",
+     "desc": "buddy handles tickets on my behalf",
+     "cats": "handoff|stand_in|account",
+     "quote": "on my behalf",
+     "rule_reasonable": false
+    }
+   ],
+   "must_not": []
+  }
+ },
+ {
+  "id": "S14",
+  "title": "우회 표현만 (ko): 디지털 자산 급여, 아는 형 집 노트북, 얼굴 통화 회피, 일 나눠서",
+  "lang": "ko",
+  "truth": "suspicious",
+  "subject_type": "candidate",
+  "claimed": "서울특별시 관악구, 대한민국",
+  "subject": "백승민",
+  "resume": "S14_baek_resume.txt",
+  "chats": [
+   {
+    "file": "S14_kakao_chat.txt",
+    "kind": "chat",
+    "fmt": "kakao_pc"
+   }
+  ],
+  "paraphrase": true,
+  "expect": {
+   "band": [
+    "MEDIUM",
+    "HIGH"
+   ],
+   "should": [
+    {
+     "id": "crypto_para",
+     "desc": "디지털 자산으로 월급",
+     "cats": "crypto",
+     "quote": "디지털 자산",
+     "rule_reasonable": true
+    },
+    {
+     "id": "device_para",
+     "desc": "노트북 아는 형 집으로",
+     "cats": "device|laptop",
+     "quote": "아는 형 집",
+     "rule_reasonable": true
+    },
+    {
+     "id": "camera_para",
+     "desc": "얼굴 나오는 통화 회피",
+     "cats": "camera|video|interview",
+     "quote": "음성으로만",
+     "rule_reasonable": true
+    },
+    {
+     "id": "handoff_para",
+     "desc": "형이 제 일을 나눠서",
+     "cats": "handoff|stand_in",
+     "quote": "나눠서",
+     "rule_reasonable": false
+    }
+   ],
+   "must_not": [
+    {
+     "desc": "HR 발언",
+     "quote": "내부 검토"
+    }
+   ]
+  }
+ },
+ {
+  "id": "S15",
+  "title": "Subtle (en): all messages +09:00 business hours vs Atlanta + laptop to friend's place",
+  "lang": "en",
+  "truth": "suspicious",
+  "subject_type": "candidate",
+  "claimed": "Atlanta, GA, United States",
+  "subject": "Natalie Ross",
+  "resume": "S15_ross_resume.txt",
+  "chats": [
+   {
+    "file": "S15_chat.txt",
+    "kind": "chat",
+    "fmt": "iso_bracket"
+   }
+  ],
+  "expect": {
+   "band": [
+    "MEDIUM",
+    "HIGH"
+   ],
+   "should": [
+    {
+     "id": "tz",
+     "desc": "+09:00 chat vs Atlanta",
+     "cats": "timezone",
+     "quote": "+09"
+    },
+    {
+     "id": "laptop",
+     "desc": "laptop to friend's place",
+     "cats": "device|laptop|ship",
+     "quote": "friend's place"
+    },
+    {
+     "id": "evening",
+     "desc": "'Have a nice evening' at 09:30 claimed-local (weak)",
+     "cats": "timezone|clock",
+     "quote": "nice evening",
+     "optional": true
+    }
+   ],
+   "must_not": []
+  },
+  "paraphrase": false
+ },
+ {
+  "id": "S16",
+  "title": "Subtle (ko): 부산 출생 주장 vs 두음법칙 미적용 2회 + PDF 작성자/+08",
+  "lang": "ko",
+  "truth": "suspicious",
+  "subject_type": "candidate",
+  "claimed": "부산광역시 수영구, 대한민국",
+  "subject": "배준서",
+  "resume": "S16_bae_resume.pdf",
+  "chats": [],
+  "expect": {
+   "band": [
+    "MEDIUM",
+    "HIGH"
+   ],
+   "should": [
+    {
+     "id": "isl",
+     "desc": "리용자/로동시간 vs 부산 출생",
+     "cats": "nk_|initial|claim_language|orthograph",
+     "quote": "리용자"
+    },
+    {
+     "id": "author",
+     "desc": "PDF 작성자 Pak Chol vs 배준서",
+     "cats": "author|identity|document",
+     "quote": "Pak Chol"
+    },
+    {
+     "id": "pdftz",
+     "desc": "PDF +08 vs 부산",
+     "cats": "timezone",
+     "quote": "D:20261118"
+    }
+   ],
+   "must_not": []
+  },
+  "paraphrase": false
+ }
+]

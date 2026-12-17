@@ -94,9 +94,9 @@ def test_high_score_briefing_is_local_and_unredacted(tmp_path: Path):
     assert written["status"] == "ok"
     assert written["share_appeal"] is True
     assert written["case_id"] == "CASE-82"
-    assert "Riley Example" in page
-    assert "Initech Global" in page
-    assert "riley@example.com" in page
+    assert "payment request (account)" in page
+    assert "Initech Global" not in page
+    assert "riley@example.com" not in page
     assert "s***@" not in page
     assert "Reported cases help improve detection" in page
     assert SHARE_KO not in page

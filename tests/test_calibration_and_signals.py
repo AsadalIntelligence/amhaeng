@@ -278,7 +278,7 @@ def test_korean_briefing_copy(tmp_path: Path):
     assert ">인쇄<" in page
     assert "보여 줄 것" not in page
     assert "Points" not in page
-    assert "메시지 시각이 말한 거주지와 맞지 않아요" in page
+    assert "메시지 시각이 말한 거주지와 맞지 않음" in page
     assert "cousin" in page
     assert "고정 규칙만 돌았어요" in page
 

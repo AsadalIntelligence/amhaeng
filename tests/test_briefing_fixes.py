@@ -334,8 +334,7 @@ def test_attribute_common_transcript_shapes():
 def _chrome(page: str) -> str:
     """Drop quoted evidence and supplied text so the other language may remain there."""
     without_quotes = re.sub(r"“[^”]*”", "", page)
-    if "<h2>Supplied text</h2>" in without_quotes:
-        without_quotes = without_quotes.split("<h2>Supplied text</h2>", 1)[0]
-    if "<h2>원문</h2>" in without_quotes:
-        without_quotes = without_quotes.split("<h2>원문</h2>", 1)[0]
+    for heading in ("<h2>Supplied text</h2>", "<h2>원문</h2>", "<h2>Cited lines</h2>", "<h2>인용한 문장</h2>"):
+        if heading in without_quotes:
+            without_quotes = without_quotes.split(heading, 1)[0]
     return without_quotes
