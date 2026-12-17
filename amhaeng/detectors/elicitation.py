@@ -342,7 +342,8 @@ _OWN_LAPTOP = re.compile(
     r"\bnew address\b|\bafter moving\b|\bi received it myself\b|"
     r"\bi (?:just )?moved\b|\bto me\b|"
     r"새로\s*이사|이사(?:했|한|해서|후)|새\s*주소|제\s*(?:새\s*)?(?:집|주소)|내\s*(?:새\s*)?(?:집|주소)|"
-    r"본인\s*(?:집|주소)|제가\s*직접\s*받"
+    r"본인\s*(?:집|주소)|제가\s*직접\s*받|"
+    r"\b(?:my|our|the)\s+office\b|\bworkplace\b|회사\s*사무실|사무실로"
 )
 _HOUSEHOLD = re.compile(
     r"(?i)moving in together|move in together|live together|living together|"

@@ -97,7 +97,6 @@ _EN_PAY_OTHER = re.compile(
     r"|\bmy\s+(?:manager|coworker|colleague|parents|cousin|brother|sister|sibling|uncle|aunt|partner|"
     r"business partner)(?:'s)?\s+account\b"
     r"|(?:friend|cousin|brother|partner|business partner)(?:'s)?\s+account"
-    r"|company account"
     r"|will forward the money|he will forward"
 )
 _SHELL = re.compile(
@@ -115,8 +114,10 @@ _KO_COIN = re.compile(r"테더(?!링)|(?<![A-Za-z])(?:USDT|USDC)(?![A-Za-z])|디
 _KO_RECV = re.compile(r"받(?:고\s*싶|겠|아|을)|급여|월급|지불")
 _OWN_NAME = re.compile(r"(?:제|본인|내)\s*명의|(?i:\bmy own\b|\bin my name\b|\bunder my name\b|\bown name\b)")
 _JOB_OR_NEGATION = re.compile(
-    r"위젯|이전\s*회사|업무(?:로|상)|별개|원화로만|급여는\s*(?:별개|원화)"
-    r"|(?i:not (?:for|my) salary|payment widget|previous (?:company|employer)|job duty)"
+    r"위젯|이전\s*회사|업무(?:로|상)|별개|원화로만|급여는\s*(?:별개|원화)|"
+    r"정산\s*모듈|결제\s*시스템|스테이블\s*코인\s*(?:상품|제품|시스템)"
+    r"|(?i:not (?:for|my) salary|payment widget|previous (?:company|employer)|job duty|"
+    r"built a settlement|settlement module|payment system|worked on a stablecoin|stablecoin product)"
 )
 _ONLY_RAIL = re.compile(
     r"(?i)payoneer\s+or\s+crypto\s+only|(?:payoneer|crypto)\s+only|해외\s*송금.{0,12}(?:앱으로만|으로만)|"
@@ -135,12 +136,17 @@ _PAY_INTENT = re.compile(
     r"정산|급여|월급|보수|대금|지불"
 )
 _PAYROLL_CTX = re.compile(
-    r"(?i)\b(?:salary|payroll|wages?|my pay|invoice|paycheck|compensation)\b|"
-    r"급여|월급|임금|보수|계약금"
+    r"(?i)\b(?:salary|payroll|wages?|my pay|invoice|paycheck|compensation|my payment|my fee)\b|"
+    r"this month'?s money|what you owe me|"
+    r"급여|월급|임금|보수|계약금|받을\s*돈|이번\s*달\s*돈|제\s*몫"
 )
 _PERSONAL_TRANSFER = re.compile(
-    r"(?i)\b(?:wedding gift|birthday gift|a gift|the gift|loan|tuition)\b|"
-    r"축의금|용돈|선물|빌린\s*돈|학비|등록금|빌려\s*준"
+    r"(?i)\b(?:wedding gift|birthday gift|a gift|the gift|loan|tuition|allowance|living costs?|family support)\b|"
+    r"축의금|용돈|선물|빌린\s*돈|학비|등록금|빌려\s*준|생활비|가족\s*(?:부양|지원)|생활\s*지원"
+)
+_LOGIN_NOT_MONEY = re.compile(
+    r"(?i)help\s*desk|it support|sign(?:ing|ed|s)?\s+in|log(?:ging|ged|s)?\s+in(?:to)?|"
+    r"로그인|접속"
 )
 _EMPLOYER_CRYPTO = re.compile(
     r"(?i)\b(?:our|the)\s+(?:company|employer|offer|policy)|offer letter|company policy|"
@@ -243,9 +249,7 @@ def _relation_transfer(text: str) -> re.Match[str] | None:
     """Payroll sent to a relative. A gift, a loan, or the subject's own account is not this."""
     for relation in _RELATION.finditer(text):
         sentence = _sentence_slice(text, relation.start())
-        if _TRANSFER.search(sentence) is None or _PAYROLL_CTX.search(sentence) is None:
-            continue
-        if _PERSONAL_TRANSFER.search(sentence):
+        if _TRANSFER.search(sentence) is None or not _employer_pay(sentence):
             continue
         own = _OWN_NAME.search(sentence) is not None or re.search(
             r"(?i)\bmy own account\b|\bin my name\b", sentence
@@ -292,7 +296,9 @@ def _other_payee(text: str) -> re.Match[str] | None:
         r"(?:친구|지인|동생|사촌|동무|형)\s*(?:의\s*)?명의", sentence
     ):
         return None
-    if _BENIGN_LIFE.search(sentence):
+    if _BENIGN_LIFE.search(sentence) or _PERSONAL_TRANSFER.search(sentence):
+        return None
+    if not _employer_pay(sentence):
         return None
     request = _REQUEST_VERB.search(sentence) or re.search(r"급여|월급|입금|통장으로|계좌로|받고|싶", sentence)
     existence = re.search(r"있|없", sentence) is not None
@@ -324,12 +330,45 @@ def _spans_fit(matches: list[list[re.Match[str]]], gap: int = 24) -> bool:
     return walk(0, -1, -1)
 
 
-def _third_party_account(text: str) -> bool:
-    """Claimant asks to receive or send pay through someone else's account.
+_PAY_ACT = re.compile(
+    r"(?i)\b(?:please\s+)?(?:pay|paid|paying|invoice)\b|"
+    r"급여|월급|임금|보수|계약금|받을\s*돈|이번\s*달\s*돈|제\s*몫|수취"
+)
 
-    A bare family word next to 계좌 is not enough. A past anecdote is not enough.
+
+def _employer_pay(text: str) -> bool:
+    """Money from the employer. Living costs, gifts, and a login are not this."""
+    if _PERSONAL_TRANSFER.search(text):
+        return False
+    if _LOGIN_NOT_MONEY.search(text) and _PAYROLL_CTX.search(text) is None and _PAY_ACT.search(text) is None:
+        return False
+    if _PAYROLL_CTX.search(text) or _PAY_ACT.search(text):
+        return True
+    return _RELATION.search(text) is not None and re.search(r"명의|통장|계좌", text) is not None
+
+
+def _company_account_pay(text: str) -> re.Match[str] | None:
+    """A company account is a payee only next to a pay verb, not a login."""
+    if re.search(r"(?i)\bmy company account\b", text):
+        return None
+    match = re.search(r"(?i)\bcompany account\b", text)
+    if match is None or _LOGIN_NOT_MONEY.search(text):
+        return None
+    if _PAY_ACT.search(text) is None and _PAYROLL_CTX.search(text) is None:
+        return None
+    return match
+
+
+def _third_party_account(text: str) -> bool:
+    """Claimant asks to receive employer pay through someone else's account.
+
+    A bare family word, a company login, or living costs are not enough.
     """
-    if _EN_PAY_OTHER.search(text):
+    if _PERSONAL_TRANSFER.search(text) or _own_payroll_destination(text):
+        return False
+    if _LOGIN_NOT_MONEY.search(text) and _PAYROLL_CTX.search(text) is None and _PAY_ACT.search(text) is None:
+        return False
+    if _EN_PAY_OTHER.search(text) or _company_account_pay(text) is not None:
         return True
     family = list(_FAMILY.finditer(text))
     account = list(_ACCOUNT_WORD.finditer(text))
@@ -402,9 +441,13 @@ def scan_payment(text: str, *, include_crypto: bool = True) -> tuple[list[dict[s
     if isinstance(payee, re.Match) and _device_not_pay(spoken, payee):
         payee = None
     third = _third_party_account(spoken)
-    third_match = _EN_PAY_OTHER.search(spoken)
+    third_match = _company_account_pay(spoken) or _EN_PAY_OTHER.search(spoken)
     if third and third_match is not None and _device_not_pay(spoken, third_match):
         third = False
+    company = _company_account_pay(spoken)
+    if company is not None:
+        payee = company
+        third = True
     if _own_payroll_destination(spoken):
         payee = None
         third = False

@@ -42,6 +42,100 @@ _HANDOFF = re.compile(
 )
 
 
+_CRYPTO_LOOSE = re.compile(r"(?i)\b(?:usdt|usdc|tether|stablecoin)\b|테더|스테이블")
+_PREFER_LOOSE = re.compile(r"(?i)easier for me|i(?:'d| would) rather|more convenient|편해|편하|더\s*편")
+_HOUSE_LOOSE = re.compile(
+    r"(?i)guy i live with|person i live with|roommate|flatmate|housemate|룸메이트|동거|같이\s*사는"
+)
+_ACCESS_LOOSE = re.compile(r"(?i)company\s+vpn|corporate\s+vpn|work\s+vpn|company\s+login|회사\s*(?:vpn|계정|슬랙)")
+_HANDLE_LOOSE = re.compile(r"(?i)handles|looks after|takes care of|관리|맡아")
+_ROOM_LOOSE = re.compile(r"(?i)in the room|from the side|방에서|옆에서")
+_TELL_LOOSE = re.compile(
+    r"(?i)telling (?:her|him|them) what to say|seemed to be telling|what to say|답을\s*알려|뭐라고\s*하"
+)
+_STRICT_PAY = re.compile(
+    r"(?i)\b(?:please|pay me|salary|payroll|paycheck)\b|급여|월급|받을\s*돈|이번\s*달\s*돈|제\s*몫"
+)
+
+
+def scan_near_misses(text: str) -> list[dict[str, Any]]:
+    """Concept pairs that are not the strict rule. They add no points.
+
+    The host may send the same quote back if it really is the strict case.
+    """
+    if not text or not text.strip():
+        return []
+    from amhaeng.detectors.elicitation import scan_elicitation, scan_interview_notes
+    from amhaeng.detectors.evidence_quote import sentence_for_match
+    from amhaeng.detectors.payment_rails import scan_payment
+
+    scored = {item["category"] for item in scan_payment(text)[0]}
+    scored.update(item["category"] for item in scan_elicitation(text)[0])
+    scored.update(item["category"] for item in scan_interview_notes(text))
+    found: list[dict[str, Any]] = []
+    if "major_coin_salary" not in scored:
+        prefer = _PREFER_LOOSE.search(text)
+        coin = _CRYPTO_LOOSE.search(text)
+        if prefer and coin and _STRICT_PAY.search(text) is None:
+            quote = sentence_for_match(text, prefer) or prefer.group(0)
+            found.append(
+                _review(
+                    "major_coin_salary",
+                    quote,
+                    "Is this a request to be paid in crypto, or only a preference? "
+                    "If it is a pay request, send this exact quote back.",
+                    "암호자산으로 급여를 달라고 한 것인지, 선호만 말한 것인지 판단할 것. "
+                    "급여 요청이면 이 문장을 그대로 돌려보낼 것.",
+                )
+            )
+    if "shared_account_use" not in scored:
+        house = _HOUSE_LOOSE.search(text)
+        access = _ACCESS_LOOSE.search(text)
+        handle = _HANDLE_LOOSE.search(text)
+        if house and access and handle:
+            quote = sentence_for_match(text, house) or house.group(0)
+            found.append(
+                _review(
+                    "shared_account_use",
+                    quote,
+                    "Does another person use the employer's VPN or login? "
+                    "If yes, send this exact quote back.",
+                    "다른 사람이 회사 VPN이나 로그인을 쓰는지 판단할 것. "
+                    "그렇다면 이 문장을 그대로 돌려보낼 것.",
+                )
+            )
+    if "interview_voice_mismatch" not in scored and "proxy_interview" not in scored:
+        room = _ROOM_LOOSE.search(text)
+        tell = _TELL_LOOSE.search(text)
+        if room and tell:
+            quote = sentence_for_match(text, tell) or tell.group(0)
+            found.append(
+                _review(
+                    "interview_voice_mismatch",
+                    quote,
+                    "Was an unannounced person guiding the answers? "
+                    "If yes, send this exact quote back.",
+                    "예고되지 않은 사람이 답을 알려 주었는지 판단할 것. "
+                    "그렇다면 이 문장을 그대로 돌려보낼 것.",
+                )
+            )
+    return found
+
+
+def _review(indicator: str, quote: str, question_en: str, question_ko: str) -> dict[str, Any]:
+    shown = " ".join(str(quote).split())[:180]
+    return {
+        "category": "host_review_needed",
+        "suggested_indicator": indicator,
+        "evidence": shown,
+        "weight": 0,
+        "source": _IC3,
+        "description": question_en,
+        "question_en": question_en,
+        "question_ko": question_ko,
+    }
+
+
 def scan_watches(text: str) -> list[dict[str, Any]]:
     """Zero-point notes. A single mention is enough. None of these add points."""
     if not text or not text.strip():

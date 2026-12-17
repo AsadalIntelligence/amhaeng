@@ -84,6 +84,7 @@ CONTEXT_CATEGORIES = _LINGUISTIC_CONTEXT_CATEGORIES | frozenset(
         "lan_messenger_watch",
         "antidetect_tool_watch",
         "slack_name_watch",
+        "host_review_needed",
     }
 )
 _CONTEXT_CATEGORIES = CONTEXT_CATEGORIES
@@ -808,6 +809,22 @@ def _watch_items(context: list[dict[str, Any]]) -> dict[str, Any]:
     for item in others[:5]:
         category = str(item.get("category") or "")
         benign_en, benign_ko = _WATCH_BENIGN.get(category, (["copied text", "a researcher"], ["인용", "연구 인용"]))
+        if category == "host_review_needed":
+            items.append(
+                {
+                    "attention": "note",
+                    "marker": category,
+                    "suggested_indicator": str(item.get("suggested_indicator") or ""),
+                    "count": 1,
+                    "scored": False,
+                    "quote": str(item.get("evidence") or "")[:180],
+                    "summary_en": str(item.get("question_en") or item.get("evidence") or "")[:200],
+                    "summary_ko": str(item.get("question_ko") or "")[:200],
+                    "benign_explanations_en": ["a preference that is not a pay request", "a scheduled colleague"],
+                    "benign_explanations_ko": ["급여 요청이 아닌 선호", "예정된 동료"],
+                }
+            )
+            continue
         items.append(
             {
                 "attention": "note",

@@ -204,6 +204,8 @@ def amhaeng_analyze_conversation(
     """Score pasted Slack, email, Telegram, Upwork, or LinkedIn chat.
 
     Always run amhaeng_semantic_review. Judge rules in context, not by exact wording.
+    A host_review_needed note is not a score. If the quoted sentence really matches
+    the suggested indicator, pass that exact quote back through host_assessments.
     Pass findings back through host_assessments with a verbatim quote from the input.
 
     Pass ``text``, an allowlisted ``file_path``, or both. Lines may be
@@ -642,6 +644,10 @@ def amhaeng_semantic_review() -> str:
         "allow_term_lookup is off. Look up one suspicious term only when the user turns it on. "
         "Never send the candidate's text or personal data. "
         "Scope is DPRK, Iran, Russia, and China (PRC). Script alone does not score. "
+        "A host_review_needed item is not a score. Read its quote and question. "
+        "If the sentence matches the suggested indicator, send host_assessments with that "
+        "indicator id and the same quote copied from the input. A quote that is not in the "
+        "input is rejected. The note itself does not change the level. "
         "These wordings are left to you, not to a fixed rule: "
         "'a buddy of mine may handle some of the tickets on my behalf'; "
         "'형이 제 일을 나눠서 해 줄 수도'; "

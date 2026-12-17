@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import re
+import unicodedata
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -472,23 +473,38 @@ def _distinct(names: Any) -> list[str]:
 
 
 def same_speaker(subject: str, speaker: str) -> bool:
-    """Order-insensitive full-name match.
+    """Match a shorter full name inside a longer one.
 
-    Every subject token must be present. One shared token, such as a surname,
-    is not enough when either side has more tokens.
+    First and last name match a name that also has a middle name, in either
+    direction. One shared token, such as a surname, is not enough. Case and
+    diacritics are ignored. A Korean name matches with or without spaces.
     """
     left = _tokens(subject)
     right = _tokens(speaker)
     if not left or not right:
         return False
-    # Every subject token must appear. A shorter speaker (a shared surname) does not match.
+    # The name the caller gave can be the shorter one, including a single given name.
     if left <= right:
         return True
-    return False
+    shorter, longer = (left, right) if len(left) <= len(right) else (right, left)
+    if len(shorter) >= 2 and shorter <= longer:
+        return True
+    compact_left = re.sub(r"\s+", "", "".join(_tokens(subject, keep_order=True)))
+    compact_right = re.sub(r"\s+", "", "".join(_tokens(speaker, keep_order=True)))
+    return bool(compact_left) and compact_left == compact_right and len(compact_left) >= 2
 
 
-def _tokens(value: str) -> set[str]:
-    cleaned = re.sub(r"<[^>]*>", " ", value)
-    cleaned = re.sub(r"\S+@\S+", " ", cleaned)
-    cleaned = re.sub(r"[<>\"'()]", " ", cleaned).casefold()
-    return {part for part in re.split(r"[\s,;]+", cleaned) if part and part not in _STOP}
+def _fold_name(value: str) -> str:
+    text = unicodedata.normalize("NFKD", str(value))
+    text = "".join(char for char in text if not unicodedata.combining(char))
+    text = re.sub(r"<[^>]*>", " ", text)
+    text = re.sub(r"\S+@\S+", " ", text)
+    text = re.sub(r"[<>\"'()]", " ", text)
+    return text.casefold()
+
+
+def _tokens(value: str, *, keep_order: bool = False) -> set[str] | list[str]:
+    parts = [part for part in re.split(r"[\s,;]+", _fold_name(value)) if part and part not in _STOP]
+    if keep_order:
+        return parts
+    return set(parts)

@@ -19,7 +19,7 @@ from amhaeng.detectors.path_guard import CHAT_EXTENSIONS, MAX_RESUME_BYTES, reso
 from amhaeng.detectors.payment_rails import scan_payment
 from amhaeng.detectors.published_tradecraft import SCORED_TEXT_CATEGORIES
 from amhaeng.detectors.romanized_slang import scan_slang
-from amhaeng.detectors.watch_signals import scan_handoff, scan_watches
+from amhaeng.detectors.watch_signals import scan_handoff, scan_near_misses, scan_watches
 from amhaeng.detectors.timing_patterns import daily_gap, holiday_watch
 from amhaeng.detectors.regional_knowledge import scan_regional
 from amhaeng.detectors.attribution import attribute_messages, parse_transcript, same_speaker
@@ -178,6 +178,7 @@ def analyze_conversation(
     indicators.extend(scan_slang(body))
     indicators.extend(scan_handoff(body))
     indicators.extend(scan_watches(body))
+    indicators.extend(scan_near_misses(body))
     indicators.extend(extra_indicators or [])
     holiday = holiday_watch(scored_messages)
     if holiday is not None:

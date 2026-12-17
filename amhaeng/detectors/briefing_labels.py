@@ -152,6 +152,7 @@ _LABELS: dict[str, tuple[str, str, str]] = {
     "multiple_git_authors": ("identity", "한 계정의 커밋 작성자 이름이 둘 이상임", "One account's commits use more than one author name"),
     "interview_voice_mismatch": ("identity", "면접 회차 사이에 목소리가 다름", "The voice did not match an earlier round"),
     "session_recall_gap": ("identity", "이전 회차의 답을 기억하지 못함", "Could not recall an answer from an earlier round"),
+    "host_review_needed": ("elicitation", "호스트가 문장을 보고 판단할 항목", "A sentence for the host to judge"),
     "shared_account_use": ("identity", "다른 사람이 회사 계정이나 장비를 씀", "Another person uses the company account or device"),
 }
 
