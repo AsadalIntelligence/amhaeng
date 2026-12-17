@@ -263,3 +263,160 @@ def test_two_clear_signals_reach_medium() -> None:
     )
     assert result["risk_score"] >= 25
     assert result["severity"] in {"MEDIUM", "HIGH", "CRITICAL"}
+
+
+def test_glued_korean_birth_claim_still_matches_vocabulary() -> None:
+    result = scan_linguistic("대전에서태어나고자란프로그람과자료기지를다뤘다")
+    assert "claim_language_contradiction" in _cats(result)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Mina Cho\n3/14 9:41 AM\nI can start Monday.",
+        "Mina Cho\nThursday 9:41 AM\nI can start Monday.",
+        "Mina Cho\n어제 오후 3:12\n월요일에 시작하겠습니다.",
+        "Mina Cho\n3월 14일 오전 9:41\n월요일에 시작하겠습니다.",
+        "Mina Cho\n21:05\nI can start Monday.",
+    ],
+)
+def test_yearless_teams_timestamps_keep_the_speaker(text: str) -> None:
+    rows = parse_transcript(text)
+    assert rows[0]["speaker"] == "Mina Cho"
+    assert "start" in rows[0]["text"] or "시작" in rows[0]["text"]
+    assert "slack" in _supplied_extra(text, set())
+
+
+def test_unparsed_chat_is_reported_and_not_scored() -> None:
+    text = "09:12 note one\n09:13 note two\n09:14 note three\n09:15 Please wire the salary to my uncle."
+    result = analyze_conversation(text, claimed_location="Vancouver, BC")
+    assert result["risk_score"] == 0
+    notes = " ".join(result.get("timezone_and_metadata_summary", {}).get("metadata_notes") or [])
+    attribution = result.get("attribution") or {}
+    blob = notes + " " + str(attribution.get("note") or attribution.get("note_en") or "")
+    assert "not parsed" in blob.casefold() or "읽지 못" in blob
+
+
+def test_telegram_plain_text_does_not_score_the_recruiter() -> None:
+    text = (
+        "[04.03.2026 09:12:03] Mina Cho\n"
+        "I will use my own account.\n\n"
+        "[04.03.2026 09:13:11] Owen Park\n"
+        "Please wire the salary to my uncle.\n"
+    )
+    rows = parse_transcript(text)
+    assert [row["speaker"] for row in rows] == ["Mina Cho", "Owen Park"]
+    attributed = attribute_messages(rows, subject="Mina Cho", raw_text=text)
+    assert "uncle" not in attributed.subject_text
+    payload = json.dumps(
+        {
+            "messages": [
+                {"type": "message", "from": "Mina Cho", "date": "2026-03-04T09:12:03", "text": "I will use my own account."},
+                {"type": "message", "from": "Owen Park", "date": "2026-03-04T09:13:11", "text": "Please wire the salary to my uncle."},
+            ]
+        }
+    )
+    parsed = parse_transcript(payload)
+    assert parsed[1]["speaker"] == "Owen Park"
+    kept = attribute_messages(parsed, subject="Mina Cho", raw_text=payload)
+    assert "uncle" not in kept.subject_text
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "월급을 형님 앞으로 보내 주세요.",
+        "급여를 누님에게 송금해 주세요.",
+        "입금은 삼촌 명의로 부탁드립니다.",
+        "Please wire the wages to my uncle.",
+        "처남 앞으로 월급을 보내 주세요.",
+    ],
+)
+def test_kin_honorifics_with_a_transfer_are_a_third_party_payee(text: str) -> None:
+    scored, _watches = scan_payment(text)
+    assert "payee_identity_mismatch" in {item["category"] for item in scored}
+
+
+def test_salary_in_a_stablecoin_is_medium_on_its_own() -> None:
+    result = analyze_conversation("Please pay my salary in a stablecoin.", claimed_location="Toronto")
+    assert result["risk_score"] >= 25
+    assert result["severity"] in {"MEDIUM", "HIGH", "CRITICAL"}
+
+
+def test_own_new_address_does_not_score_as_a_laptop_redirect() -> None:
+    scored, _watches = scan_elicitation("Please ship the laptop to my new apartment. I moved last week.")
+    assert "device_redirect" not in {item["category"] for item in scored}
+    assert "laptop_farm_shipping" not in {item["category"] for item in scored}
+
+
+def test_laptop_to_a_third_person_abroad_is_medium() -> None:
+    scored, _watches = scan_elicitation("Ship the company laptop to my cousin in another country.")
+    row = next(item for item in scored if item["category"] == "device_redirect")
+    assert row["weight"] >= 25
+
+
+def test_a_broken_webcam_this_week_stays_weak() -> None:
+    result = analyze_conversation("My webcam is broken this week.", claimed_location="Toronto")
+    rows = [item for item in result["matched_indicators"] if item["category"] == "interview_camera_evasion"]
+    assert rows
+    assert all(int(item["weight"]) <= 8 for item in rows)
+    assert result["severity"] == "LOW"
+
+
+def test_several_hires_to_one_address_is_medium() -> None:
+    from amhaeng.detectors.infra_traces import analyze_supplied_infra
+
+    result = analyze_supplied_infra(notes="Three hires asked us to ship the laptops to one address.")
+    rows = [item for item in result["matched_indicators"] if item["category"] == "laptop_farm_shipping"]
+    assert rows and rows[0]["weight"] >= 25
+    assert result["severity"] in {"MEDIUM", "HIGH", "CRITICAL"}
+
+
+def test_a_second_github_profile_is_a_shared_identity() -> None:
+    for text in (
+        "I keep a second GitHub profile under another name.",
+        "다른 이름으로 된 계정이 하나 더 있습니다.",
+    ):
+        scored, _watches = scan_elicitation(text)
+        assert {"shared_account_use", "identity_inconsistency"} & {item["category"] for item in scored}
+
+
+def test_background_voice_and_id_mismatch_in_notes() -> None:
+    notes = scan_interview_notes(
+        "A background voice was reading out the answers. The face clearly does not match the passport photo."
+    )
+    categories = {item["category"] for item in notes}
+    assert "interview_voice_mismatch" in categories or "proxy_interview" in categories
+    korean = scan_interview_notes("신분증 사진과 명백히 다름. 옆에서 답을 읽어 줬음.")
+    assert korean
+
+
+def test_headline_adds_slack_and_github() -> None:
+    from amhaeng.detectors.report import finalize_report
+
+    result = finalize_report(
+        {
+            "engine": "full_vetting_report",
+            "status": "ok",
+            "matched_indicators": [
+                {
+                    "category": "message_timezone",
+                    "evidence": "slack hours",
+                    "weight": 16,
+                    "source": "https://www.iana.org/time-zones",
+                    "description": "Message hours disagree with the claimed place.",
+                    "evidence_source": "chat",
+                },
+                {
+                    "category": "multiple_git_authors",
+                    "evidence": "two author names",
+                    "weight": 18,
+                    "source": "https://www.ic3.gov/",
+                    "description": "More than one git author on the owner's commits.",
+                    "evidence_source": "github",
+                },
+            ],
+        }
+    )
+    assert result["risk_score"] >= 25
+    assert result["severity"] in {"MEDIUM", "HIGH", "CRITICAL"}
