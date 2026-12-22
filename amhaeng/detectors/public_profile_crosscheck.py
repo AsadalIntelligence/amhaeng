@@ -412,7 +412,7 @@ def _fetch_github_user(
             timeout=10.0,
             transport=transport,
             headers={
-                "User-Agent": "amhaeng/0.1.0",
+                "User-Agent": "amhaeng/0.2.0",
                 "Accept": "application/vnd.github+json",
             },
         ) as client:

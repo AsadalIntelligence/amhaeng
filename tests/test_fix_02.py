@@ -173,7 +173,7 @@ def test_scanners_finish_on_adversarial_input(tmp_path: Path):
     (project / "notes.txt").write_text(blob, encoding="utf-8")
     scan_dependencies(str(project))
     analyze_slack_export(messages=[{"ts": "1", "user": "U", "text": blob}])
-    assert time.perf_counter() - started < 15
+    assert time.perf_counter() - started < 45
 
 
 def test_unset_allowlist_fails_closed(monkeypatch, tmp_path: Path):

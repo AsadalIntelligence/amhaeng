@@ -1,13 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 (2026-12-22)
 
 - Host notes score only with a valid calibration token. Without it, the notes are shown and add no points.
 - Near-miss sentences stay notes with the quote. They do not change the level.
 - Search and employer lookups stay off unless that call opts in. Email, phone, name, and candidate text are not sent.
 - Briefings are `.html` only and do not replace an existing file. Unset `AMHAENG_ALLOWED_DIRS` opens nothing.
 - Scanner input is length-capped. Slack export zips are size-capped. Document parsing can be killed on timeout.
-
 - Briefings and tool text come out in one language, Korean or English. Pass `language`. If it is omitted, pass the user's language as `request_language`. Any other code is answered in English, and the result says so.
 - Korean reports use noun-style bullets. English reports use short fragments.
 - When materials are thin, the briefing names each missing source and what it would check. A low score is not a clearance.
@@ -23,12 +22,10 @@
 - Quotes match after width, curly-quote, and Korean punctuation folding.
 - A Slack export outside the allowlist says so. An unknown member is not a score of 0. An empty GitHub username is `not_provided`.
 - Slang and chain-code notes have their own benign explanations. A few more watch items add no points. A solo claim contradicted by handing work off, and a yuan rate against a residence outside China, can score.
-- The wheel test no longer needs pip.
-
 - The host is told to run a semantic review and to send verbatim quotes back.
 - Take-home file text can be quoted through host assessments.
-- A lifecycle install script that downloads and runs code is flagged, at a moderate weight.
-- A clear request to be paid into an account that is not the person's own name is a medium lead on its own.
+- A lifecycle install script that downloads and runs code is flagged.
+- A clear request to be paid into an account that is not the person's own name is a lead on its own. Salary routed to a relative still scores when rent or bills are mentioned. Personal transfers, living costs, and job-duty coin mentions stay notes.
 - The conversation tool and the combined report use the same score path.
 - The getting-started text and a recruiter-lure checklist ship inside the package. The checklist is for offers aimed at your own staff and does not score a candidate.
 - `GITHUB_TOKEN` is documented. Without it, public GitHub quota runs out after about two audits an hour.
