@@ -35,3 +35,9 @@ def _reset_calibration_session():
     reset_calibration()
     yield
     reset_calibration()
+
+
+def calibration_token() -> str:
+    from amhaeng.detectors.calibration import issue_token
+
+    return issue_token(mark_passed=True)

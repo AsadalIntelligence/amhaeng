@@ -7,38 +7,116 @@
     "seoul": {
       "country": "KR",
       "offset": 9,
-      "districts": ["gangnam", "jongno", "mapo", "songpa", "강남", "종로", "마포"],
-      "landmarks": ["han river", "namsan", "gyeongbokgung", "한강", "남산"],
-      "not_local": ["thames", "big ben", "south congress", "statue of liberty"],
-      "not_holidays": ["thanksgiving", "fourth of july", "guy fawkes"],
-      "not_currency": ["pound sterling"]
+      "districts": [
+        "gangnam",
+        "jongno",
+        "mapo",
+        "songpa",
+        "강남",
+        "종로",
+        "마포"
+      ],
+      "landmarks": [
+        "han river",
+        "namsan",
+        "gyeongbokgung",
+        "한강",
+        "남산"
+      ],
+      "not_local": [
+        "thames",
+        "big ben",
+        "south congress",
+        "statue of liberty"
+      ],
+      "not_holidays": [
+        "thanksgiving",
+        "fourth of july",
+        "guy fawkes"
+      ],
+      "not_currency": [
+        "pound sterling"
+      ],
+      "iana": "Asia/Seoul"
     },
     "austin": {
       "country": "US",
       "offset": -6,
-      "districts": ["south congress", "east austin"],
-      "landmarks": ["lady bird lake", "texas capitol", "south congress"],
-      "not_local": ["thames", "han river", "gyeongbokgung", "한강"],
-      "not_holidays": ["chuseok", "seollal", "추석"],
-      "not_currency": ["pound sterling", "korean won"]
+      "districts": [
+        "south congress",
+        "east austin"
+      ],
+      "landmarks": [
+        "lady bird lake",
+        "texas capitol",
+        "south congress"
+      ],
+      "not_local": [
+        "thames",
+        "han river",
+        "gyeongbokgung",
+        "한강"
+      ],
+      "not_holidays": [
+        "chuseok",
+        "seollal",
+        "추석"
+      ],
+      "not_currency": [
+        "pound sterling",
+        "korean won"
+      ],
+      "iana": "America/Chicago"
     },
     "london": {
       "country": "GB",
       "offset": 0,
-      "districts": ["westminster", "camden", "islington"],
-      "landmarks": ["thames", "big ben"],
-      "not_local": ["han river", "lady bird lake", "한강"],
-      "not_holidays": ["thanksgiving", "chuseok", "추석"],
-      "not_currency": ["korean won"]
+      "districts": [
+        "westminster",
+        "camden",
+        "islington"
+      ],
+      "landmarks": [
+        "thames",
+        "big ben"
+      ],
+      "not_local": [
+        "han river",
+        "lady bird lake",
+        "한강"
+      ],
+      "not_holidays": [
+        "thanksgiving",
+        "chuseok",
+        "추석"
+      ],
+      "not_currency": [
+        "korean won"
+      ],
+      "iana": "Europe/London"
     },
     "daejeon": {
       "country": "KR",
       "offset": 9,
-      "districts": ["yuseong", "유성"],
-      "landmarks": ["yuseong"],
-      "not_local": ["thames", "south congress"],
-      "not_holidays": ["thanksgiving", "guy fawkes"],
-      "not_currency": ["pound sterling"]
+      "districts": [
+        "yuseong",
+        "유성"
+      ],
+      "landmarks": [
+        "yuseong"
+      ],
+      "not_local": [
+        "thames",
+        "south congress"
+      ],
+      "not_holidays": [
+        "thanksgiving",
+        "guy fawkes"
+      ],
+      "not_currency": [
+        "pound sterling"
+      ],
+      "iana": "Asia/Seoul"
     }
   },
   "universities": {
@@ -46,5 +124,466 @@
     "서울대학교": "seoul",
     "kaist": "daejeon",
     "ut austin": "austin"
-  }
+  },
+  "offset_zones": [
+    {
+      "names": [
+        "seattle",
+        "시애틀"
+      ],
+      "iana": "America/Los_Angeles",
+      "offset": -8,
+      "rank": 3
+    },
+    {
+      "names": [
+        "portland"
+      ],
+      "iana": "America/Los_Angeles",
+      "offset": -8,
+      "rank": 3
+    },
+    {
+      "names": [
+        "san jose",
+        "san francisco",
+        "los angeles",
+        "산호세"
+      ],
+      "iana": "America/Los_Angeles",
+      "offset": -8,
+      "rank": 3
+    },
+    {
+      "names": [
+        "boulder",
+        "denver"
+      ],
+      "iana": "America/Denver",
+      "offset": -7,
+      "rank": 3
+    },
+    {
+      "names": [
+        "austin",
+        "dallas",
+        "houston",
+        "chicago",
+        "nashville"
+      ],
+      "iana": "America/Chicago",
+      "offset": -6,
+      "rank": 3
+    },
+    {
+      "names": [
+        "atlanta",
+        "new york",
+        "raleigh",
+        "columbus",
+        "boston",
+        "miami",
+        "philadelphia"
+      ],
+      "iana": "America/New_York",
+      "offset": -5,
+      "rank": 3
+    },
+    {
+      "names": [
+        "toronto"
+      ],
+      "iana": "America/Toronto",
+      "offset": -5,
+      "rank": 3
+    },
+    {
+      "names": [
+        "guadalajara",
+        "mexico city"
+      ],
+      "iana": "America/Mexico_City",
+      "offset": -6,
+      "rank": 3
+    },
+    {
+      "names": [
+        "berlin",
+        "베를린"
+      ],
+      "iana": "Europe/Berlin",
+      "offset": 1,
+      "rank": 3
+    },
+    {
+      "names": [
+        "warsaw",
+        "krakow",
+        "kraków",
+        "wroclaw",
+        "wrocław",
+        "gdansk",
+        "gdańsk"
+      ],
+      "iana": "Europe/Warsaw",
+      "offset": 1,
+      "rank": 3
+    },
+    {
+      "names": [
+        "london"
+      ],
+      "iana": "Europe/London",
+      "offset": 0,
+      "rank": 3
+    },
+    {
+      "names": [
+        "osaka",
+        "tokyo",
+        "오사카",
+        "도쿄"
+      ],
+      "iana": "Asia/Tokyo",
+      "offset": 9,
+      "rank": 3
+    },
+    {
+      "names": [
+        "seoul",
+        "서울",
+        "busan",
+        "부산",
+        "incheon",
+        "인천",
+        "daejeon",
+        "대전",
+        "daegu",
+        "대구",
+        "gwangju",
+        "광주",
+        "suwon",
+        "수원",
+        "seongnam",
+        "성남",
+        "pangyo",
+        "판교",
+        "songdo",
+        "송도",
+        "jeju",
+        "제주",
+        "gangnam",
+        "강남"
+      ],
+      "iana": "Asia/Seoul",
+      "offset": 9,
+      "rank": 3
+    },
+    {
+      "names": [
+        "bengaluru",
+        "bangalore",
+        "chennai",
+        "mumbai",
+        "hyderabad"
+      ],
+      "iana": "Asia/Kolkata",
+      "offset": 5.5,
+      "rank": 3
+    },
+    {
+      "names": [
+        "ho chi minh",
+        "hanoi",
+        "saigon"
+      ],
+      "iana": "Asia/Ho_Chi_Minh",
+      "offset": 7,
+      "rank": 3
+    },
+    {
+      "names": [
+        "cebu",
+        "manila"
+      ],
+      "iana": "Asia/Manila",
+      "offset": 8,
+      "rank": 3
+    },
+    {
+      "names": [
+        "lagos"
+      ],
+      "iana": "Africa/Lagos",
+      "offset": 1,
+      "rank": 3
+    },
+    {
+      "names": [
+        "sao paulo",
+        "são paulo"
+      ],
+      "iana": "America/Sao_Paulo",
+      "offset": -3,
+      "rank": 3
+    },
+    {
+      "names": [
+        "beijing",
+        "shanghai",
+        "shenzhen"
+      ],
+      "iana": "Asia/Shanghai",
+      "offset": 8,
+      "rank": 3
+    },
+    {
+      "names": [
+        "tehran"
+      ],
+      "iana": "Asia/Tehran",
+      "offset": 3.5,
+      "rank": 3
+    },
+    {
+      "names": [
+        "moscow"
+      ],
+      "iana": "Europe/Moscow",
+      "offset": 3,
+      "rank": 3
+    },
+    {
+      "names": [
+        "washington"
+      ],
+      "iana": "America/Los_Angeles",
+      "offset": -8,
+      "rank": 2
+    },
+    {
+      "names": [
+        "oregon"
+      ],
+      "iana": "America/Los_Angeles",
+      "offset": -8,
+      "rank": 2
+    },
+    {
+      "names": [
+        "california"
+      ],
+      "iana": "America/Los_Angeles",
+      "offset": -8,
+      "rank": 2
+    },
+    {
+      "names": [
+        "wa",
+        "or",
+        "ca"
+      ],
+      "iana": "America/Los_Angeles",
+      "offset": -8,
+      "rank": 2,
+      "boundary": true
+    },
+    {
+      "names": [
+        "colorado",
+        "arizona"
+      ],
+      "iana": "America/Denver",
+      "offset": -7,
+      "rank": 2
+    },
+    {
+      "names": [
+        "co",
+        "az"
+      ],
+      "iana": "America/Denver",
+      "offset": -7,
+      "rank": 2,
+      "boundary": true
+    },
+    {
+      "names": [
+        "texas",
+        "illinois"
+      ],
+      "iana": "America/Chicago",
+      "offset": -6,
+      "rank": 2
+    },
+    {
+      "names": [
+        "tx",
+        "il",
+        "tn"
+      ],
+      "iana": "America/Chicago",
+      "offset": -6,
+      "rank": 2,
+      "boundary": true
+    },
+    {
+      "names": [
+        "georgia",
+        "ohio",
+        "north carolina"
+      ],
+      "iana": "America/New_York",
+      "offset": -5,
+      "rank": 2
+    },
+    {
+      "names": [
+        "ga",
+        "ny",
+        "nc",
+        "oh"
+      ],
+      "iana": "America/New_York",
+      "offset": -5,
+      "rank": 2,
+      "boundary": true
+    },
+    {
+      "names": [
+        "ontario"
+      ],
+      "iana": "America/Toronto",
+      "offset": -5,
+      "rank": 2
+    },
+    {
+      "names": [
+        "on"
+      ],
+      "iana": "America/Toronto",
+      "offset": -5,
+      "rank": 2,
+      "boundary": true
+    },
+    {
+      "names": [
+        "south korea",
+        "대한민국",
+        "한국",
+        "korea"
+      ],
+      "iana": "Asia/Seoul",
+      "offset": 9,
+      "rank": 1
+    },
+    {
+      "names": [
+        "japan",
+        "일본"
+      ],
+      "iana": "Asia/Tokyo",
+      "offset": 9,
+      "rank": 1
+    },
+    {
+      "names": [
+        "germany",
+        "deutschland",
+        "독일"
+      ],
+      "iana": "Europe/Berlin",
+      "offset": 1,
+      "rank": 1
+    },
+    {
+      "names": [
+        "poland",
+        "폴란드"
+      ],
+      "iana": "Europe/Warsaw",
+      "offset": 1,
+      "rank": 1
+    },
+    {
+      "names": [
+        "vietnam",
+        "베트남"
+      ],
+      "iana": "Asia/Ho_Chi_Minh",
+      "offset": 7,
+      "rank": 1
+    },
+    {
+      "names": [
+        "philippines",
+        "필리핀"
+      ],
+      "iana": "Asia/Manila",
+      "offset": 8,
+      "rank": 1
+    },
+    {
+      "names": [
+        "nigeria"
+      ],
+      "iana": "Africa/Lagos",
+      "offset": 1,
+      "rank": 1
+    },
+    {
+      "names": [
+        "india",
+        "인도"
+      ],
+      "iana": "Asia/Kolkata",
+      "offset": 5.5,
+      "rank": 1
+    },
+    {
+      "names": [
+        "united kingdom",
+        "britain",
+        "uk"
+      ],
+      "iana": "Europe/London",
+      "offset": 0,
+      "rank": 1
+    },
+    {
+      "names": [
+        "china",
+        "중국"
+      ],
+      "iana": "Asia/Shanghai",
+      "offset": 8,
+      "rank": 1
+    },
+    {
+      "names": [
+        "vancouver",
+        "밴쿠버"
+      ],
+      "iana": "America/Vancouver",
+      "offset": -8,
+      "rank": 3
+    },
+    {
+      "names": [
+        "british columbia"
+      ],
+      "iana": "America/Vancouver",
+      "offset": -8,
+      "rank": 2
+    },
+    {
+      "names": [
+        "bc"
+      ],
+      "iana": "America/Vancouver",
+      "offset": -8,
+      "rank": 2,
+      "boundary": true
+    }
+  ]
 }

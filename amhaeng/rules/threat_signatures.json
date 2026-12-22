@@ -374,7 +374,14 @@
           "미국",
           "뉴욕",
           "시애틀",
-          "오스틴"
+          "오스틴",
+          "portland",
+          "san jose",
+          "boulder",
+          "atlanta",
+          "nashville",
+          "columbus",
+          "raleigh"
         ],
         "compatible_offsets": [
           -8,
@@ -481,6 +488,49 @@
         "compatible_offsets": [
           1,
           2
+        ]
+      },
+      {
+        "id": "germany",
+        "patterns": [
+          "berlin",
+          "germany",
+          "munich",
+          "hamburg",
+          "베를린",
+          "독일"
+        ],
+        "compatible_offsets": [
+          1,
+          2
+        ]
+      },
+      {
+        "id": "canada_east",
+        "patterns": [
+          "toronto",
+          "ontario",
+          "ottawa",
+          "montreal",
+          "토론토"
+        ],
+        "compatible_offsets": [
+          -5,
+          -4
+        ]
+      },
+      {
+        "id": "india",
+        "patterns": [
+          "bengaluru",
+          "bangalore",
+          "chennai",
+          "mumbai",
+          "india",
+          "인도"
+        ],
+        "compatible_offsets": [
+          5.5
         ]
       }
     ]
@@ -876,6 +926,16 @@
           "category": "nk_initial_sound_law",
           "source": "initial-sound-law",
           "description": "로동은 노동의 두음 법칙 미적용 형태이다. 로동자·로동당처럼 한 단어로 붙은 형태는 그 표제어가 따로 있으면 긴 쪽을 택한다."
+        },
+        {
+          "id": "isl-rodong-sigan",
+          "term": "로동시간",
+          "south_equivalent": "노동시간",
+          "weight": 12,
+          "match": "prefixed_boundary",
+          "category": "nk_initial_sound_law",
+          "source": "initial-sound-law",
+          "description": "로동시간은 노동시간의 두음 법칙 미적용 형태이다."
         },
         {
           "id": "isl-rodongja",

@@ -1,0 +1,330 @@
+{
+ "user": {
+  "login": "dohyun-seo",
+  "id": 40000001,
+  "created_at": "2016-04-02T03:10:00Z",
+  "email": null,
+  "location": "Seoul, South Korea"
+ },
+ "repos": [
+  {
+   "full_name": "dohyun-seo/kotlin-retry-kit",
+   "name": "kotlin-retry-kit",
+   "fork": false,
+   "owner": {
+    "login": "dohyun-seo"
+   }
+  },
+  {
+   "full_name": "dohyun-seo/spring-framework",
+   "name": "spring-framework",
+   "fork": true,
+   "owner": {
+    "login": "dohyun-seo"
+   }
+  }
+ ],
+ "commits": [
+  {
+   "sha": "0000000000000000000000000000000000000000",
+   "repo": "dohyun-seo/kotlin-retry-kit",
+   "author": {
+    "login": "dohyun-seo"
+   },
+   "commit": {
+    "author": {
+     "name": "서도현",
+     "email": "dohyun.seo@example.com",
+     "date": "2026-11-03T22:10:00+09:00"
+    },
+    "committer": {
+     "name": "서도현",
+     "email": "dohyun.seo@example.com",
+     "date": "2026-11-03T22:10:00+09:00"
+    },
+    "message": "fix: retry backoff jitter 0"
+   }
+  },
+  {
+   "sha": "0000000000000000000000000000000000000001",
+   "repo": "dohyun-seo/kotlin-retry-kit",
+   "author": {
+    "login": "dohyun-seo"
+   },
+   "commit": {
+    "author": {
+     "name": "서도현",
+     "email": "dohyun.seo@example.com",
+     "date": "2026-11-04T23:11:00+09:00"
+    },
+    "committer": {
+     "name": "서도현",
+     "email": "dohyun.seo@example.com",
+     "date": "2026-11-04T23:11:00+09:00"
+    },
+    "message": "fix: retry backoff jitter 1"
+   }
+  },
+  {
+   "sha": "0000000000000000000000000000000000000002",
+   "repo": "dohyun-seo/kotlin-retry-kit",
+   "author": {
+    "login": "dohyun-seo"
+   },
+   "commit": {
+    "author": {
+     "name": "서도현",
+     "email": "dohyun.seo@example.com",
+     "date": "2026-11-05T22:12:00+09:00"
+    },
+    "committer": {
+     "name": "서도현",
+     "email": "dohyun.seo@example.com",
+     "date": "2026-11-05T22:12:00+09:00"
+    },
+    "message": "fix: retry backoff jitter 2"
+   }
+  },
+  {
+   "sha": "0000000000000000000000000000000000000003",
+   "repo": "dohyun-seo/kotlin-retry-kit",
+   "author": {
+    "login": "dohyun-seo"
+   },
+   "commit": {
+    "author": {
+     "name": "서도현",
+     "email": "dohyun.seo@example.com",
+     "date": "2026-11-06T23:13:00+09:00"
+    },
+    "committer": {
+     "name": "서도현",
+     "email": "dohyun.seo@example.com",
+     "date": "2026-11-06T23:13:00+09:00"
+    },
+    "message": "fix: retry backoff jitter 3"
+   }
+  },
+  {
+   "sha": "0000000000000000000000000000000000000004",
+   "repo": "dohyun-seo/kotlin-retry-kit",
+   "author": {
+    "login": "dohyun-seo"
+   },
+   "commit": {
+    "author": {
+     "name": "서도현",
+     "email": "dohyun.seo@example.com",
+     "date": "2026-11-07T22:14:00+09:00"
+    },
+    "committer": {
+     "name": "서도현",
+     "email": "dohyun.seo@example.com",
+     "date": "2026-11-07T22:14:00+09:00"
+    },
+    "message": "fix: retry backoff jitter 4"
+   }
+  },
+  {
+   "sha": "0000000000000000000000000000000000000005",
+   "repo": "dohyun-seo/kotlin-retry-kit",
+   "author": {
+    "login": "dohyun-seo"
+   },
+   "commit": {
+    "author": {
+     "name": "서도현",
+     "email": "dohyun.seo@example.com",
+     "date": "2026-11-08T23:15:00+09:00"
+    },
+    "committer": {
+     "name": "서도현",
+     "email": "dohyun.seo@example.com",
+     "date": "2026-11-08T23:15:00+09:00"
+    },
+    "message": "fix: retry backoff jitter 5"
+   }
+  },
+  {
+   "sha": "0000000000000000000000000000000000000006",
+   "repo": "dohyun-seo/kotlin-retry-kit",
+   "author": {
+    "login": "dohyun-seo"
+   },
+   "commit": {
+    "author": {
+     "name": "서도현",
+     "email": "dohyun.seo@example.com",
+     "date": "2026-12-03T22:10:00+09:00"
+    },
+    "committer": {
+     "name": "서도현",
+     "email": "dohyun.seo@example.com",
+     "date": "2026-12-03T22:10:00+09:00"
+    },
+    "message": "fix: retry backoff jitter 6"
+   }
+  },
+  {
+   "sha": "0000000000000000000000000000000000000007",
+   "repo": "dohyun-seo/kotlin-retry-kit",
+   "author": {
+    "login": "dohyun-seo"
+   },
+   "commit": {
+    "author": {
+     "name": "서도현",
+     "email": "dohyun.seo@example.com",
+     "date": "2026-12-04T23:11:00+09:00"
+    },
+    "committer": {
+     "name": "서도현",
+     "email": "dohyun.seo@example.com",
+     "date": "2026-12-04T23:11:00+09:00"
+    },
+    "message": "fix: retry backoff jitter 7"
+   }
+  },
+  {
+   "sha": "0000000000000000000000000000000000000008",
+   "repo": "dohyun-seo/kotlin-retry-kit",
+   "author": {
+    "login": "dohyun-seo"
+   },
+   "commit": {
+    "author": {
+     "name": "서도현",
+     "email": "dohyun.seo@example.com",
+     "date": "2026-12-05T22:12:00+09:00"
+    },
+    "committer": {
+     "name": "서도현",
+     "email": "dohyun.seo@example.com",
+     "date": "2026-12-05T22:12:00+09:00"
+    },
+    "message": "fix: retry backoff jitter 8"
+   }
+  },
+  {
+   "sha": "0000000000000000000000000000000000000009",
+   "repo": "dohyun-seo/kotlin-retry-kit",
+   "author": {
+    "login": "dohyun-seo"
+   },
+   "commit": {
+    "author": {
+     "name": "서도현",
+     "email": "dohyun.seo@example.com",
+     "date": "2026-12-06T23:13:00+09:00"
+    },
+    "committer": {
+     "name": "서도현",
+     "email": "dohyun.seo@example.com",
+     "date": "2026-12-06T23:13:00+09:00"
+    },
+    "message": "fix: retry backoff jitter 9"
+   }
+  },
+  {
+   "sha": "000000000000000000000000000000000000000a",
+   "repo": "dohyun-seo/kotlin-retry-kit",
+   "author": {
+    "login": "dohyun-seo"
+   },
+   "commit": {
+    "author": {
+     "name": "서도현",
+     "email": "dohyun.seo@example.com",
+     "date": "2026-12-07T22:14:00+09:00"
+    },
+    "committer": {
+     "name": "서도현",
+     "email": "dohyun.seo@example.com",
+     "date": "2026-12-07T22:14:00+09:00"
+    },
+    "message": "fix: retry backoff jitter 10"
+   }
+  },
+  {
+   "sha": "000000000000000000000000000000000000000b",
+   "repo": "dohyun-seo/kotlin-retry-kit",
+   "author": {
+    "login": "dohyun-seo"
+   },
+   "commit": {
+    "author": {
+     "name": "서도현",
+     "email": "dohyun.seo@example.com",
+     "date": "2026-12-08T23:15:00+09:00"
+    },
+    "committer": {
+     "name": "서도현",
+     "email": "dohyun.seo@example.com",
+     "date": "2026-12-08T23:15:00+09:00"
+    },
+    "message": "fix: retry backoff jitter 11"
+   }
+  },
+  {
+   "sha": "000000000000000000000000000000000000000c",
+   "repo": "dohyun-seo/kotlin-retry-kit",
+   "author": {
+    "login": "dohyun-seo"
+   },
+   "commit": {
+    "author": {
+     "name": "Minseo Ryu",
+     "email": "minseo.ryu@example.com",
+     "date": "2026-11-10T14:00:00+09:00"
+    },
+    "committer": {
+     "name": "서도현",
+     "email": "dohyun.seo@example.com",
+     "date": "2026-11-10T14:00:00+09:00"
+    },
+    "message": "feat: pair session with Minseo 0\n\nCo-authored-by: 서도현 <dohyun.seo@example.com>"
+   }
+  },
+  {
+   "sha": "000000000000000000000000000000000000000d",
+   "repo": "dohyun-seo/kotlin-retry-kit",
+   "author": {
+    "login": "dohyun-seo"
+   },
+   "commit": {
+    "author": {
+     "name": "Minseo Ryu",
+     "email": "minseo.ryu@example.com",
+     "date": "2026-11-11T14:00:00+09:00"
+    },
+    "committer": {
+     "name": "서도현",
+     "email": "dohyun.seo@example.com",
+     "date": "2026-11-11T14:00:00+09:00"
+    },
+    "message": "feat: pair session with Minseo 1\n\nCo-authored-by: 서도현 <dohyun.seo@example.com>"
+   }
+  },
+  {
+   "sha": "000000000000000000000000000000000000000e",
+   "repo": "dohyun-seo/kotlin-retry-kit",
+   "author": {
+    "login": "dohyun-seo"
+   },
+   "commit": {
+    "author": {
+     "name": "Minseo Ryu",
+     "email": "minseo.ryu@example.com",
+     "date": "2026-11-12T14:00:00+09:00"
+    },
+    "committer": {
+     "name": "서도현",
+     "email": "dohyun.seo@example.com",
+     "date": "2026-11-12T14:00:00+09:00"
+    },
+    "message": "feat: pair session with Minseo 2\n\nCo-authored-by: 서도현 <dohyun.seo@example.com>"
+   }
+  }
+ ],
+ "events": []
+}

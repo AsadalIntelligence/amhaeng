@@ -14,13 +14,33 @@ _NAME = re.compile(r"(?im)^(?:full\s*name|name|성명|이름)\s*[:：]\s*(.+)$")
 _WORK = re.compile(r"\bI (?:work|worked) at ([A-Z][A-Za-z0-9&.' -]{2,40})")
 
 
-def correlate(resume_text: str, linkedin_text: str, chat_text: str) -> list[dict[str, Any]]:
-    """Return indicators that appear only when two supplied records disagree."""
+def correlate(
+    resume_text: str,
+    linkedin_text: str,
+    chat_text: str,
+    *,
+    subject: str = "",
+) -> list[dict[str, Any]]:
+    """Return indicators that appear only when two supplied records disagree.
+
+    Chat comparison uses the subject's own lines. A recruiter header is not the subject.
+    """
+    from amhaeng.detectors.attribution import attribute_messages, parse_transcript
+
     found: list[dict[str, Any]] = []
-    emails = [item.casefold() for item in _collect(_EMAIL, resume_text, linkedin_text, chat_text)]
+    chat = chat_text
+    if subject.strip() and chat_text.strip():
+        rows = parse_transcript(chat_text)
+        attributed = attribute_messages(rows, subject=subject, raw_text=chat_text)
+        if attributed.status in {"matched", "single_speaker"}:
+            chat = attributed.subject_text
+        elif attributed.block_scoring:
+            chat = ""
+    emails = [item.casefold() for item in _collect(_EMAIL, resume_text, linkedin_text, chat)]
     if len(set(emails)) >= 2:
-        found.append(_item("identity_inconsistency", "email differs across supplied records", 16))
-    phones = [_digits(item) for item in _collect(_PHONE, resume_text, linkedin_text, chat_text)]
+        shown = " vs ".join(_mask_email(item) for item in list(dict.fromkeys(emails))[:2])
+        found.append(_item("identity_inconsistency", f"email differs across supplied records ({shown})", 16))
+    phones = [_digits(item) for item in _collect(_PHONE, resume_text, linkedin_text, chat)]
     phones = [item for item in phones if len(item) >= 8]
     if len(set(phones)) >= 2:
         found.append(_item("identity_inconsistency", "phone differs across supplied records", 14))
@@ -40,6 +60,13 @@ def correlate(resume_text: str, linkedin_text: str, chat_text: str) -> list[dict
         )
     found.extend(repeated_across([resume_text, linkedin_text, chat_text]))
     return found
+
+
+def _mask_email(value: str) -> str:
+    local, _, domain = value.partition("@")
+    if not domain:
+        return value[:1] + "***"
+    return f"{local[:1]}***@{domain}"
 
 
 def _collect(pattern: re.Pattern[str], *texts: str) -> list[str]:

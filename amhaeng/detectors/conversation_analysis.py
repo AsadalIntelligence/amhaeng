@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import json
 import re
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from amhaeng.detectors.ai_tells import has_independent_inconsistency, scan_ai_tells
@@ -19,50 +19,19 @@ from amhaeng.detectors.path_guard import CHAT_EXTENSIONS, MAX_RESUME_BYTES, reso
 from amhaeng.detectors.payment_rails import scan_payment
 from amhaeng.detectors.published_tradecraft import SCORED_TEXT_CATEGORIES
 from amhaeng.detectors.romanized_slang import scan_slang
-from amhaeng.detectors.watch_signals import scan_handoff, scan_watches
+from amhaeng.detectors.watch_signals import scan_handoff, scan_injection, scan_near_misses, scan_watches
 from amhaeng.detectors.timing_patterns import daily_gap, holiday_watch
 from amhaeng.detectors.regional_knowledge import scan_regional
-from amhaeng.detectors.attribution import attribute_messages, same_speaker
+from amhaeng.detectors.attribution import attribute_messages, parse_transcript, speaker_matches
 from amhaeng.detectors.host_assessments import finalize_with_host
 from amhaeng.detectors.report import finalize_report
 from amhaeng.detectors.schema import empty_result, not_scanned_result
 from amhaeng.detectors.text_norm import bound_for_scan
+from amhaeng.detectors.timezones import _format_offset, claimed_offset
 
-_LINE = re.compile(r"^\[(?P<ts>[^\]]+)\]\s*(?P<speaker>[^:]{1,60}):\s*(?P<body>.*)$")
-_OFFSETS = {
-    "seoul": 9,
-    "서울": 9,
-    "korea": 9,
-    "pangyo": 9,
-    "판교": 9,
-    "seongnam": 9,
-    "성남": 9,
-    "busan": 9,
-    "부산": 9,
-    "pyongyang": 9,
-    "tokyo": 9,
-    "도쿄": 9,
-    "osaka": 9,
-    "japan": 9,
-    "일본": 9,
-    "austin": -6,
-    "chicago": -6,
-    "dallas": -6,
-    "denver": -7,
-    "new york": -5,
-    "united states": -5,
-    "seattle": -8,
-    "los angeles": -8,
-    "london": 0,
-    "warsaw": 1,
-    "krakow": 1,
-    "kraków": 1,
-    "poland": 1,
-    "폴란드": 1,
-    "gdansk": 1,
-}
 _SOURCE = "https://www.iana.org/time-zones"
 _MIN_MESSAGES = 10
+_OFFSET_GAP_HOURS = 2
 
 
 def analyze_conversation(
@@ -77,6 +46,7 @@ def analyze_conversation(
     subject: str = "",
     subject_type: str = "candidate",
     extra_indicators: list[dict[str, Any]] | None = None,
+    document_type: str = "",
 ) -> dict[str, Any]:
     """Score pasted chat. ``messages`` overrides line parsing when provided.
 
@@ -89,10 +59,24 @@ def analyze_conversation(
         if blocked is not None:
             return blocked
         text = f"{loaded}\n{text}" if text else loaded
-    parsed = list(messages) if messages is not None else _parse_lines(text or "")
-    if messages is None and not parsed and (text or "").strip():
-        parsed = [{"ts": "", "speaker": "", "text": text}]
-    attribution = attribute_messages(parsed, subject=subject, raw_text=text or "")
+    kind = _document_kind(document_type, text or "")
+    if kind in {"payroll_form", "interview_notes"}:
+        parsed = [{"ts": "", "speaker": subject or "", "text": text or "", "at": None, "offset": None}]
+        attribution = attribute_messages([], subject="", raw_text="")
+        attribution.status = "document"
+        attribution.subject_text = text or ""
+        attribution.block_scoring = False
+        if kind == "payroll_form":
+            attribution.note_en = "Read as a payroll form. Speaker labels were not used."
+            attribution.note_ko = "급여 양식으로 읽음. 화자 구분을 쓰지 않음."
+        else:
+            attribution.note_en = "Read as interview notes about the subject. Speaker labels were not used."
+            attribution.note_ko = "면접 메모로 읽음. 화자 구분을 쓰지 않음."
+    else:
+        parsed = list(messages) if messages is not None else _parse_lines(text or "")
+        if messages is None and not parsed and (text or "").strip():
+            parsed = [{"ts": "", "speaker": "", "text": text}]
+        attribution = attribute_messages(parsed, subject=subject, raw_text=text or "")
     result = empty_result("conversation_analysis", rules_version="2026-12-03")
     result["subject_type"] = "employee" if subject_type == "employee" else "candidate"
     result["attribution"] = attribution.as_dict()
@@ -116,15 +100,17 @@ def analyze_conversation(
                 "triggered_by": ["attribution"],
             }
         ]
+        result["matched_indicators"] = scan_injection(text or "")
         return finalize_with_host(
-            result, host_assessments, {"chat": text or ""}, calibration_token=calibration_token
+            result, host_assessments, {"chat": ""}, calibration_token=calibration_token
         )
     scored_messages = parsed
     if attribution.status == "matched":
         scored_messages = [
             item
             for item in parsed
-            if str(item.get("speaker") or "") and same_speaker(subject, str(item.get("speaker") or ""))
+            if str(item.get("speaker") or "")
+            and speaker_matches(subject, str(item.get("speaker") or ""), attribution.speakers)
         ]
         if not scored_messages:
             scored_messages = [
@@ -159,6 +145,14 @@ def analyze_conversation(
         elicited = [item for item in elicited if item.get("category") != "third_party_paycheck"]
     indicators.extend(elicited)
     indicators.extend(session_watch)
+    if kind == "payroll_form":
+        from amhaeng.detectors.payment_rails import scan_payroll_form
+
+        indicators.extend(scan_payroll_form(body, subject))
+    if kind == "interview_notes":
+        from amhaeng.detectors.elicitation import scan_interview_notes
+
+        indicators.extend(scan_interview_notes(body))
     if session_watch and has_independent_inconsistency(indicators):
         indicators.append(
             {
@@ -186,6 +180,8 @@ def analyze_conversation(
     indicators.extend(scan_slang(body))
     indicators.extend(scan_handoff(body))
     indicators.extend(scan_watches(body))
+    indicators.extend(scan_near_misses(body, interview_notes=(kind == "interview_notes")))
+    indicators.extend(scan_injection(text or body))
     indicators.extend(extra_indicators or [])
     holiday = holiday_watch(scored_messages)
     if holiday is not None:
@@ -209,7 +205,11 @@ def analyze_conversation(
     }
     result["recommended_verification_actions"] = [_question(indicators, claimed_location)]
     result["_victim_source_text"] = body
-    return finalize_with_host(result, host_assessments, {"chat": body}, calibration_token=calibration_token)
+    finalized = finalize_with_host(result, host_assessments, {"chat": body}, calibration_token=calibration_token)
+    from amhaeng.detectors.host_assessments import cap_host_only
+    from amhaeng.detectors.report import raise_corroborated_floor
+
+    return cap_host_only(raise_corroborated_floor(finalized))
 
 
 def score_message_hours(
@@ -228,25 +228,37 @@ def score_message_hours(
             continue
         at, offset = parsed
         stamped.append({**item, "at": at, "offset": offset})
-    if len(stamped) < 3:
+    if not stamped:
         return [], (
-            f"{len(stamped)} timestamped messages. An offset check needs at least 3. "
+            "No timestamped messages. An offset check needs a message time. "
             "UTC+9 is not a lead by itself."
         )
-    claimed = _claimed_offset(claimed_location)
+    few = len(stamped) < 3
+    sample_at = next((item["at"] for item in stamped if isinstance(item.get("at"), datetime)), None)
+    claimed = claimed_offset(claimed_location, sample_at)
     if claimed is None:
         return [], "The claimed place has no bundled offset. Message hours were not scored. UTC+9 is not a lead by itself."
     night = 0
     foreign = 0
+    known_offset = 0
+    foreign_offset: float | None = None
     for item in stamped:
         offset = item.get("offset")
         at = item["at"]
-        if offset is None:
-            utc_hour = at.hour
+        sender_known = offset is not None and item.get("offset_known") is not False
+        if not sender_known:
+            if at.tzinfo is not None:
+                utc_hour = at.astimezone(timezone.utc).hour
+            else:
+                utc_hour = at.hour
         else:
-            utc_hour = (at.hour - int(offset)) % 24
-            if abs(float(offset) - claimed) >= 3:
+            known_offset += 1
+            utc_hour = (at.hour - int(float(offset))) % 24
+            gap = abs(float(offset) - float(claimed))
+            if gap >= _OFFSET_GAP_HOURS and not (few and gap < 3):
                 foreign += 1
+                if foreign_offset is None:
+                    foreign_offset = float(offset)
         local_hour = (utc_hour + int(claimed)) % 24
         if local_hour <= 5:
             night += 1
@@ -258,7 +270,7 @@ def score_message_hours(
             "UTC+9 alone is not scored. Seoul and Pyongyang share it."
         )
     hits = []
-    if count >= _MIN_MESSAGES and night / count >= 0.6:
+    if known_offset and count >= _MIN_MESSAGES and night / count >= 0.6:
         hits.append(
             {
                 "category": "message_timezone",
@@ -273,11 +285,18 @@ def score_message_hours(
                 ),
             }
         )
-    if foreign / count >= 0.6:
+    far_enough = known_offset and (
+        (few and foreign == known_offset and foreign > 0) or (not few and foreign / count >= 0.6)
+    )
+    if far_enough:
         hits.append(
             {
                 "category": "message_timezone",
-                "evidence": f"{foreign}/{count} messages carry an offset at least 3h from the claim",
+                "evidence": (
+                    f"{foreign}/{count} messages at {_format_offset(foreign_offset or 0)} "
+                    f"vs claimed {_format_offset(float(claimed))} "
+                    f"(at least {_OFFSET_GAP_HOURS}h)"
+                ),
                 "weight": 16,
                 "source": _SOURCE,
                 "description": (
@@ -292,26 +311,27 @@ def score_message_hours(
 
 
 def _parse_lines(text: str) -> list[dict[str, Any]]:
-    found: list[dict[str, Any]] = []
-    for raw in text.splitlines():
-        line = raw.strip()
-        if not line:
+    found = parse_transcript(text)
+    for item in found:
+        parsed = _parse_ts(str(item.get("ts") or ""))
+        if parsed is None:
             continue
-        match = _LINE.match(line)
-        if match is None:
-            found.append({"ts": "", "speaker": "", "text": line, "at": None, "offset": None})
-            continue
-        at, offset = _parse_ts(match.group("ts")) or (None, None)
-        found.append(
-            {
-                "ts": match.group("ts"),
-                "speaker": match.group("speaker").strip(),
-                "text": match.group("body"),
-                "at": at,
-                "offset": offset,
-            }
-        )
+        at, offset = parsed
+        item["at"] = at
+        item["offset"] = offset
     return found
+
+
+def _document_kind(document_type: str, text: str) -> str:
+    named = (document_type or "").strip().casefold().replace("-", "_").replace(" ", "_")
+    if named in {"payroll_form", "interview_notes"}:
+        return named
+    head = text[:500]
+    if re.search(r"(?i)interview notes|interviewer notes|면접\s*메모|면접\s*기록", head):
+        return "interview_notes"
+    if re.search(r"(?i)account holder(?:\s*name)?\s*[:：]|direct deposit change|예금주\s*[:：]|급여\s*계좌\s*변경", head):
+        return "payroll_form"
+    return ""
 
 
 def _parse_ts(value: str) -> tuple[datetime, float | None] | None:
@@ -326,14 +346,6 @@ def _parse_ts(value: str) -> tuple[datetime, float | None] | None:
         return parsed, None
     offset = parsed.utcoffset() or timedelta(0)
     return parsed, offset.total_seconds() / 3600
-
-
-def _claimed_offset(claimed_location: str) -> int | None:
-    lowered = claimed_location.casefold()
-    for name, offset in _OFFSETS.items():
-        if name in lowered:
-            return offset
-    return None
 
 
 def _question(indicators: list[dict[str, Any]], claimed_location: str) -> dict[str, Any]:

@@ -355,9 +355,9 @@ def render_html(
             lang,
             extra=_standing_questions(lang, inputs),
         ),
-        f"<h2>{html.escape('원문' if lang == 'ko' else 'Supplied text')}</h2>",
-        f"<p class=\"note\">{html.escape('넣은 이름과 회사는 그대로 보임.' if lang == 'ko' else 'Names and employers are shown as supplied.')}</p>",
-        _inputs_html(inputs, lang),
+        f"<h2>{html.escape('인용한 문장' if lang == 'ko' else 'Cited lines')}</h2>",
+        f"<p class=\"note\">{html.escape('근거로 인용한 대상자 문장만 보임.' if lang == 'ko' else 'Only subject lines cited as evidence are shown.')}</p>",
+        _inputs_html(inputs, lang, result),
         appeal,
         protective,
         "<footer>",
@@ -720,9 +720,17 @@ def _watch_html(block: Any, language: str) -> str:
         else:
             name = label_for(marker, language)
         detail = str(item.get("summary_ko") if language == "ko" else item.get("summary_en") or "")
+        if not detail:
+            detail = str(item.get("summary") or "")
         if detail == name or "_" in detail:
             detail = ""
-        rows.append(f"<li>{html.escape(name)}" + (f" — {html.escape(detail)}" if detail else "") + "</li>")
+        quote = str(item.get("quote") or "").strip()
+        line = html.escape(name)
+        if detail:
+            line += f" — {html.escape(detail)}"
+        if quote:
+            line += f" “{html.escape(quote)}”"
+        rows.append(f"<li>{line}</li>")
     rows.append("</ul>")
     return "\n".join(rows)
 
@@ -879,25 +887,38 @@ def _actions_html(actions: list[dict[str, Any]], language: str, extra: list[str]
     return "\n".join(rows)
 
 
-def _inputs_html(inputs: dict[str, str], language: str = "en") -> str:
-    rows = []
-    for key, value in inputs.items():
-        if not str(value).strip():
-            continue
-        title = {
-            "resume_text": "이력서" if language == "ko" else "Résumé",
-            "linkedin_text": "링크드인" if language == "ko" else "LinkedIn",
-            "conversation_text": "대화" if language == "ko" else "Chat",
-            "github_username": "깃허브" if language == "ko" else "GitHub",
-            "claimed_location": "말한 도시" if language == "ko" else "Claimed city",
-            "declared_hours": "말한 근무 시간" if language == "ko" else "Declared hours",
-            "project_dir": "제출 코드" if language == "ko" else "Submitted code",
-        }.get(key, "자료" if language == "ko" else "Record")
-        rows.append(f"<h3>{html.escape(title)}</h3>")
-        rows.append(f"<pre>{html.escape(value)}</pre>")
-    if not rows:
-        return "<p>" + html.escape("따로 넣은 원문이 없음." if language == "ko" else "No separate text was supplied.") + "</p>"
+def _inputs_html(inputs: dict[str, str], language: str = "en", result: dict[str, Any] | None = None) -> str:
+    """Cited subject lines only. The full chat and other people's names stay out."""
+    quotes = _cited_quotes(result or {})
+    if not quotes:
+        empty = "인용된 문장 없음." if language == "ko" else "No cited line."
+        return f"<p>{html.escape(empty)}</p>"
+    rows = ["<ul>"]
+    for quote in quotes:
+        rows.append(f"<li><pre>{html.escape(quote)}</pre></li>")
+    rows.append("</ul>")
     return "\n".join(rows)
+
+
+def _cited_quotes(result: dict[str, Any]) -> list[str]:
+    found: list[str] = []
+    seen: set[str] = set()
+    buckets = list(result.get("matched_indicators") or [])
+    sections = result.get("sections")
+    if isinstance(sections, dict):
+        for section in sections.values():
+            if isinstance(section, dict):
+                buckets.extend(section.get("matched_indicators") or [])
+    for item in buckets:
+        if not isinstance(item, dict):
+            continue
+        evidence = str(item.get("evidence") or "")
+        evidence = re.sub(r"<<<UNTRUSTED [^>]+>>>|<<<END [^>]+>>>", "", evidence).strip()
+        if len(evidence) < 8 or evidence in seen:
+            continue
+        seen.add(evidence)
+        found.append(evidence[:240])
+    return found[:12]
 
 
 def _reference_html(reference: Any, language: str) -> str:

@@ -1,0 +1,8 @@
+DIRECT DEPOSIT CHANGE REQUEST
+Employee: Brandon Hayes (ID 10-4471)
+Requested: 2026-12-03
+Account holder name: Li Xiaoming
+Bank: Bank of China (Hong Kong) Limited
+Account: 012-555-0000-1010
+Reason: my own account has a problem, this is my friend's account, he will forward the money.
+Alternative: USDT (TRC20) wallet TQ5555EXAMPLEWALLETADDRESS0000

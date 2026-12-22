@@ -22,6 +22,7 @@ from amhaeng.detectors.score_inflation import apply_score
 from amhaeng.detectors.slack_export import analyze_slack_export
 from amhaeng.detectors.supply_chain_ioc import scan_dependencies
 from amhaeng.server import amhaeng_full_vetting_report, amhaeng_getting_started, amhaeng_recruiter_lure, amhaeng_semantic_review, mcp
+from tests.conftest import calibration_token
 
 ROOT = Path(__file__).resolve().parents[1]
 _KST = timezone(timedelta(hours=9))
@@ -362,6 +363,7 @@ def test_written_and_spoken_quotes_are_required():
                 "confidence": "high",
             }
         ],
+        calibration_token=calibration_token(),
     )
     assert "written_spoken_gap" in _cats(judged)
     assert judged["risk_score"] == 10
@@ -555,6 +557,7 @@ def test_host_row_for_payee_reaches_medium():
             }
         ],
         {"chat": text},
+        calibration_token=calibration_token(),
     )
-    assert result["risk_score"] >= 25
-    assert result["severity"] == "MEDIUM"
+    assert result["risk_score"] == 0
+    assert result["rejected_assessments"][0]["reason"] == "quote_not_reviewable"

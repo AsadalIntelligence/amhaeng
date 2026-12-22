@@ -198,4 +198,5 @@ def test_red_star_name_is_reference_context_at_weight_zero():
     assert observed[0]["weight"] == 0
     assert "libertyinnorthkorea.org" in observed[0]["source"]
     assert result["reference_context"]["domestic_network_weight"] == 0
-    assert "가중치 0" in result["reference_context"]["summary_ko"]
+    assert "점수를 주지 않음" in result["reference_context"]["summary_ko"]
+    assert "가중치" not in result["reference_context"]["summary_ko"]

@@ -1,8 +1,8 @@
 """A short capability check for the connected AI. The server does not call a model.
 
 The answer key stays in this process. A passing token is an HMAC kept in memory
-for this process only. A failed try demotes later host rows. No try at all
-leaves today's scoring in place and marks the review unverified.
+for this process only. Host rows score only with a valid token. Without it,
+those rows are shown and add no points.
 """
 
 from __future__ import annotations
@@ -224,7 +224,7 @@ def plan_for_call(token: str, assessments_present: bool) -> dict[str, Any]:
     if not _attempted:
         if assessments_present:
             calibration = "not_attempted" if kind == "missing" else "invalid_token"
-            return _plan("host_review_unverified", calibration, demote=False, cap=False, assessments_present=True)
+            return _plan("host_review_unverified", calibration, demote=True, cap=False, assessments_present=True)
         calibration = "not_attempted" if kind == "missing" else "invalid_token"
         return _plan("rule_only_low_confidence", calibration, demote=False, cap=True, assessments_present=False)
     if valid and not assessments_present:
@@ -295,8 +295,8 @@ def _plan(status: str, calibration: str, *, demote: bool, cap: bool, assessments
             "연결된 AI가 이 사례를 검토함. 보정 확인 통과함.",
         ),
         "host_review_unverified": (
-            "A connected AI sent notes. This session is not calibrated. The notes stay in the score and are unverified.",
-            "연결된 AI 메모 있음. 이번 세션은 보정 안 됨. 메모는 점수에 남음. 확인 안 됨.",
+            "Host notes were sent. This session is not calibrated. The notes are shown and add no points.",
+            "호스트 메모 있음. 이번 세션은 보정 안 됨. 메모는 표시만 하고 점수 없음.",
         ),
     }
     if status == "rule_only_low_confidence":

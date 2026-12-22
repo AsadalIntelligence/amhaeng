@@ -1,0 +1,4 @@
+[2026-11-20T10:00:00+08:00] Kevin Zhang: Hi, about payment, please pay to our company account in Hong Kong, Golden Bridge Technology Ltd.
+[2026-11-20T10:02:00+08:00] Kevin Zhang: My manager there will handle the invoice and transfer to me.
+[2026-11-20T10:05:00-08:00] Ryan Hall: We normally pay individuals directly.
+[2026-11-20T10:08:00+08:00] Kevin Zhang: Company account is required, it is more convenient for tax.

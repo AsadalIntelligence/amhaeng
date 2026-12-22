@@ -84,14 +84,26 @@ CONTEXT_CATEGORIES = _LINGUISTIC_CONTEXT_CATEGORIES | frozenset(
         "lan_messenger_watch",
         "antidetect_tool_watch",
         "slack_name_watch",
+        "host_review_needed",
+        "injection_attempt_watch",
     }
 )
 _CONTEXT_CATEGORIES = CONTEXT_CATEGORIES
 
+_ORIGIN_WORD = re.compile(
+    r"nationality|ethnicity|joseonjok|munhwaeo|\bdefector\b|"
+    r"국적|민족|조선족|문화어|탈북|이란인",
+    re.IGNORECASE,
+)
+_PLACE_WORD = re.compile(
+    r"north korean|\bdprk\b|iranian|\bpersian\b|pyongyang|shenyang|"
+    r"북한|페르시아|평양|선양",
+    re.IGNORECASE,
+)
 _BANNED = re.compile(
     r"nationality|ethnicity|joseonjok|munhwaeo|north korean|\bdprk\b|"
     r"iranian|\bpersian\b|defector|pyongyang|shenyang|"
-    r"국적|민족|조선족|문화어|북한|탈북|페르시아|이란인",
+    r"국적|민족|조선족|문화어|북한|탈북|페르시아|이란인|평양|선양",
     re.IGNORECASE,
 )
 
@@ -197,6 +209,23 @@ _SOURCE_BY_CATEGORY = {
 }
 
 
+def raise_corroborated_floor(result: dict[str, Any]) -> dict[str, Any]:
+    """Two clear signals together are at least MEDIUM. One signal stays as scored."""
+    if result.get("status") not in {None, "ok", "partial"}:
+        return result
+    weights = sorted(
+        (int(item.get("weight") or 0) for item in result.get("matched_indicators") or []),
+        reverse=True,
+    )
+    strong = [weight for weight in weights if weight >= 10]
+    score = int(result.get("risk_score") or 0)
+    if len(strong) >= 2 and strong[0] + strong[1] >= 20 and score < 25:
+        result["risk_score"] = 25
+        if result.get("severity") in {None, "LOW"}:
+            result["severity"] = "MEDIUM"
+    return result
+
+
 def linguistic_context_enabled() -> bool:
     """Language context is shown by default and never scored.
 
@@ -288,6 +317,8 @@ def _partition(result: dict[str, Any], *, hide_context: bool) -> None:
                 "nk_typography",
                 "nk_address_form",
                 "nk_artifact_trace",
+                "host_review_needed",
+                "injection_attempt_watch",
             }:
                 item["description"] = (
                     "Script or locale mixing observed. This observation is not scored "
@@ -759,6 +790,9 @@ def _watch_items(context: list[dict[str, Any]]) -> dict[str, Any]:
         else:
             others.append(item)
     items: list[dict[str, Any]] = []
+    reviews = [item for item in others if str(item.get("category") or "") == "host_review_needed"]
+    rest = [item for item in others if str(item.get("category") or "") != "host_review_needed"]
+    others = reviews + rest
     if angles:
         items.append(
             {
@@ -781,18 +815,39 @@ def _watch_items(context: list[dict[str, Any]]) -> dict[str, Any]:
     for item in others[:5]:
         category = str(item.get("category") or "")
         benign_en, benign_ko = _WATCH_BENIGN.get(category, (["copied text", "a researcher"], ["인용", "연구 인용"]))
-        items.append(
-            {
-                "attention": "note",
-                "marker": category,
-                "count": 1,
-                "scored": False,
-                "summary_en": str(item.get("evidence") or "")[:80],
-                "summary_ko": str(item.get("evidence") or "")[:80],
-                "benign_explanations_en": list(benign_en),
-                "benign_explanations_ko": list(benign_ko),
-            }
-        )
+        if category == "host_review_needed":
+            items.append(
+                {
+                    "attention": "note",
+                    "marker": category,
+                    "suggested_indicator": str(item.get("suggested_indicator") or ""),
+                    "count": 1,
+                    "scored": False,
+                    "quote": str(item.get("evidence") or "")[:180],
+                    "summary_en": str(item.get("question_en") or item.get("evidence") or "")[:200],
+                    "summary_ko": str(item.get("question_ko") or "")[:200],
+                    "benign_explanations_en": ["a preference that is not a pay request", "a scheduled colleague"],
+                    "benign_explanations_ko": ["급여 요청이 아닌 선호", "예정된 동료"],
+                }
+            )
+            continue
+        watch_row = {
+            "attention": "note",
+            "marker": category,
+            "count": 1,
+            "scored": False,
+            "summary_en": str(item.get("description") or item.get("evidence") or "")[:200]
+            if category == "injection_attempt_watch"
+            else str(item.get("evidence") or "")[:80],
+            "summary_ko": str(item.get("question_ko") or item.get("evidence") or "")[:200]
+            if category == "injection_attempt_watch"
+            else str(item.get("evidence") or "")[:80],
+            "benign_explanations_en": list(benign_en),
+            "benign_explanations_ko": list(benign_ko),
+        }
+        if category == "injection_attempt_watch":
+            watch_row["quote"] = str(item.get("evidence") or "")[:180]
+        items.append(watch_row)
     block["items"] = items
     if items:
         block["summary_en"] = f"{len(items)} item(s) of note. Not a score."
@@ -873,13 +928,16 @@ _SKIP_SCRUB_KEYS = {
 _ID_VALUE = re.compile(r"^[A-Za-z0-9_.:/-]+$")
 
 
-def _scrub_text(text: str) -> str:
+def _scrub_text(text: str, *, keep_places: bool = False) -> str:
     if "://" in text or text.startswith("www."):
         return text
     if " " not in text and _ID_VALUE.match(text):
         return text
     replacement = "보호 속성" if re.search(r"[가-힣]", text) else "a protected attribute"
-    return _BANNED.sub(replacement, text)
+    cleaned = _ORIGIN_WORD.sub(replacement, text)
+    if keep_places:
+        return cleaned
+    return _PLACE_WORD.sub(replacement, cleaned)
 
 
 def _scrub(value: Any) -> None:
@@ -891,7 +949,7 @@ def _scrub(value: Any) -> None:
                 continue
             if isinstance(item, str):
                 if item not in _fixed_notes():
-                    value[key] = _scrub_text(item)
+                    value[key] = _scrub_text(item, keep_places=key in {"evidence", "untrusted_excerpt"})
             else:
                 _scrub(item)
     elif isinstance(value, list):

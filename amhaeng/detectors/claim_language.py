@@ -11,7 +11,6 @@ from collections import Counter
 from typing import Any
 
 from amhaeng.detectors.korean_markers import examples_are_quoted
-from amhaeng.detectors.places import explicit_regions
 
 MIN_DISTINCT = 2
 MIN_OCCURRENCES = 3
@@ -36,22 +35,173 @@ _CHINESE_CATEGORIES = frozenset(
 _PERSIAN_CATEGORIES = frozenset({"persian_codepoints", "zwnj_frequency"})
 _CYRILLIC_CATEGORIES = frozenset({"russian_keyboard_layout"})
 
+# Seventeen metropolitan cities and provinces, plus major cities. A residence is not in this list.
+_SK_PLACE_KO = (
+    "서울특별시",
+    "부산광역시",
+    "대구광역시",
+    "인천광역시",
+    "광주광역시",
+    "대전광역시",
+    "울산광역시",
+    "세종특별자치시",
+    "경기도",
+    "강원특별자치도",
+    "강원도",
+    "충청북도",
+    "충청남도",
+    "전북특별자치도",
+    "전라북도",
+    "전라남도",
+    "경상북도",
+    "경상남도",
+    "제주특별자치도",
+    "대한민국",
+    "한국",
+    "서울",
+    "부산",
+    "대구",
+    "인천",
+    "광주",
+    "대전",
+    "울산",
+    "세종",
+    "경기",
+    "강원",
+    "충북",
+    "충남",
+    "전북",
+    "전남",
+    "경북",
+    "경남",
+    "제주",
+    "수원",
+    "성남",
+    "고양",
+    "용인",
+    "부천",
+    "안산",
+    "안양",
+    "청주",
+    "천안",
+    "전주",
+    "창원",
+    "포항",
+    "진주",
+    "원주",
+    "춘천",
+    "강릉",
+    "목포",
+    "군산",
+    "익산",
+    "여수",
+    "순천",
+    "구미",
+    "경주",
+    "안동",
+    "김해",
+    "거제",
+    "서귀포",
+    "판교",
+    "분당",
+    "일산",
+    "송도",
+    "해운대",
+)
+_SK_PLACE_EN = (
+    "south korea",
+    "republic of korea",
+    "seoul",
+    "busan",
+    "pusan",
+    "daegu",
+    "taegu",
+    "incheon",
+    "inchon",
+    "gwangju",
+    "kwangju",
+    "daejeon",
+    "taejon",
+    "ulsan",
+    "sejong",
+    "gyeonggi",
+    "kyonggi",
+    "gangwon",
+    "kangwon",
+    "chungcheongbuk",
+    "chungcheongnam",
+    "chungbuk",
+    "chungnam",
+    "jeollabuk",
+    "jeollanam",
+    "jeonbuk",
+    "jeonnam",
+    "gyeongsangbuk",
+    "gyeongsangnam",
+    "gyeongbuk",
+    "gyeongnam",
+    "jeju",
+    "cheju",
+    "suwon",
+    "seongnam",
+    "goyang",
+    "yongin",
+    "bucheon",
+    "ansan",
+    "anyang",
+    "cheongju",
+    "cheonan",
+    "jeonju",
+    "chonju",
+    "changwon",
+    "pohang",
+    "jinju",
+    "wonju",
+    "chuncheon",
+    "gangneung",
+    "mokpo",
+    "gunsan",
+    "iksan",
+    "yeosu",
+    "suncheon",
+    "gumi",
+    "gyeongju",
+    "andong",
+    "gimhae",
+    "geoje",
+    "seogwipo",
+    "pangyo",
+    "bundang",
+    "ilsan",
+    "songdo",
+)
 _SK_NATIVE = re.compile(
-    r"(서울\s*에서\s*태어|서울\s*출신|서울\s*토박이|서울\s*에서\s*대학|서울\s*에서\s*초|"
-    r"모국어\s*는\s*한국어|대한민국\s*에서\s*나|"
-    r"born in seoul|educated in seoul|raised in seoul|native korean|south korean education)",
+    r"(모국어\s*는\s*한국어|대한민국\s*에서\s*나|native korean|south korean education)",
     re.IGNORECASE,
+)
+_EN_ORIGIN = re.compile(
+    r"(?i)\b(?:born(?:\s+and\s+raised)?|raised|native(?:\s+of)?|originally\s+from)\s+(?:in\s+)?"
+    r"([A-Za-z][A-Za-z' .-]{1,40}?)(?=\s*(?:,|\.|$|\band\b|\bwhere\b))"
+)
+_KO_ORIGIN = re.compile(
+    r"([가-힣]{2,12}(?:특별시|광역시|특별자치시|특별자치도|도)?)\s*에서\s*(?:태어|나고\s*자|자랐|자라)"
+    r"|([가-힣]{2,8})\s*(?:출생|출신|토박이)"
 )
 _US_NATIVE = re.compile(
     r"(native english|native speaker of english|born in the united states|born in the u\.?s\.?a?\.?|"
-    r"영어\s*가\s*모국어|미국\s*태생|us native)",
+    r"영어\s*가\s*모국어|미국\s*태생|us native|english is my only language|i only speak english)",
     re.IGNORECASE,
 )
-_LOC_SK = re.compile(r"(location\s*:\s*seoul|거주지\s*[:：]\s*서울|based in seoul|i live in seoul)", re.IGNORECASE)
-_LOC_US = re.compile(
-    r"(location\s*:\s*(united states|u\.s\.a?\.?|usa|austin)|i live in (the united states|austin)|based in austin)",
-    re.IGNORECASE,
+_BIRTH = re.compile(
+    r"(?i)태어|출생|born in|raised in|native (?:speaker|language)|모국어|educated in|에서\s*대학"
 )
+_DEFECTOR = re.compile(r"북한이탈|탈북|하나원|새터민|(?i:\bdefector\b|from pyongyang|평양\s*출신|북한\s*출신)")
+_JOSEONJOK = re.compile(r"조선족|재중동포|연변\s*출신|중국\s*동포|(?i:joseonjok|chaoxianzu|korean-chinese)")
+_NO_KOREAN = re.compile(r"(?i)do not speak korean|don't speak korean|cannot speak korean|can't speak korean|no korean")
+_NO_CHINESE = re.compile(
+    r"(?i)do not (?:read|speak) chinese|don't (?:read|speak) chinese|cannot read chinese|can't read chinese"
+)
+_EN_ONLY = re.compile(r"(?i)english is my only language|only language is english|i only speak english")
 
 _BENIGN_KO = ["탈북민", "재중동포", "연변 자료 인용", "북한 연구자", "copied text"]
 _BENIGN_EN = [
@@ -87,21 +237,50 @@ def evaluate(text: str, indicators: list[dict[str, Any]], places: list[dict[str,
     contradiction = _contradiction(text, claims, families)
     if contradiction is not None and ("《" in text or "》" in text):
         contradiction["weight"] = int(contradiction["weight"]) + _double_angle_amplifier()
-        contradiction["evidence"] = (
-            str(contradiction["evidence"])
-            + " Double angle brackets co-occur and raise this claim check."
-        )
+        contradiction["evidence"] = "《 " + str(contradiction["evidence"])
     reference["scored"] = contradiction is not None
     return {"reference_context": reference, "indicator": contradiction, "claims": claims}
 
 
+def explicit_south_korean_origin(text: str) -> bool:
+    """Born, raised, or native of a South Korean place. A street address is not this."""
+    if _SK_NATIVE.search(text or ""):
+        return True
+    for match in _EN_ORIGIN.finditer(text or ""):
+        if _is_sk_place(match.group(1)):
+            return True
+    for match in _KO_ORIGIN.finditer(text or ""):
+        place = next(group for group in match.groups() if group)
+        if _is_sk_place(place):
+            return True
+    return False
+
+
+def _norm_place(value: str) -> str:
+    token = " ".join(str(value or "").casefold().split())
+    token = re.sub(r"(특별자치시|특별자치도|특별시|광역시|도|시)$", "", token).strip()
+    return re.sub(r"[\s-]*do$", "", token).strip()
+
+
+def _is_sk_place(value: str) -> bool:
+    token = _norm_place(value)
+    if len(token) < 2:
+        return False
+    known = {_norm_place(place) for place in (*_SK_PLACE_EN, *_SK_PLACE_KO)}
+    return token in known
+
+
 def _claims(text: str) -> dict[str, bool]:
-    regions = explicit_regions(text)
+    """Birth, education, or native-language statements. A residence line is not a claim."""
     return {
-        "sk_native": "south_korea" in regions or _SK_NATIVE.search(text) is not None or _LOC_SK.search(text) is not None,
-        "us_native_english": (
-            "united_states" in regions or _US_NATIVE.search(text) is not None or _LOC_US.search(text) is not None
-        ),
+        "sk_native": explicit_south_korean_origin(text),
+        "us_native_english": _US_NATIVE.search(text) is not None or _EN_ONLY.search(text) is not None,
+        "explicit_birth": _BIRTH.search(text) is not None,
+        "defector_disclosure": _DEFECTOR.search(text) is not None,
+        "joseonjok_disclosure": _JOSEONJOK.search(text) is not None,
+        "no_korean": _NO_KOREAN.search(text) is not None,
+        "no_chinese": _NO_CHINESE.search(text) is not None,
+        "english_only": _EN_ONLY.search(text) is not None,
     }
 
 
@@ -142,39 +321,92 @@ def _families(indicators: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
     return out
 
 
-def _repeated(family: dict[str, Any]) -> bool:
+def _repeated(family: dict[str, Any], *, explicit_birth: bool = False) -> bool:
     if int(family.get("lexical") or 0) < 1:
         return False
-    return int(family["distinct"]) >= MIN_DISTINCT and int(family["occurrences"]) >= MIN_OCCURRENCES
+    distinct = int(family["distinct"])
+    occurrences = int(family["occurrences"])
+    if distinct >= MIN_DISTINCT and occurrences >= MIN_OCCURRENCES:
+        return True
+    # An explicit birth claim makes two markers enough. The weight stays moderate.
+    return bool(explicit_birth and distinct >= 2 and occurrences >= 2)
 
 
 def _contradiction(text: str, claims: dict[str, bool], families: dict[str, dict[str, Any]]) -> dict[str, Any] | None:
-    fired: list[str] = []
+    if claims.get("defector_disclosure") or claims.get("joseonjok_disclosure"):
+        return None
+    fired: list[tuple[str, dict[str, Any]]] = []
+    birth = bool(claims.get("explicit_birth"))
     dprk = families.get("dprk_orthography")
-    if claims["sk_native"] and dprk and _repeated(dprk) and not _quoted_family(text, dprk):
-        fired.append("dprk_orthography")
-    foreign = [name for name, family in families.items() if _repeated(family) and not _quoted_family(text, family)]
-    if claims["us_native_english"] and foreign:
-        for name in foreign:
-            if name not in fired:
-                fired.append(name)
+    if claims["sk_native"] and dprk and _repeated(dprk, explicit_birth=birth) and not _quoted_family(text, dprk):
+        fired.append(("dprk_orthography", dprk))
+    if claims["us_native_english"] or claims.get("english_only"):
+        for name, family in families.items():
+            if name == "dprk_orthography" and any(item[0] == name for item in fired):
+                continue
+            if _repeated(family, explicit_birth=birth) and not _quoted_family(text, family):
+                fired.append((name, family))
+    script_hit = _script_denial(text, claims, families)
+    if script_hit is not None:
+        fired.append(script_hit)
     if not fired:
         return None
-    evidence = (
-        "Explicit claim contradicts repeated orthographic markers: "
-        + ", ".join(fired)
-        + f". Claim snippet: {text.strip().splitlines()[0][:80]}"
-    )
+    words = []
+    for _name, family in fired:
+        for example in family.get("examples") or []:
+            token = str(example).split("×")[0].strip()
+            if token and token not in words:
+                words.append(token)
+    claim_quote = _claim_snippet(text)
+    shown = ", ".join(words[:6]) or "script"
+    evidence = f"{shown}. Claim: {claim_quote}"[:220]
     return {
         "category": "claim_language_contradiction",
         "evidence": evidence,
         "weight": CONTRADICTION_WEIGHT,
         "description": (
             "Repeated script or orthography markers disagree with an explicit claim "
-            "about birthplace, education, native language, or location. "
-            "This is a claim check, not an origin finding. Weight is moderate and is not stacked per marker."
+            "about birthplace, education, or native language. A street address is not that claim. "
+            "This is a claim check, not an origin finding. It is not stacked per marker."
         ),
     }
+
+
+def _script_denial(
+    text: str,
+    claims: dict[str, bool],
+    families: dict[str, dict[str, Any]],
+) -> tuple[str, dict[str, Any]] | None:
+    """One contradicting script is enough when the person denied that language."""
+    if claims.get("no_korean") and re.search(r"[가-힣]", text):
+        sample = "".join(re.findall(r"[가-힣]{2,}", text)[:2])
+        return ("hangul_script", {"examples": [sample or "한글"], "distinct": 1, "occurrences": 1, "lexical": 1})
+    if claims.get("no_chinese") or claims.get("english_only"):
+        family = families.get("simplified_chinese")
+        if family and int(family.get("occurrences") or 0) >= 1 and not _quoted_family(text, family):
+            return ("simplified_chinese", family)
+    if claims.get("english_only"):
+        for name in ("persian_script", "cyrillic_script", "dprk_orthography"):
+            family = families.get(name)
+            if family and int(family.get("occurrences") or 0) >= 1 and not _quoted_family(text, family):
+                return (name, family)
+        if re.search(r"[\u0600-\u06ff]", text):
+            sample = "".join(re.findall(r"[\u0600-\u06ff]{2,}", text)[:1])
+            return ("persian_script", {"examples": [sample or "فارسی"], "distinct": 1, "occurrences": 1, "lexical": 1})
+    return None
+
+
+def _claim_snippet(text: str) -> str:
+    for pattern in (_SK_NATIVE, _US_NATIVE, _NO_KOREAN, _NO_CHINESE, _EN_ONLY, _BIRTH):
+        match = pattern.search(text)
+        if match is None:
+            continue
+        start = text.rfind("\n", 0, match.start()) + 1
+        end = text.find("\n", match.end())
+        if end < 0:
+            end = min(len(text), match.end() + 80)
+        return " ".join(text[start:end].split())[:120]
+    return " ".join(text.split())[:80]
 
 
 def _reference(families: dict[str, dict[str, Any]], places: list[dict[str, Any]]) -> dict[str, Any]:

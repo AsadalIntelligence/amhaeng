@@ -186,6 +186,7 @@ def analyze_github_snapshot(snapshot: dict[str, Any], claimed_location: str) -> 
     indicators: list[dict[str, Any]] = []
     indicators.extend(_artificial_age(non_fork, user, rules, summary))
     indicators.extend(_author_committer_mismatch(non_fork, rules, summary))
+    indicators.extend(_multiple_author_identities(non_fork, login, user, summary))
     indicators.extend(_copied_repositories(repos, non_fork, owner, rules, summary))
     indicators.extend(_sockpuppet_ring(login, repos, events, rules, summary))
     indicators.extend(_commit_timezones(parsed_commits, login, owner, claimed_location, rules, summary))
@@ -1080,6 +1081,7 @@ def _annotate_commit(commit: dict[str, Any], fork_names: set[str]) -> dict[str, 
         "on_fork": repo_name in fork_names,
         "author_login": author_login,
         "committer_login": committer_login,
+        "author_name": str(git_author.get("name") or "").strip(),
         "author_email": _clean_email(git_author.get("email")),
         "committer_email": _clean_email(git_committer.get("email")),
         "author_stamp": _parse_stamp(git_author.get("date")),
@@ -1342,6 +1344,77 @@ def _author_committer_mismatch(
         + "Only commits whose author date is before the account was created are structurally impossible."
     )
     return [_indicator("author_committer_date_mismatch", evidence, weight, description)]
+
+
+def _multiple_author_identities(
+    non_fork: list[dict[str, Any]],
+    login: str,
+    user: dict[str, Any],
+    summary: dict[str, Any],
+) -> list[dict[str, Any]]:
+    """Two or more git author identities on the owner's non-fork commits.
+
+    Co-authored-by trailers are pair-programming notes and are not counted.
+    A noreply address that belongs to the owner is not a second identity.
+    """
+    del user
+    seen: dict[str, str] = {}
+    owner_login = login.casefold()
+    for commit in non_fork:
+        author_login = str(commit.get("author_login") or "").casefold()
+        committer_login = str(commit.get("committer_login") or "").casefold()
+        linked = author_login or committer_login
+        # A commit with no GitHub login still has an author name and email.
+        if linked and owner_login not in {author_login, committer_login}:
+            continue
+        message = str(commit.get("message") or "")
+        if re.search(r"(?im)^co-authored-by:", message):
+            continue
+        name = str(commit.get("author_name") or "").strip()
+        email = str(commit.get("author_email") or "").strip().casefold()
+        if not name and not email:
+            continue
+        if not name:
+            name = email
+        if email.endswith("users.noreply.github.com") and login.casefold() in email:
+            continue
+        if _bot_identity(name, email, author_login, committer_login):
+            continue
+        key = _author_identity_key(name)
+        seen.setdefault(key, name)
+    summary["author_identities"] = list(seen.values())[:8]
+    if len(seen) < 2:
+        return []
+    outsiders = [label for key, label in seen.items() if login.casefold() not in key]
+    shown = ", ".join((outsiders or list(seen.values()))[:4])
+    return [
+        _indicator(
+            "multiple_git_authors",
+            f"commits under {shown}",
+            18,
+            "The owner's non-fork commits use more than one author identity. "
+            "Co-authored-by trailers are excluded. "
+            "A shared maintainer account the employer already knows is a benign explanation. "
+            "Ask which person typed each commit. This is not an origin finding.",
+        )
+    ]
+
+
+_BOT_MARK = re.compile(r"(?i)\[bot\]|dependabot|github-actions|renovate")
+
+
+def _bot_identity(name: str, email: str, author_login: str, committer_login: str) -> bool:
+    blob = " ".join((name, email, author_login, committer_login))
+    return _BOT_MARK.search(blob) is not None
+
+
+def _author_identity_key(name: str) -> str:
+    """Drop a middle initial so Mina J. Cho and Mina Cho count as one person."""
+    parts = [part.strip(".") for part in re.split(r"[\s,]+", name.casefold()) if part.strip(".")]
+    kept = [part for part in parts if len(part) > 1]
+    if len(kept) >= 2:
+        return f"{kept[0]} {kept[-1]}"
+    return " ".join(kept or parts)
 
 
 def _copied_repositories(
@@ -1934,6 +2007,14 @@ def _signed_offset(token: str) -> str:
     return token
 
 
+def _padded_offset(token: str) -> str:
+    value = float(token)
+    sign = "+" if value >= 0 else "-"
+    whole = int(abs(value))
+    minutes = int(round((abs(value) - whole) * 60))
+    return f"{sign}{whole:02d}:{minutes:02d}"
+
+
 def _profile_ids_for_token(token: str, profiles: list[dict[str, Any]]) -> list[str]:
     found = []
     for profile in profiles:
@@ -1988,10 +2069,9 @@ def _explicit_timezone_indicator(
 ) -> dict[str, Any]:
     profile = _profile_for_token(mode_token, tz_rules["profiles"])
     fraction = mode_count / total
-    regions = ", ".join(claim["id"] for claim in claims)
     evidence = (
-        f"peak UTC{_signed_offset(mode_token)} on {mode_count}/{total} owner commits "
-        f"({fraction:.0%}); claimed {claimed_location} ({regions}); basis explicit_offset"
+        f"{_padded_offset(mode_token)} peak UTC{_signed_offset(mode_token)} "
+        f"on {mode_count}/{total} owner commits ({fraction:.0%}); claimed {claimed_location}"
     )
     kind = profile.get("kind") if profile else None
     if profile is None or kind == "benign":

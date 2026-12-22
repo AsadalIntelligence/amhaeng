@@ -259,7 +259,7 @@ def _watch(category: str, evidence: str, source: str) -> dict[str, Any]:
         "weight": 0,
         "source": source,
         "description": (
-            "A contrastive Korean anchor was observed. Weight 0 unless an explicit Seoul or native-Korean claim "
+            "A contrastive Korean anchor was observed. It is not scored unless an explicit Seoul or native-Korean claim "
             "is also present and at least two anchor types co-occur. "
             "A resettled person often writes this way. That is a benign explanation, not a score. "
             "Spacing alone is a watch item. A surname, a quotation, literary 동무, and colloquial 일없다 do not score."

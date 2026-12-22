@@ -28,6 +28,15 @@ _VPN = re.compile(
     r"(?i)\b(mullvad|expressvpn|astrill(?:\s+vpn)?|residential proxy|brightdata|bright data|my vps|contabo)\b"
 )
 _DATE_TZ = re.compile(r"([+-])(\d{2})(\d{2})\s*$")
+_HELPDESK = re.compile(r"(?i)help\s*desk|helpdesk|ticket\s*[A-Z]*-?\d|it support|사내\s*지원|티켓\s*[A-Z]*-?\d")
+_THIRD_HAND = re.compile(r"(?i)\b(?:friend|cousin|brother|sister)\b|친구|사촌|지인")
+
+
+def _helpdesk_session(text: str, match: re.Match[str]) -> bool:
+    """A ticketed IT session is not a third party operating the account."""
+    start = max(0, match.start() - 80)
+    window = text[start : match.end() + 80]
+    return _HELPDESK.search(window) is not None and _THIRD_HAND.search(window) is None
 
 
 def scan_infra_mentions(text: str) -> list[dict[str, Any]]:
@@ -36,7 +45,7 @@ def scan_infra_mentions(text: str) -> list[dict[str, Any]]:
         return []
     found: list[dict[str, Any]] = []
     remote = _REMOTE.search(text)
-    if remote:
+    if remote and not _helpdesk_session(text, remote):
         found.append(
             _item(
                 "remote_access_tool",
@@ -94,6 +103,7 @@ def analyze_supplied_infra(
     indicators.extend(parse_email_headers(headers_text, claimed_location))
     indicators.extend(scan_infra_mentions(notes))
     indicators.extend(scan_infra_mentions(headers_text))
+    indicators.extend(_laptop_farm_note(notes))
     indicators.extend(compare_declared_hours(commit_timestamps or [], declared_hours))
     indicators.extend(applicant_overlaps(applicants or []))
     result = empty_result("infra_traces", rules_version="2026-12-05")
@@ -229,13 +239,17 @@ def applicant_overlaps(applicants: list[dict[str, Any]]) -> list[dict[str, Any]]
         _add(buckets["payment_account"], label, row.get("payment_accounts"))
     found: list[dict[str, Any]] = []
     for kind, values in buckets.items():
-        shared = [value for value, owners in values.items() if len(owners) >= 2]
+        shared = [(value, owners) for value, owners in values.items() if len(owners) >= 2]
         if not shared:
             continue
+        label = kind.replace("_", " ")
+        shown = "; ".join(
+            f"{label} {_mask_value(value)} ({', '.join(sorted(owners))})" for value, owners in shared[:3]
+        )
         found.append(
             _item(
                 "applicant_network_overlap",
-                f"shared {kind} across {len(shared)} value(s) in this bundle",
+                shown,
                 18,
                 _IC3,
                 (
@@ -248,6 +262,55 @@ def applicant_overlaps(applicants: list[dict[str, Any]]) -> list[dict[str, Any]]
             )
         )
     return found
+
+
+_FARM_NOTE = re.compile(
+    r"(?i)(?:laptop|notebook)s?.{0,80}(?:ship|address|deliver)|"
+    r"(?:three|several|\d).{0,40}(?:hires|people|laptops).{0,80}(?:ship|address|laptop)"
+)
+
+
+def _laptop_farm_note(notes: str) -> list[dict[str, Any]]:
+    match = _FARM_NOTE.search(notes or "")
+    if match is None:
+        return []
+    quote = sentence_for_match(notes, match) or match.group(0)
+    several = re.search(
+        r"(?i)(?:three|several|multiple|two|\d+)\s+(?:hires|people|laptops|workers)|"
+        r"(?:same|one)\s+address.{0,30}(?:hires|laptops|people)|"
+        r"(?:hires|laptops|people).{0,30}(?:same|one)\s+address|"
+        r"여러\s*(?:명|대)|같은\s*주소|한\s*주소로\s*(?:여러|두)",
+        quote,
+    )
+    own_move = re.search(
+        r"(?i)my new (?:apartment|address)|i moved|새로\s*이사|제\s*새\s*(?:집|주소)",
+        quote,
+    )
+    if own_move and several is None:
+        return []
+    return [
+        _item(
+            "laptop_farm_shipping",
+            quote,
+            26 if several else 18,
+            _MS,
+            (
+                "The supplied note says more than one laptop was shipped to one address. "
+                "A household the employer already approved is a benign explanation. "
+                "Ask who is at that address during work hours."
+            ),
+        )
+    ]
+
+
+def _mask_value(value: str) -> str:
+    text = " ".join(str(value).split())
+    if "@" in text:
+        local, _, domain = text.partition("@")
+        return f"{local[:1]}***@{domain}"
+    if len(text) > 16:
+        return text[:6] + "…" + text[-4:]
+    return text
 
 
 def _add(bucket: dict[str, set[str]], label: str, values: Any) -> None:
@@ -272,12 +335,10 @@ def _header_offset(value: str) -> int | None:
     return sign * int(match.group(2))
 
 
-def _claimed_offset(claimed: str) -> int | None:
-    lowered = claimed.casefold()
-    for name, offset in _OFFSETS.items():
-        if name in lowered:
-            return offset
-    return None
+def _claimed_offset(claimed: str) -> float | None:
+    from amhaeng.detectors.timezones import claimed_offset
+
+    return claimed_offset(claimed)
 
 
 def _parse_hour(value: str) -> int | None:
@@ -291,7 +352,7 @@ def _parse_hour(value: str) -> int | None:
 def _item(category: str, evidence: str, weight: int, source: str, description: str) -> dict[str, Any]:
     return {
         "category": category,
-        "evidence": evidence[:80],
+        "evidence": evidence[:200],
         "weight": weight,
         "source": source,
         "description": description,

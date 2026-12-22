@@ -1,0 +1,5 @@
+Interviewer notes (Dec 1, final round) - Noah Bennett
+- Face edges blurred and flickered when he moved his hand near his face.
+- Asked him to wave a hand in front of his face and turn sideways; he refused and said his camera app crashes.
+- Lip movement lagged the audio by about half a second throughout.
+- Background was a static virtual image.

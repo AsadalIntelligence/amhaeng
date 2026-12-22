@@ -143,7 +143,7 @@ def _watch(category: str, evidence: str) -> dict[str, Any]:
         "weight": 0,
         "source": _IC3,
         "description": (
-            "A script variant was observed. Weight 0 unless it contradicts an explicit claim "
+            "A script variant was observed. It is not scored unless it contradicts an explicit claim "
             "about origin or residence. The letters alone are not a score and not an origin finding."
         ),
     }

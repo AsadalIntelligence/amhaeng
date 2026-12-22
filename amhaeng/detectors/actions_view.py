@@ -128,9 +128,18 @@ def shape_actions(
         if is_routine_clear(action):
             return (2, 0)
         best = max((weights.get(name, 0) for name in triggered), default=0)
+        if categories and not (set(triggered) & categories):
+            return (9, 0)
         return (0, -best)
 
     kept.sort(key=rank)
+    if categories:
+        tied = []
+        for item in kept:
+            triggered = {str(name) for name in (item.get("triggered_by") or [])}
+            if not triggered or triggered & categories:
+                tied.append(item)
+        kept = tied
     if not routine:
         kept = [item for item in kept if not is_routine_clear(item)] + [
             item for item in kept if is_routine_clear(item)

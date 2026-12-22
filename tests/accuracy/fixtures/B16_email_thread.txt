@@ -1,0 +1,11 @@
+From: Priya Raman <priya.raman@example.com>
+Date: Wed, 25 Nov 2026 13:20:10 -0500
+Subject: Re: Equipment and payroll policy
+
+Thanks Greg, all clear. I'll pick up the laptop at the Toronto office and payroll can go to my RBC account.
+
+From: Greg Watts <greg.watts@example.com>
+Date: Wed, 25 Nov 2026 11:02:00 -0500
+Subject: Equipment and payroll policy
+
+> Please note: do not ask us to ship the laptop to another person, do not request payment in USDT or to a third-party account, and do not install AnyDesk or TeamViewer. Camera must be on for all interviews.

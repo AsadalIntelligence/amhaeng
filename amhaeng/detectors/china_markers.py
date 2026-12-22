@@ -100,7 +100,9 @@ def scan_china(text: str) -> list[dict[str, Any]]:
     simplified = _simplified(text, rules)
     vocab = _vocab(text, rules)
     if simplified or vocab:
-        evidence = ", ".join((simplified + vocab)[:4])
+        words = re.findall(r"[\u4e00-\u9fff]{2,}", text)
+        marks = [char for char in ("，", "。") if char in text]
+        evidence = " ".join(marks + [", ".join((words + simplified + vocab)[:6])]).strip()
         if tw and (len(simplified) >= 2 or vocab) and not _all_quoted(text, simplified + vocab):
             found.append(_score("prc_script_contradiction", evidence, 28, _script()))
         else:
@@ -283,7 +285,7 @@ def _watch(category: str, evidence: str) -> dict[str, Any]:
         "weight": 0,
         "source": _IC3,
         "description": (
-            "A China-related trace was observed. Weight 0 unless it contradicts an explicit claim "
+            "A China-related trace was observed. It is not scored unless it contradicts an explicit claim "
             "about residence, origin, or native place. It is not an origin finding."
         ),
     }

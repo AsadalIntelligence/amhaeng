@@ -317,9 +317,11 @@ def _score_document(
     result["severity"] = _severity_for(score, rules["scoring"]["severity_thresholds"])
 
     timezones = load_rules()["timezones"]
-    mentioned, contradictions, claim_ids = _timezone_report(text, extracted, text_zones, timezones, notes)
+    mentioned, contradictions, claim_ids = _timezone_report(
+        text, extracted, text_zones, timezones, notes, claimed_location
+    )
     if contradictions:
-        evidence = "; ".join(item["detail"] for item in contradictions[:3])
+        evidence = _timezone_evidence(contradictions[0], claimed_location)
         finalized.append(
             _indicator(
                 "timezone_profile",
@@ -463,7 +465,7 @@ def _extract_pdf(path: Path) -> dict[str, Any]:
     fonts: list[str] = []
     for index, page in enumerate(reader.pages):
         try:
-            chunks.append(page.extract_text() or "")
+            chunks.append(_pdf_page_text(page))
         except Exception as exc:
             extracted["notes"].append(f"Page {index + 1} text could not be extracted ({type(exc).__name__}: {exc}).")
         try:
@@ -492,6 +494,72 @@ def _extract_pdf(path: Path) -> dict[str, Any]:
             blobs = []
         extracted["metadata_blob"] = "\n".join(blobs)
     return extracted
+
+
+def _pdf_page_text(page: Any) -> str:
+    """Prefer the extract that keeps spaces between Hangul words."""
+    plain = page.extract_text() or ""
+    candidates = [plain, _pdf_text_from_gaps(page)]
+    try:
+        layout = page.extract_text(extraction_mode="layout") or ""
+    except Exception:
+        layout = ""
+    if layout and len(layout) <= max(len(plain) * 3, len(plain) + 4000):
+        candidates.append(layout)
+    best = max(candidates, key=lambda item: (_hangul_gaps(item), len(item)))
+    return best or plain
+
+
+def _pdf_text_from_gaps(page: Any) -> str:
+    """Insert a space where glyph positions leave a gap. LibreOffice often omits the space character."""
+    fragments: list[tuple[float, float, str, float]] = []
+
+    def visitor(text: Any, cm: Any, tm: Any, font_dict: Any, font_size: Any) -> None:
+        del cm, font_dict
+        piece = str(text or "")
+        if piece == "":
+            return
+        try:
+            x = float(tm[4])
+            y = float(tm[5])
+            size = float(font_size or 0) or 10.0
+        except (TypeError, ValueError, IndexError):
+            return
+        fragments.append((y, x, piece, size))
+
+    try:
+        page.extract_text(visitor_text=visitor)
+    except Exception:
+        return ""
+    if not fragments:
+        return ""
+    lines: dict[float, list[tuple[float, str, float]]] = {}
+    for y, x, piece, size in fragments:
+        key = round(y / 2.0) * 2.0
+        lines.setdefault(key, []).append((x, piece, size))
+    rendered: list[str] = []
+    for key in sorted(lines, reverse=True):
+        parts = sorted(lines[key], key=lambda item: item[0])
+        built: list[str] = []
+        prev_x: float | None = None
+        prev_end = 0.0
+        prev_size = 10.0
+        for x, piece, size in parts:
+            if prev_x is not None and x - prev_end > max(prev_size * 0.18, 1.2):
+                if built and not built[-1].endswith(" ") and not piece.startswith(" "):
+                    built.append(" ")
+            built.append(piece)
+            hangul = len(re.findall(r"[가-힣]", piece))
+            other = max(0, len(piece) - hangul)
+            prev_end = x + hangul * size * 0.95 + other * size * 0.45
+            prev_x = x
+            prev_size = size
+        rendered.append("".join(built))
+    return "\n".join(rendered)
+
+
+def _hangul_gaps(text: str) -> int:
+    return len(re.findall(r"(?<=[가-힣])\s+(?=[가-힣])", text))
 
 
 def _hours_from_datetime(value: datetime | None) -> float | None:
@@ -860,6 +928,8 @@ def _employment_ranges(text: str, career: dict[str, Any], today: date) -> list[d
         for item in _ranges_on_line(line, context, today):
             if in_education or _is_non_employment(line, career) or _is_non_employment(item["context"], career):
                 continue
+            if re.search(r"(?i)(?:^|\b)gap\b|경력\s*공백|공백\s*[—–\-]", line):
+                continue
             ranges.append(item)
         if stripped:
             previous = stripped
@@ -879,11 +949,14 @@ def _ranges_on_line(line: str, context: str, today: date) -> list[dict[str, Any]
             rf"(?i)\b(\d{{4}})[./-](\d{{1,2}}){_SEP}(?:(\d{{4}})[./-](\d{{1,2}})|({_PRESENT_ALT}))\b"
         ),
         re.compile(
+            rf"(?i)\b(\d{{1,2}})/(\d{{4}}){_SEP}(?:(\d{{1,2}})/(\d{{4}})|({_PRESENT_ALT}))\b"
+        ),
+        re.compile(
             rf"(\d{{4}})\s*년\s*(\d{{1,2}})\s*월{_SEP}(?:(\d{{4}})\s*년\s*(\d{{1,2}})\s*월|({_PRESENT_ALT}))"
         ),
         re.compile(rf"(?i)\b((?:19|20)\d{{2}}){_SEP}(?:((?:19|20)\d{{2}})|({_PRESENT_ALT}))\b"),
     )
-    kinds = ("iso", "month", "numeric", "korean", "year")
+    kinds = ("iso", "month", "numeric", "us", "korean", "year")
     for kind, pattern in zip(kinds, patterns, strict=True):
         for match in pattern.finditer(line):
             parsed = _range_from_match(kind, match, today)
@@ -928,6 +1001,12 @@ def _range_from_match(kind: str, match: re.Match[str], today: date) -> tuple[dat
             end = today
         else:
             end = _month_end(match.group(3), match.group(4))
+    elif kind == "us":
+        start = _month_start(match.group(2), match.group(1))
+        if match.group(5):
+            end = today
+        else:
+            end = _month_end(match.group(4), match.group(3))
     elif kind == "korean":
         start = _month_start(match.group(1), match.group(2))
         if match.group(5):
@@ -1278,10 +1357,12 @@ def _tool_indicators(text: str, rules: dict[str, Any]) -> list[dict[str, Any]]:
         if count == 0:
             continue
         evidence = entry["name"] if count == 1 else f"{entry['name']} ×{count}"
+        if _vpn_is_job_duty(text, entry["name"]):
+            continue
         indicators.append(_indicator("vpn_mention", evidence, int(entry["weight"]), rules["vpn_documented_description"]))
     for name in rules["vpn_class_heuristic_low_weight"]:
         count = _vpn_count(text, name)
-        if count == 0:
+        if count == 0 or _vpn_is_job_duty(text, name):
             continue
         evidence = name if count == 1 else f"{name} ×{count}"
         indicators.append(
@@ -1302,6 +1383,18 @@ def _vpn_count(text: str, name: str) -> int:
         pattern = re.compile(r"(?i)(?:outline.{0,24}\bvpn\b|\bvpn\b.{0,24}outline)")
         return len(pattern.findall(text))
     return len(_name_pattern(name).findall(text))
+
+
+def _vpn_is_job_duty(text: str, name: str) -> bool:
+    """Building a company VPN is a job duty, not a concealment request."""
+    match = _name_pattern(name).search(text)
+    if match is None:
+        return False
+    start = max(0, match.start() - 40)
+    window = text[start : match.end() + 40]
+    duty = re.search(r"구축|운영|도입|사내|(?i:implemented|built|maintained|deployed|company vpn)", window)
+    hide = re.search(r"(?i)hide|conceal|residential|bypass|우회|숨", window)
+    return duty is not None and hide is None
 
 
 def _crypto_indicators(
@@ -1579,12 +1672,21 @@ def _bump_google_voice(indicators: list[dict[str, Any]], rules: dict[str, Any]) 
             item["description"] = spec["paired_lead_description"]
 
 
+def _timezone_evidence(item: dict[str, Any], claimed_location: str) -> str:
+    raw = str(item.get("raw") or "").strip()
+    offset = item.get("offset_hours")
+    where = claimed_location.strip() or "the claimed place"
+    stamp = raw or _format_offset(float(offset or 0))
+    return f"Document time {stamp} ({_format_offset(float(offset or 0))}) vs {where}"[:200]
+
+
 def _timezone_report(
     text: str,
     extracted: dict[str, Any],
     text_zones: list[dict[str, Any]],
     timezones: dict[str, Any],
     notes: list[str],
+    claimed_location: str = "",
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[str]]:
     mentioned: list[dict[str, Any]] = []
     for item in text_zones:
@@ -1613,7 +1715,7 @@ def _timezone_report(
                 "source": source,
             }
         )
-    claims = _claims(text, timezones["claimed_locations"])
+    claims = _claims(f"{text}\n{claimed_location}", timezones["claimed_locations"])
     contradictions = _contradictions(mentioned, claims)
     if any(
         item.get("normalized_offset_hours") is not None

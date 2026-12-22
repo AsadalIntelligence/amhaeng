@@ -54,6 +54,9 @@ _CLAIM = re.compile(
     r"한국에\s*(?:살|거주)|서울에\s*살|한국\s*거주|대한민국에\s*(?:살|거주)"
     r")"
 )
+_DISCLOSURE = re.compile(
+    r"북한이탈주민|북한이탈|탈북|하나원|새터민|평양\s*출신|북한\s*출신|(?i:\bdefector\b)"
+)
 _LOCATION = re.compile(
     r"(?i)^(?:seoul|south korea|republic of korea|대한민국|서울|한국)$"
 )
@@ -68,9 +71,14 @@ def attach_defector_possibility(result: dict[str, Any]) -> None:
     if not isinstance(text, str):
         text = ""
     location = str(result.get("claimed_location") or "")
+    disclosed = _DISCLOSURE.search(text) is not None
     quote = _claim_quote(text, location)
+    if disclosed and not quote:
+        match = _DISCLOSURE.search(text)
+        quote = " ".join(text[max(0, match.start() - 24) : match.end() + 24].split())[:180] if match else ""
     markers = _marker_evidence(result, text)
-    present = bool(quote) and bool(markers)
+    # A residence address alone is not a birthplace claim. Self-disclosure is.
+    present = bool(quote) and (bool(markers) or disclosed)
     result["defector_possibility"] = {
         "present": present,
         "scored": False,

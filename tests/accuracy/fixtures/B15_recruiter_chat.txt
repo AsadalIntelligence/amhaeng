@@ -1,0 +1,5 @@
+[2026-11-30T10:00:00-08:00] Kim Soyeon: Hi Daniel, before onboarding a reminder of policy. Last quarter a contractor asked to be paid in USDT to a cousin's wallet and to ship the laptop to a friend's address. We reject both.
+[2026-11-30T10:01:00-08:00] Kim Soyeon: Also, we caught someone using AnyDesk so a friend could do the work at night. Please don't install remote access tools.
+[2026-11-30T10:04:00-08:00] Daniel Kim: Understood, thanks. I'll use the company laptop at my home in Seattle and direct deposit to my own bank.
+[2026-11-30T10:05:00-08:00] Kim Soyeon: Perfect. Camera on for the first-day ID check please.
+[2026-11-30T10:06:00-08:00] Daniel Kim: Will do.

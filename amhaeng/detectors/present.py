@@ -92,6 +92,8 @@ def present_result(result: dict[str, Any], language: str, note: str = "") -> dic
     lang = "ko" if language == "ko" else "en"
     out = dict(result)
     out["language"] = lang
+    if out.get("tagline"):
+        out["tagline"] = "말투가 아니라 주장을 검증함." if lang == "ko" else "Verify the claim, not the accent."
     if note:
         out["language_note"] = note
     elif "language_note" in out:
@@ -128,7 +130,47 @@ def present_result(result: dict[str, Any], language: str, note: str = "") -> dic
         out["defector_possibility"] = _one_note(out["defector_possibility"], lang, "notice")
     if isinstance(out.get("host_review"), dict):
         out["host_review"] = _one_note(out["host_review"], lang)
+    if isinstance(out.get("sections"), dict):
+        sections = {}
+        for name, section in out["sections"].items():
+            if isinstance(section, dict):
+                sections[name] = _present_section(section, lang)
+            else:
+                sections[name] = section
+        out["sections"] = sections
+    if isinstance(out.get("reference_context"), dict):
+        out["reference_context"] = _one_note(out["reference_context"], lang, "summary")
     return _shape_for_host(out, lang)
+
+
+_PROSE_FIELDS = ("description", "why_this_matters", "counter_evidence", "what_would_clear")
+
+
+def _fit_indicator(row: dict[str, Any], language: str) -> dict[str, Any]:
+    category = str(row.get("category") or "")
+    for key in _PROSE_FIELDS:
+        if row.get(key):
+            row[key] = _fit_language(str(row[key]), language, category)
+    explanations = row.get("benign_explanations")
+    if isinstance(explanations, list):
+        row["benign_explanations"] = [
+            _fit_language(str(item), language, category) for item in explanations if str(item).strip()
+        ]
+    return row
+
+
+def _present_section(section: dict[str, Any], language: str) -> dict[str, Any]:
+    out = dict(section)
+    for bucket in ("matched_indicators", "context_observations"):
+        rows = []
+        for item in out.get(bucket) or []:
+            if not isinstance(item, dict):
+                rows.append(item)
+                continue
+            rows.append(_fit_indicator(dict(item), language))
+        if bucket in out:
+            out[bucket] = rows
+    return out
 
 
 def _gaejo_sentence(sentence: str) -> str:
@@ -153,6 +195,7 @@ def _gaejo_sentence(sentence: str) -> str:
         (r"넘기세요$", "넘길 것"),
         (r"입니다$", "임"),
         (r"합니다$", "함"),
+        (r"납니다$", "남"),
         (r"납니다$", "남"),
         (r"습니다$", "음"),
         (r"했어요$", "함"),
@@ -179,13 +222,18 @@ def _present_watch(block: dict[str, Any], language: str) -> dict[str, Any]:
         detail = item.get("summary_ko") if language == "ko" else item.get("summary_en")
         if not detail:
             detail = item.get("summary") or item.get("quote") or ""
-        items.append(
-            {
-                "marker": item.get("marker") or "",
-                "summary": present_text(str(detail), language),
-                "scored": bool(item.get("scored")),
-            }
-        )
+        row = {
+            "marker": item.get("marker") or "",
+            "summary": present_text(str(detail), language),
+            "scored": bool(item.get("scored")),
+        }
+        quote = str(item.get("quote") or "").strip()
+        if quote:
+            row["quote"] = quote
+        suggested = str(item.get("suggested_indicator") or "").strip()
+        if suggested:
+            row["suggested_indicator"] = suggested
+        items.append(row)
     return {
         "title": present_text(str(title or ""), language),
         "summary": present_text(str(summary or ""), language),
@@ -239,8 +287,7 @@ def _shape_for_host(result: dict[str, Any], language: str) -> dict[str, Any]:
             continue
         row = dict(item)
         category = str(row.get("category") or "")
-        if row.get("description"):
-            row["description"] = _fit_language(str(row["description"]), language, category)
+        row = _fit_indicator(row, language)
         evidence = str(row.get("evidence") or "")
         if evidence and _DEBUG_EVIDENCE.search(evidence):
             evidence = label_for(category, language)
@@ -251,8 +298,9 @@ def _shape_for_host(result: dict[str, Any], language: str) -> dict[str, Any]:
         fenced.append(row)
     result["matched_indicators"] = fenced
     if not debug:
-        for key in ("raw_sum", "adjusted_score", "caps_applied", "category_contribution"):
+        for key in ("raw_sum", "adjusted_score", "caps_applied", "category_contribution", "points"):
             result.pop(key, None)
+        _strip_weights(result)
         for bucket in ("linguistic_context", "context_observations"):
             rows = result.get(bucket)
             if not isinstance(rows, list):
@@ -264,7 +312,75 @@ def _shape_for_host(result: dict[str, Any], language: str) -> dict[str, Any]:
                     item.pop("weight", None)
                 cleaned.append(item)
             result[bucket] = cleaned
+    _drop_other_language(result, language)
     return result
+
+
+_LEAK_KEYS = {"weight", "raw_sum", "adjusted_score", "caps_applied", "category_contribution", "points"}
+
+
+def _strip_weights(node: Any) -> None:
+    if isinstance(node, dict):
+        for key in list(node):
+            if key in _LEAK_KEYS:
+                node.pop(key, None)
+                continue
+            _strip_weights(node[key])
+    elif isinstance(node, list):
+        for item in node:
+            _strip_weights(item)
+
+
+def _drop_other_language(node: Any, language: str) -> None:
+    suffix = "_en" if language == "ko" else "_ko"
+    if isinstance(node, dict):
+        for key in list(node):
+            if key in {"evidence", "quote", "untrusted_excerpt", "source", "url", "id", "category"}:
+                continue
+            if key.endswith(suffix):
+                node.pop(key, None)
+                continue
+            value = node[key]
+            if key == "benign_explanations" and isinstance(value, list):
+                category = str(node.get("category") or "")
+                node[key] = [_fit_language(str(item), language, category) for item in value]
+                continue
+            if isinstance(value, list) and key in {"metadata_notes", "notes"}:
+                kept: list[Any] = []
+                for item in value:
+                    if isinstance(item, str):
+                        shown = _keep_note(item, language)
+                        if shown:
+                            kept.append(shown)
+                    else:
+                        _drop_other_language(item, language)
+                        kept.append(item)
+                node[key] = kept
+                continue
+            if isinstance(value, str):
+                if key not in {"evidence", "quote", "untrusted_excerpt"}:
+                    value = _silence_weights(value)
+                if key in _PROSE_FIELDS or key == "description":
+                    node[key] = _fit_language(value, language, str(node.get("category") or ""))
+                elif language == "ko" and _HANGUL.search(value):
+                    node[key] = to_gaejo(value)
+                elif language != "ko" and len(_HANGUL.findall(value)) >= 4:
+                    node[key] = ""
+                else:
+                    node[key] = value
+            else:
+                _drop_other_language(value, language)
+    elif isinstance(node, list):
+        for item in node:
+            _drop_other_language(item, language)
+
+
+_WEIGHT_TALK = re.compile(r"(?i)\s*\bweights?\b[^.!?\n]*|[^.!?\n]*\b가중치\b[^.!?\n]*")
+
+
+def _silence_weights(text: str) -> str:
+    cleaned = _WEIGHT_TALK.sub(" ", text)
+    return re.sub(r"\s{2,}", " ", cleaned).strip()
 
 
 def _fit_language(text: str, language: str, category: str) -> str:
@@ -274,7 +390,7 @@ def _fit_language(text: str, language: str, category: str) -> str:
         if hangul == 0 and latin > 0:
             return label_for(category, "ko")
         return to_gaejo(text)
-    if hangul > latin and hangul > 0:
+    if _HANGUL.search(text):
         return label_for(category, "en")
     return to_fragment(text)
 
@@ -296,9 +412,9 @@ def _keep_note(line: str, language: str) -> str:
     hangul = len(_HANGUL.findall(line))
     latin = len(_LATIN.findall(line))
     if language == "ko":
-        if hangul == 0 and latin > 12:
+        if hangul < 4 and latin > 12:
             return ""
         return to_gaejo(line) if hangul else line
-    if hangul > latin and hangul > 0:
+    if hangul >= 4:
         return ""
     return line

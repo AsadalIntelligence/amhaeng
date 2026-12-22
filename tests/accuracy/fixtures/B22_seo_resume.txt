@@ -1,0 +1,5 @@
+서도현 | Backend Developer
+서울특별시 성동구 | dohyun.seo@example.com | 010-5550-2222 | github.com/dohyun-seo
+경력: (주)성수데이터 백엔드 개발자 2020.02 ~ 현재 (Kotlin, Spring)
+오픈소스: kotlin-retry-kit 메인테이너, 페어 프로그래밍으로 공동 커밋 다수
+학력: 서울한빛대학교 소프트웨어학과 졸업
