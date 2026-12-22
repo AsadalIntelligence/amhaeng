@@ -9,7 +9,7 @@ from __future__ import annotations
 from typing import Any
 from urllib.parse import quote_plus
 
-USER_AGENT = "amhaeng/0.1.0"
+USER_AGENT = "amhaeng/0.2.0"
 _NO_EVASION = (
     "This server does not bypass access controls. It does not rotate user agents or proxies, "
     "does not run a headless browser, and does not solve CAPTCHAs. "
