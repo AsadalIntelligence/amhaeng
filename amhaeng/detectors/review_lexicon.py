@@ -125,7 +125,8 @@ CRYPTO_PAY = re.compile(
 
 OTHER_PERSON = re.compile(
     r"(?i)\b(?:another person|someone(?: else)?|housemate|roommate|flatmate|"
-    r"roomate|brother|friend|buddy|partner|guy i live with|person i live with)\b|"
+    r"roomate|brother|friend|buddy|partner|guy i live with|person i live with|"
+    r"share the flat|share an apartment|share a place|live with)\b|"
     r"누군가|다른\s*(?:사람|분)|동거인|룸메이트|하우스메이트|같이\s*사는|동생|친구|형|지인"
 )
 

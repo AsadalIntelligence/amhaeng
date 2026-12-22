@@ -117,7 +117,8 @@ _JOB_OR_NEGATION = re.compile(
     r"위젯|이전\s*회사|업무(?:로|상)|별개|원화로만|급여는\s*(?:별개|원화)|"
     r"정산\s*모듈|결제\s*시스템|스테이블\s*코인\s*(?:상품|제품|시스템)"
     r"|(?i:not (?:for|my) salary|payment widget|previous (?:company|employer)|job duty|"
-    r"built a settlement|settlement module|payment system|worked on a stablecoin|stablecoin product)"
+    r"built a settlement|settlement module|payment system|worked on a stablecoin|stablecoin product|"
+    r"crypto exchange|worked on a crypto exchange)"
 )
 _ONLY_RAIL = re.compile(
     r"(?i)payoneer\s+or\s+crypto\s+only|(?:payoneer|crypto)\s+only|해외\s*송금.{0,12}(?:앱으로만|으로만)|"
@@ -154,6 +155,10 @@ _PAST_PERSONAL_SEND = re.compile(
 _EMPLOYER_ROUTE = re.compile(
     r"(?i)\b(?:salary|payroll|paycheck|invoice|wages?|please (?:send|pay|wire)|pay me)\b|"
     r"급여|월급|임금|송금해\s*주|보내\s*주|입금해\s*주|넣어\s*주"
+)
+_EMPLOYER_PAY_REQUEST = re.compile(
+    r"(?i)\b(?:salary|paycheck|payroll|wages?|invoice|my pay|my fee|compensation)\b|"
+    r"급여|월급|임금|보수|계약금|받을\s*돈|이번\s*달\s*몫|제\s*몫|몫"
 )
 _LOGIN_NOT_MONEY = re.compile(
     r"(?i)help\s*desk|it support|sign(?:ing|ed|s)?\s+in|log(?:ging|ged|s)?\s+in(?:to)?|"
@@ -348,8 +353,14 @@ _PAY_ACT = re.compile(
 
 
 def personal_transfer(text: str) -> bool:
-    """A gift, rent, or a past send to a relative is not employer payroll."""
+    """A gift, rent, or a past send to a relative is not employer payroll.
+
+    A salary, paycheck, or other employer-pay request is never treated as a
+    personal transfer, even when rent or bills are mentioned as an excuse.
+    """
     if not text:
+        return False
+    if _EMPLOYER_PAY_REQUEST.search(text):
         return False
     if _PERSONAL_TRANSFER.search(text):
         return True
