@@ -274,22 +274,30 @@ def full_vetting_report(
             ],
         },
     }
-    from amhaeng.detectors.host_assessments import finalize_with_host
-
+    from amhaeng.detectors.attribution import attribute_messages, parse_transcript
+    from amhaeng.detectors.host_assessments import cap_host_only, finalize_with_host
     from amhaeng.detectors.report import raise_corroborated_floor
 
-    return raise_corroborated_floor(finalize_with_host(
+    chat_corpus = conversation_text
+    if conversation_text.strip():
+        attributed = attribute_messages(
+            parse_transcript(conversation_text),
+            subject=subject,
+            raw_text=conversation_text,
+        )
+        chat_corpus = "" if attributed.block_scoring else attributed.subject_text
+    return cap_host_only(raise_corroborated_floor(finalize_with_host(
         report,
         host_assessments,
         {
             "resume": _opened_text(file_path),
-            "chat": conversation_text,
+            "chat": chat_corpus,
             "linkedin": _opened_text(linkedin_pdf or ""),
             "github": github_username,
             "dependencies": dependency_text,
         },
         calibration_token=calibration_token,
-    ))
+    )))
 
 
 def _supplied_extra(conversation_text: str, supplied_sources: set[str] | None) -> set[str]:

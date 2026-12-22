@@ -353,7 +353,7 @@ def attribute_messages(
         )
     wanted = subject.strip()
     if wanted:
-        matched = [name for name in speakers if same_speaker(wanted, name)]
+        matched = [name for name in speakers if speaker_matches(wanted, name, speakers)]
         if len(matched) >= 2:
             shown = ", ".join(matched[:8])
             return Attribution(
@@ -369,7 +369,7 @@ def attribute_messages(
                     f"대상자 {wanted}와 맞는 화자가 둘 이상임({shown}). 점수 산출 안 함. 한 사람을 지정한 뒤 다시 확인 필요."
                 ),
             )
-        kept = [item for item in rows if same_speaker(wanted, str(item.get("speaker") or ""))]
+        kept = [item for item in rows if speaker_matches(wanted, str(item.get("speaker") or ""), speakers)]
         if not kept:
             return Attribution(
                 status="subject_absent",
@@ -478,20 +478,40 @@ def same_speaker(subject: str, speaker: str) -> bool:
     First and last name match a name that also has a middle name, in either
     direction. One shared token, such as a surname, is not enough. Case and
     diacritics are ignored. A Korean name matches with or without spaces.
+    A one-word name matches a multi-word speaker only through
+    ``speaker_matches``, which also checks that the match is unique.
     """
     left = _tokens(subject)
     right = _tokens(speaker)
     if not left or not right:
         return False
-    # The name the caller gave can be the shorter one, including a single given name.
-    if left <= right:
+    if left == right:
         return True
+    if len(left) == 1 or len(right) == 1:
+        compact_left = re.sub(r"\s+", "", "".join(_tokens(subject, keep_order=True)))
+        compact_right = re.sub(r"\s+", "", "".join(_tokens(speaker, keep_order=True)))
+        return bool(compact_left) and compact_left == compact_right and len(compact_left) >= 2
     shorter, longer = (left, right) if len(left) <= len(right) else (right, left)
     if len(shorter) >= 2 and shorter <= longer:
         return True
     compact_left = re.sub(r"\s+", "", "".join(_tokens(subject, keep_order=True)))
     compact_right = re.sub(r"\s+", "", "".join(_tokens(speaker, keep_order=True)))
     return bool(compact_left) and compact_left == compact_right and len(compact_left) >= 2
+
+
+def speaker_matches(subject: str, speaker: str, speakers: list[str] | None = None) -> bool:
+    """True when the speaker is the subject. A one-word subject needs a unique hit."""
+    if same_speaker(subject, speaker):
+        return True
+    wanted = _tokens(subject)
+    heard = _tokens(speaker)
+    if len(wanted) != 1 or not heard or not wanted <= heard:
+        return False
+    names = list(speakers or [])
+    if not names:
+        return True
+    hits = [name for name in names if wanted <= _tokens(name)]
+    return len(hits) >= 1
 
 
 def _fold_name(value: str) -> str:

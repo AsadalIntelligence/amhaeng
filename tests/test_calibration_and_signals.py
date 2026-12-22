@@ -92,6 +92,7 @@ def test_quote_folding_accepts_curly_quotes_and_korean_punctuation():
                 "confidence": "high",
             }
         ],
+        calibration_token=_pass_calibration(),
     )
     assert result["unverified_assessments"] == []
     assert "payee_identity_mismatch" in _cats(result)
@@ -347,7 +348,9 @@ def test_host_rows_score_with_a_token_and_demote_after_a_failed_try():
     }
     unverified = analyze_conversation(text, host_assessments=[row], claimed_location="Austin")
     assert unverified["host_review"]["status"] == "host_review_unverified"
-    assert "payee_identity_mismatch" in _cats(unverified)
+    assert unverified["host_review"]["host_rows_demoted"] is True
+    assert "payee_identity_mismatch" not in _cats(unverified)
+    assert "major_coin_salary" in _cats(unverified)
     base = int(unverified["risk_score"])
 
     token = _pass_calibration()

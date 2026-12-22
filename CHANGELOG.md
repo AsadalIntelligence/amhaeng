@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Host notes score only with a valid calibration token. Without it, the notes are shown and add no points.
+- Near-miss sentences stay notes with the quote. They do not change the level.
 - Search and employer lookups stay off unless that call opts in. Email, phone, name, and candidate text are not sent.
 - Briefings are `.html` only and do not replace an existing file. Unset `AMHAENG_ALLOWED_DIRS` opens nothing.
 - Scanner input is length-capped. Slack export zips are size-capped. Document parsing can be killed on timeout.

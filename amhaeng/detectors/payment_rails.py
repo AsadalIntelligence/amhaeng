@@ -11,6 +11,7 @@ import re
 from typing import Any
 
 from amhaeng.detectors.evidence_quote import sentence_for_match
+from amhaeng.detectors.review_lexicon import KIN_EN_ALT, KIN_KO_ALT
 
 _STATE = "https://www.state.gov/"
 _OFAC = "https://home.treasury.gov/system/files/126/virtual_currency_guidance_brochure.pdf"
@@ -81,22 +82,21 @@ _PAYEE_CHANGE = re.compile(
 )
 _DEVICE_SHIP = re.compile(r"(?i)\b(?:laptop|notebook|macbook|computer|device)\b|노트북|맥북")
 _PAY_SUBJECT = re.compile(r"(?i)\b(?:salary|paycheck|payee|wages?|payroll)\b|급여|월급|임금|계좌|수취")
-_KO_PARTICLE = r"(?:으로|은|는|이|가|을|를|의|님|께|와|과|로)?"
+_KO_PARTICLE = r"(?:으로|은|는|이|가|을|를|의|님|께|와|과|로|한테|에게)?"
 _FAMILY = re.compile(
-    rf"(?<![가-힣])(?:동생|누나|언니|오빠|아내|남편|부모님|가족|지인|친구|매니저|동료|형|사촌|동무){_KO_PARTICLE}(?![가-힣])"
-    r"|(?i:\b(?:manager|coworker|colleague|friend|wife|husband|parents|cousin|brother|sister|sibling|uncle|aunt|partner)\b)"
+    rf"(?<![가-힣])(?:{KIN_KO_ALT}){_KO_PARTICLE}(?![가-힣])"
+    rf"|(?i:\b(?:{KIN_EN_ALT})\b)"
 )
 _ACCOUNT_WORD = re.compile(r"(?i)(?:계좌|명의|통장|수취인|\baccount\b)")
 _REQUEST_VERB = re.compile(
-    r"(?:받|보내|입금|넣|바꾸).{0,8}(?:고\s*싶|겠|주세|주십시오)|해\s*주|해주세요|"
-    r"(?i:\b(?:please\s+)?(?:pay|send|transfer|deposit)\b)"
+    r"(?:받|보내|입금|넣어|넣고|넣었|넣|바꾸).{0,8}(?:고\s*싶|겠|주세|주십시오)|해\s*주|해주세요|"
+    r"(?i:\b(?:please\s+)?(?:pay|send|transfer|deposit|put)\b)"
 )
 _EN_PAY_OTHER = re.compile(
-    r"(?i)\b(?:please\s+)?(?:pay|send|transfer|deposit)\b.{0,48}"
-    r"\bmy\s+(?:manager|coworker|colleague|parents|cousin|brother|sister|sibling|uncle|aunt|partner)\b"
-    r"|\bmy\s+(?:manager|coworker|colleague|parents|cousin|brother|sister|sibling|uncle|aunt|partner|"
-    r"business partner)(?:'s)?\s+account\b"
-    r"|(?:friend|cousin|brother|partner|business partner)(?:'s)?\s+account"
+    rf"(?i)\b(?:please\s+)?(?:pay|send|transfer|deposit|put)\b.{{0,48}}"
+    rf"\bmy\s+(?:{KIN_EN_ALT})\b"
+    rf"|\bmy\s+(?:{KIN_EN_ALT}|business partner)(?:'s)?\s+account\b"
+    r"|(?:friend|cousin|brother|partner|business partner|uncle|aunt|nephew|niece)(?:'s)?\s+account"
     r"|will forward the money|he will forward"
 )
 _SHELL = re.compile(
@@ -107,8 +107,8 @@ _BENIGN_LIFE = re.compile(
     r"학비|용돈|휴대폰|핸드폰|추천으로|테더링|(?i:tether(?:ing)?|buy a book|bought a book)"
 )
 _KO_OTHER_PAYEE = re.compile(
-    r"(?:친구|아내|지인|동생|사촌|남편|동무|형|누나|오빠)\s*(?:의\s*)?(?:명의|통장|계좌)"
-    r"|(?:명의).{0,8}(?:친구|아내|지인|동생|사촌|남편|동무|형)"
+    rf"(?:{KIN_KO_ALT})\s*(?:의\s*)?(?:명의|통장|계좌)"
+    rf"|(?:명의).{{0,8}}(?:{KIN_KO_ALT})"
 )
 _KO_COIN = re.compile(r"테더(?!링)|(?<![A-Za-z])(?:USDT|USDC)(?![A-Za-z])|디지털\s*자산|스테이블\s*코인")
 _KO_RECV = re.compile(r"받(?:고\s*싶|겠|아|을)|급여|월급|지불")
@@ -138,7 +138,7 @@ _PAY_INTENT = re.compile(
 _PAYROLL_CTX = re.compile(
     r"(?i)\b(?:salary|payroll|wages?|my pay|invoice|paycheck|compensation|my payment|my fee)\b|"
     r"this month'?s money|what you owe me|"
-    r"급여|월급|임금|보수|계약금|받을\s*돈|이번\s*달\s*돈|제\s*몫"
+    r"급여|월급|임금|보수|계약금|받을\s*돈|이번\s*달\s*돈|이번\s*달\s*몫|제\s*몫|몫"
 )
 _PERSONAL_TRANSFER = re.compile(
     r"(?i)\b(?:wedding gift|birthday gift|a gift|the gift|loan|tuition|allowance|living costs?|family support)\b|"
@@ -162,13 +162,13 @@ _CRYPTO_BENIGN = re.compile(
     r"취미|학습용|공부|과제|위젯|이전\s*회사|업무(?:로|상)|별개|원화로만|not (?:for|my) salary"
 )
 _RELATION = re.compile(
-    r"(?i)\b(?:friend|brother|sister|cousin|uncle|aunt|nephew|niece|relative|wife|husband)\b|"
-    r"(?<![가-힣])(?:사촌형|처남|매형|형님|누님|삼촌|이모|고모|지인분|동무|친구|동생|누나|오빠|언니|사촌|지인|아내|남편|친척|형)"
+    rf"(?i)\b(?:{KIN_EN_ALT})\b|"
+    rf"(?<![가-힣])(?:{KIN_KO_ALT})"
     r"(?:님|분|에게|한테|께|의|이|가|은|는|을|를|과|와|앞으로|명의)?(?![가-힣])"
 )
 _TRANSFER = re.compile(
-    r"(?i)\b(?:send|pay|wire|transfer|forward)\b.{0,32}\b(?:to|into)\b|\bin\s+[A-Za-z]+(?:'s)?\s+name\b|"
-    r"보내|송금|입금|앞으로|명의"
+    r"(?i)\b(?:send|pay|wire|transfer|forward|put)\b.{0,32}\b(?:to|into|in)\b|\bin\s+[A-Za-z]+(?:'s)?\s+name\b|"
+    r"보내|송금|입금|넣어|넣고|넣었|넣을|넣|앞으로|명의"
 )
 _WISE = re.compile(
     r"(?i)(?:please pay|pay me|prefer to be paid|salary|invoices?).{0,40}(?:payoneer|\bwise\b)|"
@@ -239,8 +239,8 @@ def _crypto_pay(text: str) -> re.Match[str] | None:
 
 
 _REL_PAYEE = re.compile(
-    r"(?i)(?:friend|brother|sister|cousin|uncle|aunt|nephew|niece|wife|husband)(?:'s)?\s+(?:account|name)|"
-    r"(?:형님|누님|삼촌|이모|고모|처남|매형|사촌형|지인분|동무|친구|동생|사촌|지인|아내|남편)"
+    rf"(?i)(?:{KIN_EN_ALT})(?:'s)?\s+(?:account|name)|"
+    rf"(?:{KIN_KO_ALT})"
     r".{0,6}(?:명의|계좌|통장|앞으로)"
 )
 
@@ -293,7 +293,7 @@ def _other_payee(text: str) -> re.Match[str] | None:
     if _OWN_NAME.search(sentence) and _KO_OTHER_PAYEE.search(sentence) is None:
         return None
     if re.search(r"(?:제|본인|내)\s*명의", sentence) and not re.search(
-        r"(?:친구|지인|동생|사촌|동무|형)\s*(?:의\s*)?명의", sentence
+        rf"(?:{KIN_KO_ALT})\s*(?:의\s*)?명의", sentence
     ):
         return None
     if _BENIGN_LIFE.search(sentence) or _PERSONAL_TRANSFER.search(sentence):
@@ -332,7 +332,7 @@ def _spans_fit(matches: list[list[re.Match[str]]], gap: int = 24) -> bool:
 
 _PAY_ACT = re.compile(
     r"(?i)\b(?:please\s+)?(?:pay|paid|paying|invoice)\b|"
-    r"급여|월급|임금|보수|계약금|받을\s*돈|이번\s*달\s*돈|제\s*몫|수취"
+    r"급여|월급|임금|보수|계약금|받을\s*돈|이번\s*달\s*돈|이번\s*달\s*몫|제\s*몫|몫|수취"
 )
 
 
@@ -344,7 +344,7 @@ def _employer_pay(text: str) -> bool:
         return False
     if _PAYROLL_CTX.search(text) or _PAY_ACT.search(text):
         return True
-    return _RELATION.search(text) is not None and re.search(r"명의|통장|계좌", text) is not None
+    return _RELATION.search(text) is not None and re.search(r"통장|계좌", text) is not None
 
 
 def _company_account_pay(text: str) -> re.Match[str] | None:

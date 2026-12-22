@@ -1378,7 +1378,10 @@ def _multiple_author_identities(
             name = email
         if email.endswith("users.noreply.github.com") and login.casefold() in email:
             continue
-        seen.setdefault(name.casefold(), name)
+        if _bot_identity(name, email, author_login, committer_login):
+            continue
+        key = _author_identity_key(name)
+        seen.setdefault(key, name)
     summary["author_identities"] = list(seen.values())[:8]
     if len(seen) < 2:
         return []
@@ -1395,6 +1398,23 @@ def _multiple_author_identities(
             "Ask which person typed each commit. This is not an origin finding.",
         )
     ]
+
+
+_BOT_MARK = re.compile(r"(?i)\[bot\]|dependabot|github-actions|renovate")
+
+
+def _bot_identity(name: str, email: str, author_login: str, committer_login: str) -> bool:
+    blob = " ".join((name, email, author_login, committer_login))
+    return _BOT_MARK.search(blob) is not None
+
+
+def _author_identity_key(name: str) -> str:
+    """Drop a middle initial so Mina J. Cho and Mina Cho count as one person."""
+    parts = [part.strip(".") for part in re.split(r"[\s,]+", name.casefold()) if part.strip(".")]
+    kept = [part for part in parts if len(part) > 1]
+    if len(kept) >= 2:
+        return f"{kept[0]} {kept[-1]}"
+    return " ".join(kept or parts)
 
 
 def _copied_repositories(

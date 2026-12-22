@@ -19,10 +19,10 @@ from amhaeng.detectors.path_guard import CHAT_EXTENSIONS, MAX_RESUME_BYTES, reso
 from amhaeng.detectors.payment_rails import scan_payment
 from amhaeng.detectors.published_tradecraft import SCORED_TEXT_CATEGORIES
 from amhaeng.detectors.romanized_slang import scan_slang
-from amhaeng.detectors.watch_signals import scan_handoff, scan_near_misses, scan_watches
+from amhaeng.detectors.watch_signals import scan_handoff, scan_injection, scan_near_misses, scan_watches
 from amhaeng.detectors.timing_patterns import daily_gap, holiday_watch
 from amhaeng.detectors.regional_knowledge import scan_regional
-from amhaeng.detectors.attribution import attribute_messages, parse_transcript, same_speaker
+from amhaeng.detectors.attribution import attribute_messages, parse_transcript, speaker_matches
 from amhaeng.detectors.host_assessments import finalize_with_host
 from amhaeng.detectors.report import finalize_report
 from amhaeng.detectors.schema import empty_result, not_scanned_result
@@ -100,15 +100,17 @@ def analyze_conversation(
                 "triggered_by": ["attribution"],
             }
         ]
+        result["matched_indicators"] = scan_injection(text or "")
         return finalize_with_host(
-            result, host_assessments, {"chat": text or ""}, calibration_token=calibration_token
+            result, host_assessments, {"chat": ""}, calibration_token=calibration_token
         )
     scored_messages = parsed
     if attribution.status == "matched":
         scored_messages = [
             item
             for item in parsed
-            if str(item.get("speaker") or "") and same_speaker(subject, str(item.get("speaker") or ""))
+            if str(item.get("speaker") or "")
+            and speaker_matches(subject, str(item.get("speaker") or ""), attribution.speakers)
         ]
         if not scored_messages:
             scored_messages = [
@@ -179,6 +181,7 @@ def analyze_conversation(
     indicators.extend(scan_handoff(body))
     indicators.extend(scan_watches(body))
     indicators.extend(scan_near_misses(body))
+    indicators.extend(scan_injection(body))
     indicators.extend(extra_indicators or [])
     holiday = holiday_watch(scored_messages)
     if holiday is not None:
@@ -203,9 +206,10 @@ def analyze_conversation(
     result["recommended_verification_actions"] = [_question(indicators, claimed_location)]
     result["_victim_source_text"] = body
     finalized = finalize_with_host(result, host_assessments, {"chat": body}, calibration_token=calibration_token)
+    from amhaeng.detectors.host_assessments import cap_host_only
     from amhaeng.detectors.report import raise_corroborated_floor
 
-    return raise_corroborated_floor(finalized)
+    return cap_host_only(raise_corroborated_floor(finalized))
 
 
 def score_message_hours(

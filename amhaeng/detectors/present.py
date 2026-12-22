@@ -222,13 +222,18 @@ def _present_watch(block: dict[str, Any], language: str) -> dict[str, Any]:
         detail = item.get("summary_ko") if language == "ko" else item.get("summary_en")
         if not detail:
             detail = item.get("summary") or item.get("quote") or ""
-        items.append(
-            {
-                "marker": item.get("marker") or "",
-                "summary": present_text(str(detail), language),
-                "scored": bool(item.get("scored")),
-            }
-        )
+        row = {
+            "marker": item.get("marker") or "",
+            "summary": present_text(str(detail), language),
+            "scored": bool(item.get("scored")),
+        }
+        quote = str(item.get("quote") or "").strip()
+        if quote:
+            row["quote"] = quote
+        suggested = str(item.get("suggested_indicator") or "").strip()
+        if suggested:
+            row["suggested_indicator"] = suggested
+        items.append(row)
     return {
         "title": present_text(str(title or ""), language),
         "summary": present_text(str(summary or ""), language),

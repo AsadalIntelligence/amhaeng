@@ -720,9 +720,17 @@ def _watch_html(block: Any, language: str) -> str:
         else:
             name = label_for(marker, language)
         detail = str(item.get("summary_ko") if language == "ko" else item.get("summary_en") or "")
+        if not detail:
+            detail = str(item.get("summary") or "")
         if detail == name or "_" in detail:
             detail = ""
-        rows.append(f"<li>{html.escape(name)}" + (f" — {html.escape(detail)}" if detail else "") + "</li>")
+        quote = str(item.get("quote") or "").strip()
+        line = html.escape(name)
+        if detail:
+            line += f" — {html.escape(detail)}"
+        if quote:
+            line += f" “{html.escape(quote)}”"
+        rows.append(f"<li>{line}</li>")
     rows.append("</ul>")
     return "\n".join(rows)
 

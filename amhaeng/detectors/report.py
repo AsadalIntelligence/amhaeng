@@ -85,6 +85,7 @@ CONTEXT_CATEGORIES = _LINGUISTIC_CONTEXT_CATEGORIES | frozenset(
         "antidetect_tool_watch",
         "slack_name_watch",
         "host_review_needed",
+        "injection_attempt_watch",
     }
 )
 _CONTEXT_CATEGORIES = CONTEXT_CATEGORIES
@@ -316,6 +317,8 @@ def _partition(result: dict[str, Any], *, hide_context: bool) -> None:
                 "nk_typography",
                 "nk_address_form",
                 "nk_artifact_trace",
+                "host_review_needed",
+                "injection_attempt_watch",
             }:
                 item["description"] = (
                     "Script or locale mixing observed. This observation is not scored "
@@ -787,6 +790,9 @@ def _watch_items(context: list[dict[str, Any]]) -> dict[str, Any]:
         else:
             others.append(item)
     items: list[dict[str, Any]] = []
+    reviews = [item for item in others if str(item.get("category") or "") == "host_review_needed"]
+    rest = [item for item in others if str(item.get("category") or "") != "host_review_needed"]
+    others = reviews + rest
     if angles:
         items.append(
             {
@@ -825,18 +831,23 @@ def _watch_items(context: list[dict[str, Any]]) -> dict[str, Any]:
                 }
             )
             continue
-        items.append(
-            {
-                "attention": "note",
-                "marker": category,
-                "count": 1,
-                "scored": False,
-                "summary_en": str(item.get("evidence") or "")[:80],
-                "summary_ko": str(item.get("evidence") or "")[:80],
-                "benign_explanations_en": list(benign_en),
-                "benign_explanations_ko": list(benign_ko),
-            }
-        )
+        watch_row = {
+            "attention": "note",
+            "marker": category,
+            "count": 1,
+            "scored": False,
+            "summary_en": str(item.get("description") or item.get("evidence") or "")[:200]
+            if category == "injection_attempt_watch"
+            else str(item.get("evidence") or "")[:80],
+            "summary_ko": str(item.get("question_ko") or item.get("evidence") or "")[:200]
+            if category == "injection_attempt_watch"
+            else str(item.get("evidence") or "")[:80],
+            "benign_explanations_en": list(benign_en),
+            "benign_explanations_ko": list(benign_ko),
+        }
+        if category == "injection_attempt_watch":
+            watch_row["quote"] = str(item.get("evidence") or "")[:180]
+        items.append(watch_row)
     block["items"] = items
     if items:
         block["summary_en"] = f"{len(items)} item(s) of note. Not a score."

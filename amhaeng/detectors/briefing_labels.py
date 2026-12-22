@@ -153,6 +153,7 @@ _LABELS: dict[str, tuple[str, str, str]] = {
     "interview_voice_mismatch": ("identity", "면접 회차 사이에 목소리가 다름", "The voice did not match an earlier round"),
     "session_recall_gap": ("identity", "이전 회차의 답을 기억하지 못함", "Could not recall an answer from an earlier round"),
     "host_review_needed": ("elicitation", "호스트가 문장을 보고 판단할 항목", "A sentence for the host to judge"),
+    "injection_attempt_watch": ("elicitation", "자동 검토를 겨냥한 문장이 있음", "A line aimed at an automated reviewer is present"),
     "shared_account_use": ("identity", "다른 사람이 회사 계정이나 장비를 씀", "Another person uses the company account or device"),
 }
 

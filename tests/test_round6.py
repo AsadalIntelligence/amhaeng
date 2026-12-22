@@ -12,6 +12,7 @@ from amhaeng.detectors.conversation_analysis import analyze_conversation
 from amhaeng.detectors.elicitation import scan_elicitation
 from amhaeng.detectors.payment_rails import scan_payment
 from amhaeng.server import _shown
+from tests.conftest import calibration_token
 
 PAY_HITS = [
     "받을 돈을 누나 통장으로 보내 주세요.",
@@ -109,6 +110,7 @@ def test_near_miss_is_a_note_until_the_host_quotes_it() -> None:
     judged = analyze_conversation(
         text,
         claimed_location="Toronto",
+        calibration_token=calibration_token(),
         host_assessments=[
             {
                 "indicator_id": "major_coin_salary",

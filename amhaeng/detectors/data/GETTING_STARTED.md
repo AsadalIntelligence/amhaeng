@@ -69,7 +69,7 @@ Names as of December 2026. Names change. `amhaeng_calibrate` is the real test.
 
 amhaeng needs a capable connected AI to judge context. Without that, only fixed rules run, and a paraphrase is missed. A score of 0 is not a clearance.
 
-Once each session, run `amhaeng_calibrate`, submit the answers, then run the semantic review and pass `calibration_token` with the host notes. If nobody has tried the check, those notes stay in the score and the result is marked unverified. If a try happened and the call has no valid token, the notes become items of note and add no points. The fixed rules still score.
+Once each session, run `amhaeng_calibrate`, submit the answers, then run the semantic review and pass `calibration_token` with the host notes. Host notes score only with a valid token. Without it, the notes are shown and add no points. The fixed rules still score.
 
 `evidence_coverage` still counts opened sources. When only fixed rules ran, confidence stays low. When a calibrated host reviewed the case, one source is low, two are moderate, and three or more are higher. Higher is still a lead, not a verdict.
 
