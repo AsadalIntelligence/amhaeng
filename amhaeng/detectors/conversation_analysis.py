@@ -180,8 +180,8 @@ def analyze_conversation(
     indicators.extend(scan_slang(body))
     indicators.extend(scan_handoff(body))
     indicators.extend(scan_watches(body))
-    indicators.extend(scan_near_misses(body))
-    indicators.extend(scan_injection(body))
+    indicators.extend(scan_near_misses(body, interview_notes=(kind == "interview_notes")))
+    indicators.extend(scan_injection(text or body))
     indicators.extend(extra_indicators or [])
     holiday = holiday_watch(scored_messages)
     if holiday is not None:

@@ -141,8 +141,19 @@ _PAYROLL_CTX = re.compile(
     r"급여|월급|임금|보수|계약금|받을\s*돈|이번\s*달\s*돈|이번\s*달\s*몫|제\s*몫|몫"
 )
 _PERSONAL_TRANSFER = re.compile(
-    r"(?i)\b(?:wedding gift|birthday gift|a gift|the gift|loan|tuition|allowance|living costs?|family support)\b|"
-    r"축의금|용돈|선물|빌린\s*돈|학비|등록금|빌려\s*준|생활비|가족\s*(?:부양|지원)|생활\s*지원"
+    r"(?i)\b(?:wedding gift|birthday gift|birthday money|holiday money|a gift|the gift|loan|"
+    r"tuition|allowance|living costs?|family support|family expenses?|rent|utilities|bills?|"
+    r"medical|hospital)\b|"
+    r"축의금|용돈|선물|빌린\s*돈|학비|등록금|빌려\s*준|생활비|가족\s*(?:부양|지원)|생활\s*지원|"
+    r"월세|임대료|관리비|병원비|치료비|생일|명절|경조사"
+)
+_PAST_PERSONAL_SEND = re.compile(
+    r"(?i)\bi (?:sent|transferred|wired|deposited)\b|"
+    r"보냈|송금했|이체했|입금했"
+)
+_EMPLOYER_ROUTE = re.compile(
+    r"(?i)\b(?:salary|payroll|paycheck|invoice|wages?|please (?:send|pay|wire)|pay me)\b|"
+    r"급여|월급|임금|송금해\s*주|보내\s*주|입금해\s*주|넣어\s*주"
 )
 _LOGIN_NOT_MONEY = re.compile(
     r"(?i)help\s*desk|it support|sign(?:ing|ed|s)?\s+in|log(?:ging|ged|s)?\s+in(?:to)?|"
@@ -336,9 +347,25 @@ _PAY_ACT = re.compile(
 )
 
 
+def personal_transfer(text: str) -> bool:
+    """A gift, rent, or a past send to a relative is not employer payroll."""
+    if not text:
+        return False
+    if _PERSONAL_TRANSFER.search(text):
+        return True
+    if _PAST_PERSONAL_SEND.search(text) and _RELATION.search(text) and _EMPLOYER_ROUTE.search(text) is None:
+        return True
+    return False
+
+
+def job_duty_crypto(text: str) -> bool:
+    """Engineering or exchange work that names a coin is not a pay request."""
+    return bool(text) and (_JOB_OR_NEGATION.search(text) is not None or _CRYPTO_BENIGN.search(text) is not None)
+
+
 def _employer_pay(text: str) -> bool:
     """Money from the employer. Living costs, gifts, and a login are not this."""
-    if _PERSONAL_TRANSFER.search(text):
+    if personal_transfer(text):
         return False
     if _LOGIN_NOT_MONEY.search(text) and _PAYROLL_CTX.search(text) is None and _PAY_ACT.search(text) is None:
         return False
@@ -364,7 +391,7 @@ def _third_party_account(text: str) -> bool:
 
     A bare family word, a company login, or living costs are not enough.
     """
-    if _PERSONAL_TRANSFER.search(text) or _own_payroll_destination(text):
+    if personal_transfer(text) or _own_payroll_destination(text):
         return False
     if _LOGIN_NOT_MONEY.search(text) and _PAYROLL_CTX.search(text) is None and _PAY_ACT.search(text) is None:
         return False

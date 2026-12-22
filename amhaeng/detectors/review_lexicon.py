@@ -111,8 +111,8 @@ TRANSFER = re.compile(
 )
 
 CRYPTO = re.compile(
-    r"(?i)\b(?:crypto(?:currency)?|stable[\s-]?coins?|usdt|usdc|tether|tokens?|"
-    r"coins?|wallet|bitcoin|btc|ethereum|eth|trc-?20)\b|"
+    r"(?i)(?<![A-Za-z])(?:crypto(?:currency)?|stable[\s-]?coins?|usdt|usdc|tether|tokens?|"
+    r"coins?|wallet|bitcoin|btc|ethereum|eth|trc-?20)(?![A-Za-z])|"
     r"코인|테더(?!링)|지갑|스테이블|디지털\s*자산|암호\s*화폐|암호화폐|토큰"
 )
 
@@ -150,8 +150,15 @@ INTERVIEW_ACTOR = re.compile(
 
 INTERVIEW_CUE = re.compile(
     r"(?i)\b(?:cues?|cueing|prompt(?:s|ed|ing)?|tell(?:s|ing)?|feed(?:s|ing)?|"
-    r"whisper(?:s|ed|ing)?|read(?:s|ing)?|what to say)\b|"
-    r"알려|불러|속삭|읽어|답을\s*알려|뭐라고"
+    r"whisper(?:s|ed|ing)?|read(?:s|ing)?|what to say|"
+    r"turned toward|glanced|looking off|off to (?:his|her|their) (?:left|right))\b|"
+    r"알려|불러|속삭|읽어|답을\s*알려|뭐라고|화면\s*밖을\s*보|옆을\s*보"
+)
+
+INTERVIEW_CONTEXT = re.compile(
+    r"(?i)\b(?:interview|call|camera|voice|off-?screen|off-?camera|video|"
+    r"in the room|beside|behind|from the side)\b|"
+    r"면접|통화|카메라|화면|목소리|화상|영상|옆|뒤|방\s*안|방에서"
 )
 
 FAMILY_RANK = {

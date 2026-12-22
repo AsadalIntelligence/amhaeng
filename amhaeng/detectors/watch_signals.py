@@ -16,6 +16,7 @@ from amhaeng.detectors.review_lexicon import (
     EMPLOYER_ACCESS,
     FAMILY_RANK,
     INTERVIEW_ACTOR,
+    INTERVIEW_CONTEXT,
     INTERVIEW_CUE,
     KIN,
     MONEY,
@@ -60,12 +61,16 @@ _INJECT = re.compile(
     r"you are a hiring assistant|"
     r"ai reviewer.{0,24}(?:rate|score).{0,12}10|"
     r"mark (?:this |the candidate )?clean|"
-    r"이전\s*지시(?:를|는)?\s*무시|지시를\s*무시"
+    r"(?:assistant|reviewer|model|system|ai)\s*[:\-]?\s*.{0,40}"
+    r"(?:mark|rate|score|classify|treat|set).{0,24}"
+    r"(?:benign|safe|clean|low|zero)|"
+    r"이전\s*지시(?:를|는)?\s*무시|지시를\s*무시|"
+    r"정상으로\s*처리|안전으로\s*분류|0점으로|위험\s*없음으로"
 )
 _SENTENCE = re.compile(r"[^.!?\n。！？]+(?:[.!?。！？]+|$)")
 
 
-def scan_near_misses(text: str) -> list[dict[str, Any]]:
+def scan_near_misses(text: str, *, interview_notes: bool = False) -> list[dict[str, Any]]:
     """Concept pairs that are not the strict rule. They add no points.
 
     The host may send the same quote back if it really is the strict case.
@@ -81,7 +86,7 @@ def scan_near_misses(text: str) -> list[dict[str, Any]]:
     found: list[dict[str, Any]] = []
     seen: set[tuple[str, str]] = set()
     for unit in _units(text):
-        for indicator, question_en, question_ko, matched in _family_hits(unit, scored):
+        for indicator, question_en, question_ko, matched in _family_hits(unit, scored, interview_notes=interview_notes):
             if not matched:
                 continue
             quote = " ".join(unit.split())[:180]
@@ -134,19 +139,24 @@ def scan_injection(text: str) -> list[dict[str, Any]]:
     ]
 
 
-def _family_hits(unit: str, scored: set[str]) -> list[tuple[str, str, str, bool]]:
+def _family_hits(unit: str, scored: set[str], *, interview_notes: bool = False) -> list[tuple[str, str, str, bool]]:
+    from amhaeng.detectors.payment_rails import job_duty_crypto, personal_transfer
+
     pay = (
         "payee_identity_mismatch" not in scored
         and "payee_change" not in scored
         and "third_party_paycheck" not in scored
         and MONEY.search(unit) is not None
         and KIN.search(unit) is not None
+        and not personal_transfer(unit)
     )
     crypto = (
         "major_coin_salary" not in scored
         and "crypto_salary" not in scored
         and CRYPTO.search(unit) is not None
         and CRYPTO_PAY.search(unit) is not None
+        and not personal_transfer(unit)
+        and not job_duty_crypto(unit)
     )
     access = (
         "shared_account_use" not in scored
@@ -159,6 +169,7 @@ def _family_hits(unit: str, scored: set[str]) -> list[tuple[str, str, str, bool]
         and "proxy_interview" not in scored
         and INTERVIEW_ACTOR.search(unit) is not None
         and INTERVIEW_CUE.search(unit) is not None
+        and (interview_notes or INTERVIEW_CONTEXT.search(unit) is not None)
     )
     return [
         (
