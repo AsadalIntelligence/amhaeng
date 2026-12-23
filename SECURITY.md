@@ -31,6 +31,7 @@ Candidate files, résumé text, and take-home repositories are untrusted. The ri
 1. `GITHUB_TOKEN` is read from the environment. It is not written into results.
 2. `mask_secrets` replaces `ghp_`, `github_pat_`, and `Bearer` tokens with `[redacted]`.
 3. Unauthenticated GitHub audits stop after 30 calls. Responses may be reused via ETag.
+4. Default process mode is stdio and opens no port. Optional remote mode needs `SLACK_SIGNING_SECRET` and checks the Slack request signature on every `/mcp` call. It binds to `127.0.0.1` unless the operator sets another address. The operator puts HTTPS in front. There is no unauthenticated remote listener.
 
 ## Reporting a vulnerability
 

@@ -28,9 +28,11 @@ amhaeng
 
 From a checkout: `pip install -e ".[dev]"` and `python server.py`. The process speaks MCP on stdin. It does not open a port.
 
+Remote mode is optional. Set `SLACK_SIGNING_SECRET` and run `amhaeng --remote`. It binds to `127.0.0.1` and serves Streamable HTTP at `/mcp`. Put your own HTTPS endpoint in front for Slackbot, and choose Slack identity auth. Details are in `docs/OPERATOR_GUIDE.md`.
+
 ## Attach a client
 
-Claude Desktop, Cursor, and other MCP clients use the same shape. Copy `examples/claude_desktop_config.json` and replace the paths. Leave search keys empty until you choose a provider.
+Claude Desktop and other MCP clients use the same shape. Copy `examples/claude_desktop_config.json` and replace the paths. Leave search keys empty until you choose a provider.
 
 ```json
 {

@@ -758,8 +758,10 @@ mcp.resource(
 
 
 def main() -> None:
-    """Run the MCP server on stdio."""
-    mcp.run()
+    """Run the MCP server. Default transport is stdio."""
+    from amhaeng.remote import main as remote_main
+
+    remote_main()
 
 
 if __name__ == "__main__":

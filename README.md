@@ -71,7 +71,7 @@ flowchart LR
 You need Python 3.11 or newer.
 
 1. Start the server with `uvx amhaeng`. It talks on stdin. It does not open a port, and it does not send mail.
-2. Add it to your MCP client. Claude Desktop and Cursor use the same shape. Put your own folders in `AMHAENG_ALLOWED_DIRS`.
+2. Add it to your MCP client. Claude Desktop and other MCP clients use the same shape. Put your own folders in `AMHAENG_ALLOWED_DIRS`.
 
 ```json
 {
@@ -95,6 +95,10 @@ Nothing leaves this computer unless that call opts in. A GitHub login is sent on
 3. Ask the assistant to check the candidate. Give it as many materials as you have: the résumé, the chat, the GitHub login, the take-home, and any documents. Then ask for the briefing. For a fake recruiter writing to your own staff, ask for the recruiter-lure checklist. That page does not score a candidate.
 
 From a checkout: `pip install -e ".[dev]"`, then `pytest`. Stay on `mcp` 1.x (`>=1.30,<2`) and `pypdf>=6.21.4`.
+
+## Remote mode
+
+Leave this off unless you host the server yourself. Set `SLACK_SIGNING_SECRET`, then run `amhaeng --remote`. It listens on `127.0.0.1:8000` at `/mcp` and checks Slack identity signatures. Put your own HTTPS endpoint in front. Slackbot needs Streamable HTTP over HTTPS. Pass `--allowed-host` with the public hostname. Remote mode will not start without the secret.
 
 ## License and contact
 

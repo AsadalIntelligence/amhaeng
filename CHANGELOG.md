@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Optional remote mode serves Streamable HTTP at `/mcp` for an operator who hosts the server. Default `amhaeng` still starts stdio. Remote mode needs `SLACK_SIGNING_SECRET`, checks Slack identity signatures, and binds to `127.0.0.1` unless the operator chooses another address.
+
 ## 0.2.0 (2026-12-22)
 
 - Host notes score only with a valid calibration token. Without it, the notes are shown and add no points.

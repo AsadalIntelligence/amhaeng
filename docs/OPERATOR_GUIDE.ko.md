@@ -34,6 +34,25 @@ LinkedIn 파서는 연락처, 주요 기술, 경력, 교육을 읽습니다. 겹
 
 `amhaeng_generate_briefing`은 도구를 돌리는 컴퓨터에 HTML 파일 하나를 씁니다. 페이지 CSS는 파일 안에 있고, 네트워크 자원을 불러오지 않습니다. 브라우저에서 PDF로 인쇄하세요. 이름과 회사는 넣은 그대로 보입니다. 점수가 높고 피해 가능성이 아니면 asadalintelligence@gmail.com 으로 가는 mailto 링크가 나옵니다. 보내는 사람은 당신입니다. 도구는 메일을 보내지 않습니다. `victim_circumstance`가 켜지면 그 호소 대신 보호 안내가 나옵니다. 그 브리핑을 가볍게 전달하지 마세요.
 
+## 선택 원격 모드
+
+기본 `amhaeng`은 표준 입력으로 이야기하고 포트를 열지 않아요. 원격 모드는 직접 켤 때만 동작해요. 서버는 운영자가 올려요. 이 프로젝트가 대신 호스팅하지 않아요.
+
+Slack 앱의 signing secret을 넣고 Streamable HTTP를 켜요.
+
+```bash
+export SLACK_SIGNING_SECRET=your-slack-app-signing-secret
+amhaeng --remote --allowed-host mcp.example.com
+```
+
+`127.0.0.1:8000`에서 `/mcp`를 열어요. 앞에 HTTPS 리버스 프록시나 터널은 직접 두세요. Slackbot은 HTTPS 위의 Streamable HTTP만 받아요. 단독 HTTP+SSE와 stdio는 받지 않아요.
+
+Slack 앱에서 MCP 주소를 그 HTTPS `/mcp`로 넣고, 인증은 Slack identity auth를 고르세요. Slack이 요청마다 서명해요. 서버는 `SLACK_SIGNING_SECRET`으로 `X-Slack-Signature`를 확인해요. 비밀 값이 없으면 원격 모드는 시작하지 않아요. 서명이 없거나 틀리면 거절해요.
+
+`--host`는 바인드 주소를 바꿀 때만 써요. 다른 인터페이스에서 들을 생각이 아니면 `127.0.0.1`을 유지하세요. `--allowed-host`는 HTTPS 쪽이 넘기는 공개 Host 헤더예요. 이름이 여러 개면 플래그를 반복하면 돼요.
+
+Slackbot 도구 호출은 60초 안에 끝나야 해요. 도구 인자의 파일 경로는 amhaeng을 돌리는 컴퓨터의 경로예요. Slackbot 호출 결과는 Slack으로 돌아가요. 서버는 여전히 메일을 보내지 않고, 모델을 호출하지도 않아요.
+
 ## 하지 말 것
 
 제재 목록을 가져오지 마세요. 언어, 말투, 여러 나라가 같이 쓰는 시간대를 출신으로 보지 마세요. 점수가 된 지표에는 출처, 정상 해명, 질문이 붙습니다. 0점은 통과가 아닙니다.

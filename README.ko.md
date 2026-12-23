@@ -75,7 +75,7 @@ flowchart LR
 Python 3.11 이상이 필요해요.
 
 1. `uvx amhaeng`으로 서버를 켜요. 표준 입력으로 이야기해요. 포트는 열지 않아요. 메일도 보내지 않아요.
-2. MCP 클라이언트에 넣어요. Claude Desktop과 Cursor가 같은 형식이에요. `AMHAENG_ALLOWED_DIRS`에는 사례 폴더의 절대 경로를 적어요.
+2. MCP 클라이언트에 넣어요. Claude Desktop과 다른 MCP 클라이언트도 같은 형식이에요. `AMHAENG_ALLOWED_DIRS`에는 사례 폴더의 절대 경로를 적어요.
 
 ```json
 {
@@ -99,6 +99,10 @@ GitHub 계정을 한 시간에 두 건보다 많이 보려면 `GITHUB_TOKEN`을 
 3. 도우미에게 이 지원자를 봐 달라고 하세요. 이력서, 대화, GitHub 계정, 과제, 문서를 같이 주세요. 그다음 브리핑을 부탁하면 돼요. 우리 직원에게 온 가짜 채용 메일은 채용 미끼 점검 목록을 달라고 하세요. 그 목록은 지원자 점수가 아니에요.
 
 저장소를 받아서 로컬에서 돌릴 때는 `pip install -e ".[dev]"` 한 뒤 `pytest`를 실행해요. `mcp`는 1.x(`>=1.30,<2`)이고 `pypdf`는 `>=6.21.4`예요.
+
+## 원격 모드
+
+직접 서버를 올릴 때만 켜요. `SLACK_SIGNING_SECRET`을 넣고 `amhaeng --remote`로 실행해요. `127.0.0.1:8000`의 `/mcp`에서 기다리고, Slack identity 서명을 확인해요. 앞에 HTTPS는 직접 두세요. Slackbot은 HTTPS 위의 Streamable HTTP가 필요해요. 공개 호스트 이름은 `--allowed-host`로 넘겨요. 비밀 값이 없으면 원격 모드는 켜지지 않아요.
 
 ## 라이선스와 연락
 

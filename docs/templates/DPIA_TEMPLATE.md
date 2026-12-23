@@ -17,7 +17,7 @@ amhaeng reads hiring material the person already sent and returns a score plus a
 | --- | --- |
 | Material | Résumé, chat, LinkedIn Save-to-PDF, public GitHub login, take-home, documents the person sent |
 | Who runs it | [team] |
-| Where it runs | [machine. The server does not open a port and does not send mail.] |
+| Where it runs | [machine. Default mode does not open a port and does not send mail. Optional remote mode listens only when the operator starts it.] |
 | Retention | [how long the HTML briefing and the JSON stay, and who can open them] |
 | Search keys | [which official APIs, if any. Keys must not be written into the report.] |
 

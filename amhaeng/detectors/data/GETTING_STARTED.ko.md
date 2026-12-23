@@ -28,9 +28,11 @@ amhaeng
 
 저장소에서 쓸 때는 `pip install -e ".[dev]"` 다음에 `python server.py`를 실행합니다. 표준 입력으로 대화하고, 포트는 열지 않습니다.
 
+원격 모드는 선택이에요. `SLACK_SIGNING_SECRET`을 넣고 `amhaeng --remote`로 켜요. `127.0.0.1`에서 `/mcp`로 Streamable HTTP를 열어요. Slackbot에 붙이려면 HTTPS는 직접 앞에 두고, 인증은 Slack identity auth를 고르세요. 자세한 내용은 `docs/OPERATOR_GUIDE.ko.md`에 있어요.
+
 ## 클라이언트에 붙이기
 
-Claude Desktop, Cursor, 다른 MCP 클라이언트도 같은 형식입니다. `examples/claude_desktop_config.json`을 복사하고 경로를 바꾸세요. 검색 키는 제공자를 고르기 전에는 비워 두세요.
+Claude Desktop과 다른 MCP 클라이언트도 같은 형식입니다. `examples/claude_desktop_config.json`을 복사하고 경로를 바꾸세요. 검색 키는 제공자를 고르기 전에는 비워 두세요.
 
 ```json
 {
