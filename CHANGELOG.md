@@ -1,8 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 (2026-12-24)
 
 - Optional remote mode serves Streamable HTTP at `/mcp` for an operator who hosts the server. Default `amhaeng` still starts stdio. Remote mode needs `SLACK_SIGNING_SECRET`, checks Slack identity signatures, and binds to `127.0.0.1` unless the operator chooses another address.
+- `pypdf` is updated to 7.2.0.
 
 ## 0.2.0 (2026-12-22)
 
